@@ -37,6 +37,7 @@ trybuild = "1"
 
 [features]
 default = ["util", "cache", "il2cpp_v31", "bindgen", "inline_hook", "retour"]
+il2cpp_v39 = ["libil2cpp/il2cpp_v39"]
 il2cpp_v31 = ["libil2cpp/il2cpp_v31"]
 il2cpp_v29 = ["libil2cpp/il2cpp_v29"]
 il2cpp_v24 = ["libil2cpp/il2cpp_v24"]

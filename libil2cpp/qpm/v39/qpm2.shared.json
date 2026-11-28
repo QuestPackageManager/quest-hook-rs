@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.shared.schema.json",
+  "config": {
+    "configVersion": "2.0.0",
+    "id": "libil2cpp-rs",
+    "version": "0.1.0",
+    "additionalData": {
+      "description": "",
+      "author": "",
+      "license": ""
+    },
+    "workspace": {
+      "scripts": {},
+      "cmake": false
+    },
+    "dependencies": {
+      "libil2cpp": {
+        "versionRange": "=39.0.0",
+        "qmod": "none"
+      }
+    },
+    "devDependencies": {},
+    "dependenciesDirectory": "extern",
+    "sharedDirectory": "shared"
+  },
+  "restoredDependencies": {
+    "libil2cpp": {
+      "restoredVersion": "39.0.0",
+      "qpkgChecksum": "d72a3dca22cd970536265e4a5df7e45900dadb9cb473800ff35c4bd6421db5aa",
+      "restoredBinaries": [],
+      "restoredEnv": {}
+    }
+  },
+  "env": {}
+}

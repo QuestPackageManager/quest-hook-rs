@@ -1,9 +1,9 @@
 fn main() {
     #[cfg(all(
         feature = "bindgen",
-        not(any(feature = "il2cpp_v29", feature = "il2cpp_v31"))
+        not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))
     ))]
-    compile_error!("bindgen requires il2cpp_v29 or il2cpp_v31");
+    compile_error!("bindgen requires il2cpp_v29, il2cpp_v31, or il2cpp_v39");
 
     #[cfg(feature = "bindgen")]
     run_bindgen();
@@ -18,6 +18,8 @@ fn run_bindgen() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let manifest = if cfg!(feature = "il2cpp_v29") {
         manifest.join("qpm/v29")
+    } else if cfg!(feature = "il2cpp_v39") {
+        manifest.join("qpm/v39")
     } else {
         manifest.join("qpm/v31")
     };

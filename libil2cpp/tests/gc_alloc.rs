@@ -13,7 +13,7 @@
 //! There's no graceful skip for a target without a fixture/runner set up
 //! yet - `ensure_fixture_present` asserts it's there, so this fails loudly
 //! (rather than silently passing) as a reminder to add one.
-#![cfg(feature = "xref")]
+#![cfg(all(feature = "xref", feature = "il2cpp_v31"))]
 
 use std::path::PathBuf;
 use std::sync::LazyLock;

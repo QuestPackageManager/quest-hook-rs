@@ -10,7 +10,7 @@ use crate::{
     PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw, raw,
 };
 
-#[cfg(feature = "il2cpp_v31")]
+#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
 type FieldInfoSlice<'a> = &'a [FieldInfo];
 #[cfg(feature = "il2cpp_v29")]
 type FieldInfoSlice<'a> = &'a [FieldInfo];
@@ -19,7 +19,7 @@ type FieldInfoSlice<'a> = &'a [FieldInfo];
 #[cfg(feature = "unity2018")]
 type FieldInfoSlice<'a> = &'a [&'static FieldInfo];
 
-#[cfg(feature = "il2cpp_v31")]
+#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
 type PropertyInfoSlice<'a> = &'a [PropertyInfo];
 #[cfg(feature = "il2cpp_v29")]
 type PropertyInfoSlice<'a> = &'a [PropertyInfo];

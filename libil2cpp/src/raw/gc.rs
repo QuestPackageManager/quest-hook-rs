@@ -10,7 +10,7 @@
 
 use std::ffi::c_void;
 
-#[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31"))]
+#[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
 use super::gc_alloc_fixed;
 use super::gc_free_fixed;
 
@@ -25,7 +25,7 @@ pub type GcFreeFixedFn = unsafe extern "C" fn(obj: *mut c_void);
 /// but [`GcFunctions`] stores plain `extern "C"` pointers so `GcAllocator`
 /// can call xref-resolved and exported-symbol functions the same way. This
 /// is the thin shim that bridges the two for `gc_alloc_fixed`.
-#[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31"))]
+#[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
 unsafe extern "C" fn gc_alloc_fixed_shim(size: usize) -> *mut c_void {
     unsafe { gc_alloc_fixed(size) }
 }
@@ -50,7 +50,7 @@ impl GcFunctions {
     #[allow(unused_variables, unused_mut, unused_assignments)]
     fn resolve(libil2cpp: &[u8]) -> Self {
         let mut gc_alloc_fixed = None;
-        #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31"))]
+        #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
         {
             gc_alloc_fixed = Some(gc_alloc_fixed_shim as GcAllocFixedFn);
         }

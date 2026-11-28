@@ -78,12 +78,24 @@
 //! Wrappers and raw bindings for Unity's libil2cpp
 
 #[cfg(not(any(
+    feature = "il2cpp_v39",
     feature = "il2cpp_v31",
     feature = "il2cpp_v29",
     feature = "il2cpp_v24",
     feature = "unity2018"
 )))]
 compile_error!("No Unity version selected");
+
+#[cfg(all(
+    feature = "il2cpp_v39",
+    any(
+        feature = "il2cpp_v31",
+        feature = "il2cpp_v29",
+        feature = "il2cpp_v24",
+        feature = "unity2018"
+    )
+))]
+compile_error!("il2cpp_v39 cannot be combined with another IL2CPP version feature");
 
 #[cfg(feature = "trace")]
 #[macro_use]
@@ -123,7 +135,7 @@ mod gc_alloc;
     path = "parameter_info.rs"
 )]
 #[cfg_attr(
-    any(feature = "il2cpp_v29", feature = "il2cpp_v31"),
+    any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"),
     path = "parameter_info_stub.rs"
 )]
 mod parameter_info;

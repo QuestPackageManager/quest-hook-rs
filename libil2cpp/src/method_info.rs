@@ -11,7 +11,7 @@ use crate::{
     Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw,
 };
 
-#[cfg(feature = "il2cpp_v31")]
+#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
 type ParameterInfoSlice<'a> = &'a [ParameterInfo];
 
 #[cfg(feature = "il2cpp_v29")]
@@ -161,7 +161,7 @@ impl MethodInfo {
             return 0;
         }
 
-        #[cfg(any(feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
         let type_argc = unsafe {
             let handle = self.raw().__bindgen_anon_2.genericContainerHandle;
             let il2_cpp_generic_container = *handle.cast::<raw::Il2CppGenericContainer>();

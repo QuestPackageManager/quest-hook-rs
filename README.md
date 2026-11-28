@@ -12,12 +12,14 @@ Despite its name and initial target and scope, this library supports modding mos
 
 | Feature flag   | il2cpp version |
 |----------------|----------------|
+| `il2cpp_v39`   | Unity 6000.3 (metadata v39) |
 | `il2cpp_v31`   | Unity 2021+    |
 | `il2cpp_v29`   | Unity 2019–2020 |
 | `il2cpp_v24`   | Unity 2018     |
 | `unity2018`    | Unity 2018 (legacy alias) |
 
 Exactly one version feature must be enabled. The default is `il2cpp_v31`.
+For v39, disable default features and enable `il2cpp_v39`, which always generates bindings.
 
 ### Unity versions
 
@@ -179,6 +181,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 
 | Feature | Default | Description |
 |---------|---------|-------------|
+| `il2cpp_v39` | | Target il2cpp metadata v39 (Unity 6000.3) |
 | `il2cpp_v31` | ✓ | Target il2cpp from Unity 2021+ |
 | `il2cpp_v29` | | Target il2cpp from Unity 2019–2020 |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
@@ -188,7 +191,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `inline_hook` | ✓ | Function hooking on Android via a vendored inline-hook backend |
 | `flamingo` | | Function hooking on Android `AArch64` via the Flamingo native hooking library |
 | `retour` | ✓ | Function hooking on Windows/Linux/macOS via the `retour` crate |
-| `bindgen` | ✓ | Generate bindings for v29 or v31 from headers restored with QPM2 |
+| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2 |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | | `tracing` instrumentation inside the library internals |
 
