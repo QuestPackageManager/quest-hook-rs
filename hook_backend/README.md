@@ -56,4 +56,4 @@ if let Some(original) = MY_HOOK.original() {
 
 ## `flamingo` build requirement
 
-The `flamingo` feature uses [QPM](https://github.com/QuestPackageManager/QPM.CLI) to restore its native dependency (`libflamingo.so`) at build time. QPM must be installed and available on `PATH` (or pointed to via the `QPM_PATH` environment variable) before building for Android with this feature.
+The `flamingo` feature uses [QPM](https://github.com/QuestPackageManager/QPM.CLI) to restore its native dependency (`libflamingo.so`) at build time. QPM must be installed and available on `PATH` (or pointed to via the `QPM2_PATH` environment variable) before building for Android with this feature.
