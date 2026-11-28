@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions-rs/toolchain@v1
         with:
-          toolchain: nightly
+          toolchain: nightly-2026-08-13
           profile: minimal
           override: true
           components: clippy, rustfmt
@@ -33,15 +33,10 @@ jobs:
             target/
           key: tests-${{ matrix.os }}-${{ matrix.unity }}-${{ hashFiles('**/Cargo.toml') }}
 
-      # Building with default features (bindgen) shells out to qpm in
-      # libil2cpp's build.rs
-      - name: Setup qpm
-        uses: Fernthedev/qpm-action@v1
+      - uses: Fernthedev/qpm-action@v2
         with:
-          workflow_token: ${{ secrets.GITHUB_TOKEN }}
+          package_path: libil2cpp/qpm/v31
           restore: false
-          cache: false
-          resolve_ndk: false
 
       # --no-default-features so the default il2cpp_v31 doesn't stack with
       # whichever version this matrix entry selects; the rest of the
@@ -87,7 +82,7 @@ jobs:
           submodules: true
       - uses: actions-rs/toolchain@v1
         with:
-          toolchain: nightly
+          toolchain: nightly-2026-08-13
           target: ${{ matrix.rust-target }}
           profile: minimal
           override: true
@@ -109,15 +104,10 @@ jobs:
           command: install
           args: cargo-ndk
 
-      # Building with default features (bindgen) shells out to qpm in
-      # libil2cpp's build.rs
-      - name: Setup qpm
-        uses: Fernthedev/qpm-action@v1
+      - uses: Fernthedev/qpm-action@v2
         with:
-          workflow_token: ${{ secrets.GITHUB_TOKEN }}
+          package_path: libil2cpp/qpm/v31
           restore: false
-          cache: false
-          resolve_ndk: false
 
       # --no-default-features so the default il2cpp_v31 doesn't stack with
       # whichever version this matrix entry selects; the rest of the

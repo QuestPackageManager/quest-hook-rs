@@ -188,7 +188,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `inline_hook` | ✓ | Function hooking on Android via a vendored inline-hook backend |
 | `flamingo` | | Function hooking on Android `AArch64` via the Flamingo native hooking library |
 | `retour` | ✓ | Function hooking on Windows/Linux/macOS via the `retour` crate |
-| `bindgen` | ✓ | Generate il2cpp bindings at build time via `bindgen` |
+| `bindgen` | ✓ | Generate bindings for v29 or v31 from headers restored with QPM2 |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | | `tracing` instrumentation inside the library internals |
 

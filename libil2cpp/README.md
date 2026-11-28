@@ -26,7 +26,7 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `il2cpp_v29` | il2cpp from Unity 2019–2020 |
 | `il2cpp_v24` | il2cpp from Unity 2018 |
 | `unity2018` | Unity 2018 (legacy alias for `il2cpp_v24`) |
-| `bindgen` | Generate bindings at build time via `bindgen` (recommended) |
+| `bindgen` | Generate bindings for v29 or v31 from headers restored with QPM2 (recommended) |
 | `cache` | Cache class and method lookups for faster repeated access |
 | `serde` | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | `tracing` instrumentation inside library internals |
