@@ -6,7 +6,7 @@ Provides helpers for three common `build.rs` tasks:
 
 - Compiling C++ files with the correct il2cpp / cordl / fmt include paths and defines (`cc` module).
 - Setting up linker flags for `cdylib` targets and linking QPM-managed `.so` libraries (`linker` module).
-- Restoring [QPM](https://github.com/QuestPackageManager/QPM.CLI) packages before the build (`qpm` module).
+- Restoring [QPM2](https://github.com/QuestPackageManager/QPM.CLI) packages before the build (`qpm` module).
 
 ## Cargo.toml
 
@@ -24,8 +24,8 @@ use std::path::Path;
 use quest_build_helper::{cc::QuestCpp, linker, qpm};
 
 fn main() {
-    // 1. Restore QPM dependencies (downloads libflamingo.so, cordl headers, etc.)
-    let qpm_dir = qpm::restore(Path::new("."), false).expect("QPM restore failed");
+    // 1. Restore QPM2 dependencies (downloads libflamingo.so, cordl headers, etc.)
+    let qpm_dir = qpm::restore(Path::new("."), false).expect("QPM2 restore failed");
 
     let extern_dir = qpm_dir.join("extern");
     let libs_dir = extern_dir.join("libs");
@@ -74,11 +74,11 @@ All methods return `&mut Self` so they can be chained.
 
 | Function | Description |
 |----------|-------------|
-| `qpm_bin() -> PathBuf` | Returns the QPM binary path (`QPM_PATH` env var or `"qpm"`) |
-| `restore(path, copy_to_out) -> Result<PathBuf>` | Run `qpm restore` in `path`. If `copy_to_out` is `true`, copies `qpm.json`/`qpm.shared.json` to `$OUT_DIR/qpm` first to avoid mutating the source tree. Returns the directory where packages were restored. |
+| `qpm_bin() -> PathBuf` | Returns the QPM2 binary path (`QPM_PATH` env var or `"qpm2"`) |
+| `restore(path, copy_to_out) -> Result<PathBuf>` | Restore the QPM2 project at `path`. With `copy_to_out`, restore a copy of its manifest and lockfile in `$OUT_DIR/qpm`. Returns the directory where packages were restored. |
 
-`restore` emits a `cargo:rerun-if-changed` directive for `qpm.json` so Cargo re-runs the build script when dependencies change.
+`restore` tells Cargo to rerun the build script when `qpm2.json`, its existing lockfile, or `QPM_PATH` changes.
 
-#### QPM binary
+#### QPM2 binary
 
-QPM must be installed before building a crate that calls `qpm::restore`. Install it from the [QPM.CLI releases page](https://github.com/QuestPackageManager/QPM.CLI/releases) and ensure it is on `PATH`, or set the `QPM_PATH` environment variable.
+Install QPM2 from the [QPM.CLI releases page](https://github.com/QuestPackageManager/QPM.CLI/releases) and put `qpm2` on `PATH` or set `QPM_PATH` to the executable.

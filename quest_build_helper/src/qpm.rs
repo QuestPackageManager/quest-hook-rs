@@ -4,35 +4,22 @@ use std::{
     process::Command,
 };
 
-/// Returns the path to the QPM binary.
+/// Returns the path to the QPM2 binary.
 pub fn qpm_bin() -> PathBuf {
-    qpm_bin_with_default("qpm")
+    PathBuf::from(env::var_os("QPM_PATH").unwrap_or_else(|| "qpm2".into()))
 }
 
-fn qpm_bin_with_default(default: &str) -> PathBuf {
-    PathBuf::from(env::var_os("QPM_PATH").unwrap_or_else(|| default.into()))
-}
-
-/// Restores QPM packages and returns the directory used for the restore.
-/// If `copy_to_out` is true, the manifest and its lockfile are copied to
-/// `OUT_DIR/qpm`. A `qpm2.json` manifest selects QPM2. `QPM_PATH` can override
-/// either executable.
+/// Restores QPM2 packages from `path` and returns the directory used for the
+/// restore. If `copy_to_out` is true, `qpm2.json` and its lockfile are copied
+/// to `OUT_DIR/qpm`.
 pub fn restore(path: &Path, copy_to_out: bool) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let manifest_dir = if copy_to_out {
-        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").ok_or("CARGO_MANIFEST_DIR is missing")?)
-    } else {
-        path.to_path_buf()
-    };
-    let (manifest, lock, binary) = if manifest_dir.join("qpm2.json").is_file() {
-        ("qpm2.json", "qpm2.shared.json", "qpm2")
-    } else if manifest_dir.join("qpm.json").is_file() {
-        ("qpm.json", "qpm.shared.json", "qpm")
-    } else {
-        return Err(format!("No QPM manifest found in {}", manifest_dir.display()).into());
-    };
-
-    let manifest_path = manifest_dir.join(manifest);
-    let lock_path = manifest_dir.join(lock);
+    let manifest = "qpm2.json";
+    let lock = "qpm2.shared.json";
+    let manifest_path = path.join(manifest);
+    if !manifest_path.is_file() {
+        return Err(format!("{manifest} not found in {}", path.display()).into());
+    }
+    let lock_path = path.join(lock);
     println!("cargo:rerun-if-env-changed=QPM_PATH");
     println!("cargo:rerun-if-changed={}", manifest_path.display());
     if lock_path.is_file() {
@@ -48,15 +35,15 @@ pub fn restore(path: &Path, copy_to_out: bool) -> Result<PathBuf, Box<dyn std::e
         }
         output
     } else {
-        manifest_dir
+        path.to_path_buf()
     };
 
-    let status = Command::new(qpm_bin_with_default(binary))
+    let status = Command::new(qpm_bin())
         .current_dir(&restore_dir)
         .arg("restore")
         .status()?;
     if !status.success() {
-        return Err(format!("{binary} restore failed with {status}").into());
+        return Err(format!("QPM2 restore failed with {status}").into());
     }
     Ok(restore_dir)
 }
