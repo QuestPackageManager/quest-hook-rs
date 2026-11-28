@@ -74,11 +74,11 @@ All methods return `&mut Self` so they can be chained.
 
 | Function | Description |
 |----------|-------------|
-| `qpm_bin() -> PathBuf` | Returns the QPM2 binary path (`QPM_PATH` env var or `"qpm2"`) |
+| `qpm_bin() -> PathBuf` | Returns the QPM2 binary path (`QPM2_PATH` env var or `"qpm2"`) |
 | `restore(path, copy_to_out) -> Result<PathBuf>` | Restore the QPM2 project at `path`. With `copy_to_out`, restore a copy of its manifest and lockfile in `$OUT_DIR/qpm`. Returns the directory where packages were restored. |
 
-`restore` tells Cargo to rerun the build script when `qpm2.json`, its existing lockfile, or `QPM_PATH` changes.
+`restore` tells Cargo to rerun the build script when `qpm2.json`, its existing lockfile, or `QPM2_PATH` changes.
 
 #### QPM2 binary
 
-Install QPM2 from the [QPM.CLI releases page](https://github.com/QuestPackageManager/QPM.CLI/releases) and put `qpm2` on `PATH` or set `QPM_PATH` to the executable.
+Install QPM2 from the [QPM.CLI releases page](https://github.com/QuestPackageManager/QPM.CLI/releases) and put `qpm2` on `PATH` or set `QPM2_PATH` to the executable.

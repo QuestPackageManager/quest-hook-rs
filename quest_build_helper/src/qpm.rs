@@ -6,7 +6,7 @@ use std::{
 
 /// Returns the path to the QPM2 binary.
 pub fn qpm_bin() -> PathBuf {
-    PathBuf::from(env::var_os("QPM_PATH").unwrap_or_else(|| "qpm2".into()))
+    PathBuf::from(env::var_os("QPM2_PATH").unwrap_or_else(|| "qpm2".into()))
 }
 
 /// Restores QPM2 packages from `path` and returns the directory used for the
@@ -20,7 +20,7 @@ pub fn restore(path: &Path, copy_to_out: bool) -> Result<PathBuf, Box<dyn std::e
         return Err(format!("{manifest} not found in {}", path.display()).into());
     }
     let lock_path = path.join(lock);
-    println!("cargo:rerun-if-env-changed=QPM_PATH");
+    println!("cargo:rerun-if-env-changed=QPM2_PATH");
     println!("cargo:rerun-if-changed={}", manifest_path.display());
     if lock_path.is_file() {
         println!("cargo:rerun-if-changed={}", lock_path.display());
