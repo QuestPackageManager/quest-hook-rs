@@ -28,6 +28,7 @@ libc = { version = "0.2", optional = true }
 
 [features]
 default = []
+il2cpp_v39 = ["bindgen"]
 il2cpp_v31 = []
 il2cpp_v29 = []
 il2cpp_v24 = []

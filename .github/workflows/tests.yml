@@ -38,6 +38,9 @@ jobs:
           package_path: libil2cpp/qpm/v31
           restore: false
 
+      - name: Build v39 bindings
+        run: cargo build -p libil2cpp --no-default-features --features il2cpp_v39
+
       # --no-default-features so the default il2cpp_v31 doesn't stack with
       # whichever version this matrix entry selects; the rest of the
       # previous default set is listed explicitly instead.
@@ -64,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        unity: [il2cpp_v31]
+        unity: [il2cpp_v31, il2cpp_v39]
         # unity: [il2cpp_v31, unity2018]
         arch: [armv8]
         # arch: [armv8, armv7]
