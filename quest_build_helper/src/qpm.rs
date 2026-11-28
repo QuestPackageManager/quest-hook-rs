@@ -1,70 +1,62 @@
 use std::{
-    env,
+    env, fs,
     path::{Path, PathBuf},
+    process::Command,
 };
 
 /// Returns the path to the QPM binary.
 pub fn qpm_bin() -> PathBuf {
-    PathBuf::from(env::var("QPM_PATH").unwrap_or_else(|_| "qpm".into()))
+    qpm_bin_with_default("qpm")
 }
 
-/// Restores QPM packages in the given path.
-/// If `copy_to_out` is true, it will first copy the qpm.json and
-/// qpm.shared.json from the manifest directory to the OUT_DIR, and then restore
-/// from there.
-///
-/// Errors if the qpm.json file is not found or if the QPM command fails.
-///
-/// Returns the path where the packages were restored.
+fn qpm_bin_with_default(default: &str) -> PathBuf {
+    PathBuf::from(env::var_os("QPM_PATH").unwrap_or_else(|| default.into()))
+}
+
+/// Restores QPM packages and returns the directory used for the restore.
+/// If `copy_to_out` is true, the manifest and its lockfile are copied to
+/// `OUT_DIR/qpm`. A `qpm2.json` manifest selects QPM2. `QPM_PATH` can override
+/// either executable.
 pub fn restore(path: &Path, copy_to_out: bool) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    if copy_to_out {
-        let out_path = PathBuf::from(env::var("OUT_DIR").unwrap()).join("qpm");
-        std::fs::create_dir_all(&out_path)
-            .map_err(|e| format!("Failed to create out qpm directory: {}", e))?;
+    let manifest_dir = if copy_to_out {
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").ok_or("CARGO_MANIFEST_DIR is missing")?)
+    } else {
+        path.to_path_buf()
+    };
+    let (manifest, lock, binary) = if manifest_dir.join("qpm2.json").is_file() {
+        ("qpm2.json", "qpm2.shared.json", "qpm2")
+    } else if manifest_dir.join("qpm.json").is_file() {
+        ("qpm.json", "qpm.shared.json", "qpm")
+    } else {
+        return Err(format!("No QPM manifest found in {}", manifest_dir.display()).into());
+    };
 
-        // copy from manifest directory to out_path
-        {
-            let manifest_path = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-            // cp qpm.json to out_path
-            let qpm_json_path = manifest_path.join("qpm.json");
-            let qpm_json_out_path = out_path.join("qpm.json");
-            if qpm_json_path.exists() {
-                std::fs::copy(&qpm_json_path, &qpm_json_out_path)
-                    .map_err(|e| format!("Failed to copy qpm.json: {}", e))?;
-            }
+    let manifest_path = manifest_dir.join(manifest);
+    let lock_path = manifest_dir.join(lock);
+    println!("cargo:rerun-if-env-changed=QPM_PATH");
+    println!("cargo:rerun-if-changed={}", manifest_path.display());
+    if lock_path.is_file() {
+        println!("cargo:rerun-if-changed={}", lock_path.display());
+    }
 
-            // cp qpm.shared.json to out_path
-            let qpm_shared_json_path = manifest_path.join("qpm.shared.json");
-            let qpm_shared_json_out_path = out_path.join("qpm.shared.json");
-            if qpm_shared_json_path.exists() {
-                std::fs::copy(&qpm_shared_json_path, &qpm_shared_json_out_path)
-                    .map_err(|e| format!("Failed to copy qpm.shared.json: {}", e))?;
-            }
+    let restore_dir = if copy_to_out {
+        let output = PathBuf::from(env::var_os("OUT_DIR").ok_or("OUT_DIR is missing")?).join("qpm");
+        fs::create_dir_all(&output)?;
+        fs::copy(&manifest_path, output.join(manifest))?;
+        if lock_path.is_file() {
+            fs::copy(&lock_path, output.join(lock))?;
         }
+        output
+    } else {
+        manifest_dir
+    };
 
-        restore(&out_path, false)?;
-        return Ok(out_path);
-    }
-
-    let qpm_bin = qpm_bin();
-
-    if !path.join("qpm.json").exists() {
-        return Err(format!("qpm.json not found in {}", path.display()).into());
-    }
-
-    let mut cmd = std::process::Command::new(qpm_bin);
-    cmd.current_dir(path)
+    let status = Command::new(qpm_bin_with_default(binary))
+        .current_dir(&restore_dir)
         .arg("restore")
-        // .arg("--quiet")
-        .status()
-        .map_err(|e| format!("Failed to run qpm: {}", e))?;
-
-    // change if qpm.shared.json modified
-    println!("cargo:rerun-if-changed={}", path.join("qpm.json").display());
-    // println!(
-    //     "cargo:rerun-if-changed={}",
-    //     manifest_path.join("qpm.shared.json").display()
-    // );
-
-    Ok(path.to_path_buf())
+        .status()?;
+    if !status.success() {
+        return Err(format!("{binary} restore failed with {status}").into());
+    }
+    Ok(restore_dir)
 }
