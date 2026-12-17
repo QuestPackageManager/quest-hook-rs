@@ -6,7 +6,9 @@ use std::ops::{Deref, DerefMut};
 use std::ptr::null_mut;
 
 use crate::raw::{
-    Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN, Il2CppTypeEnum_IL2CPP_TYPE_CHAR,
+    Il2CppTypeEnum_IL2CPP_TYPE_ARRAY, Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN,
+    Il2CppTypeEnum_IL2CPP_TYPE_CHAR, Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST,
+    Il2CppTypeEnum_IL2CPP_TYPE_PTR, Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
     Il2CppTypeEnum_IL2CPP_TYPE_I1, Il2CppTypeEnum_IL2CPP_TYPE_I2, Il2CppTypeEnum_IL2CPP_TYPE_I4,
     Il2CppTypeEnum_IL2CPP_TYPE_I8, Il2CppTypeEnum_IL2CPP_TYPE_MVAR,
     Il2CppTypeEnum_IL2CPP_TYPE_OBJECT, Il2CppTypeEnum_IL2CPP_TYPE_R4,
@@ -187,14 +189,27 @@ unsafe impl WrapRaw for Il2CppType {
 }
 
 impl PartialEq for Il2CppType {
-    #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+    #[allow(non_upper_case_globals)]
     fn eq(&self, other: &Self) -> bool {
-        unsafe { self.raw().data.klassIndex == other.raw().data.klassIndex }
-    }
+        let ty = self.raw().type_();
+        if ty != other.raw().type_() || self.is_ref() != other.is_ref() {
+            return false;
+        }
 
-    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
-    fn eq(&self, other: &Self) -> bool {
-        unsafe { self.raw().data.__klassIndex == other.raw().data.__klassIndex }
+        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+        let same_data = unsafe { self.raw().data.klassIndex == other.raw().data.klassIndex };
+        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+        let same_data = unsafe { self.raw().data.dummy == other.raw().data.dummy };
+
+        // Composite types can be described by more than one set of data
+        let composite = matches!(
+            ty,
+            Il2CppTypeEnum_IL2CPP_TYPE_PTR
+                | Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+                | Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY
+                | Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST
+        );
+        same_data || (composite && self.class() == other.class())
     }
 }
 impl Eq for Il2CppType {}
@@ -486,6 +501,26 @@ mod tests {
             }
         }
         assert_eq!(checked, parameters_count);
+    }
+
+
+    #[test]
+    fn equality_includes_the_type_tag_and_byref() {
+        let make = |kind, byref: bool| {
+            let mut raw: raw::Il2CppType = unsafe { mem::zeroed() };
+            raw.set_type(kind);
+            raw.set_byref(byref as _);
+            raw
+        };
+        let int = make(raw::Il2CppTypeEnum_IL2CPP_TYPE_I4, false);
+        let same = make(raw::Il2CppTypeEnum_IL2CPP_TYPE_I4, false);
+        let by_ref = make(raw::Il2CppTypeEnum_IL2CPP_TYPE_I4, true);
+        let uint = make(raw::Il2CppTypeEnum_IL2CPP_TYPE_U4, false);
+        let ty = |raw| unsafe { Il2CppType::wrap(raw) };
+
+        assert_eq!(ty(&int), ty(&same));
+        assert_ne!(ty(&int), ty(&by_ref));
+        assert_ne!(ty(&int), ty(&uint));
     }
 
 }

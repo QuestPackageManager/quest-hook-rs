@@ -71,15 +71,21 @@ where
         false
     }
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        <T as Type>::class().this_arg_ty() == ty
-            || ty.is_ref() && ty.class().is_assignable_from(<T as crate::Type>::class())
+        // either side may write through it, so only the exact type will do.
+        // Value types (and `ValueTypePadding`) decide for themselves
+        ty.is_ref() && (ty.class() == <T as Type>::class() || T::matches_reference_argument(ty))
     }
     fn matches_value_parameter(_: &crate::Il2CppType) -> bool {
         false
     }
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        <T as Type>::class().this_arg_ty() == ty
-            || ty.is_ref() && <T as crate::Type>::class().is_assignable_from(ty.class())
+        Self::matches_reference_argument(ty)
+    }
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        ty.class() == <T as Type>::class()
+    }
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        Self::matches_reference_argument(ty)
     }
 }
 

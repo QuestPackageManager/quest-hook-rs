@@ -255,18 +255,29 @@ impl Input {
         let type_trait = self.type_trait();
         let type_ty = self.type_ty();
 
+        // A value type is never a pointer, even where a base class such as
+        // `Object` is assignable from it. `ref` parameters need `ByRef`
         quote! {
             fn matches_reference_argument(ty: &#type_ty) -> bool {
-                ty.class().is_assignable_from(<Self as #type_trait>::class())
+                !ty.is_ref()
+                    && !ty.class().is_value_type()
+                    && ty.class().is_assignable_from(<Self as #type_trait>::class())
             }
             fn matches_value_argument(_: &#type_ty) -> bool {
                 false
             }
             fn matches_reference_parameter(ty: &#type_ty) -> bool {
-                <Self as #type_trait>::class().is_assignable_from(ty.class())
+                !ty.is_ref()
+                    && !ty.class().is_value_type()
+                    && <Self as #type_trait>::class().is_assignable_from(ty.class())
             }
             fn matches_value_parameter(_: &#type_ty) -> bool {
                 false
+            }
+            fn matches_return(ty: &#type_ty) -> bool {
+                !ty.is_ref()
+                    && !ty.class().is_value_type()
+                    && ty.class().is_assignable_from(<Self as #type_trait>::class())
             }
         }
     }
@@ -275,18 +286,26 @@ impl Input {
         let type_trait = self.type_trait();
         let type_ty = self.type_ty();
 
+        // Value types are copied by their own size, so only the exact class
+        // will do
         quote! {
             fn matches_value_argument(ty: &#type_ty) -> bool {
-                !ty.is_ref() && ty.class().is_assignable_from(<Self as #type_trait>::class())
+                !ty.is_ref() && ty.class() == <Self as #type_trait>::class()
             }
             fn matches_reference_argument(ty: &#type_ty) -> bool {
-                ty.is_ref() && ty.class().is_assignable_from(<Self as #type_trait>::class())
+                ty.is_ref() && ty.class() == <Self as #type_trait>::class()
             }
             fn matches_value_parameter(ty: &#type_ty) -> bool {
-                !ty.is_ref() && <Self as #type_trait>::class().is_assignable_from(ty.class())
+                !ty.is_ref() && ty.class() == <Self as #type_trait>::class()
             }
             fn matches_reference_parameter(ty: &#type_ty) -> bool {
-                ty.is_ref() && <Self as #type_trait>::class().is_assignable_from(ty.class())
+                ty.is_ref() && ty.class() == <Self as #type_trait>::class()
+            }
+            fn matches_returned(ty: &#type_ty) -> bool {
+                ty.class() == <Self as #type_trait>::class()
+            }
+            fn matches_return(ty: &#type_ty) -> bool {
+                !ty.is_ref() && ty.class() == <Self as #type_trait>::class()
             }
         }
     }

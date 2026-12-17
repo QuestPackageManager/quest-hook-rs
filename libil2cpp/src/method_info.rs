@@ -36,15 +36,19 @@ pub type Result<T> = std::result::Result<T, Gc<Il2CppException>>; // Gc<T> adds 
 impl MethodInfo {
     /// Invoke this method, type checking against its signature with the
     /// provided instance, arguments and return type
+    ///
+    /// # Panics
+    ///
+    /// Panics if `T`, `A` or `R` don't match the signature
     pub fn invoke<T, A, R, const N: usize>(&self, this: T, args: A) -> Result<R>
     where
         T: ThisArgument,
         A: Arguments<N>,
         R: Returned,
     {
-        debug_assert!(T::matches_method(self));
-        debug_assert!(A::matches_method(self));
-        debug_assert!(R::matches_method(self));
+        assert!(T::matches_method(self), "`this` does not match {self}");
+        assert!(A::matches_method(self), "arguments do not match {self}");
+        assert!(R::matches_method(self), "return type does not match {self}");
 
         unsafe { self.invoke_unchecked(this, args) }
     }

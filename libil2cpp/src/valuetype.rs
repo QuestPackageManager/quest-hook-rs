@@ -119,7 +119,9 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        ty.class().is_assignable_from(Self::class())
+        !ty.is_ref()
+            && !ty.class().is_value_type()
+            && ty.class().is_assignable_from(Self::class())
     }
 
     fn matches_value_argument(_ty: &crate::Il2CppType) -> bool {
@@ -127,15 +129,24 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
     }
 
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        Self::class().is_assignable_from(ty.class())
+        !ty.is_ref()
+            && !ty.class().is_value_type()
+            && Self::class().is_assignable_from(ty.class())
     }
 
     fn matches_value_parameter(_ty: &crate::Il2CppType) -> bool {
         false
     }
+
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        !ty.is_ref()
+            && !ty.class().is_value_type()
+            && ty.class().is_assignable_from(Self::class())
+    }
 }
 
-/// Padding type for value types
+/// Padding type for value types: stands in for any value type which is `N`
+/// bytes in size
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ValueTypePadding<const N: usize>(pub [u8; N]);
@@ -155,23 +166,29 @@ unsafe impl<const N: usize> crate::Type for ValueTypePadding<N> {
     const NAMESPACE: &'static str = "System";
     const CLASS_NAME: &'static str = "ValueType";
     fn matches_value_argument(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && ty
-                .class()
-                .is_assignable_from(<Self as crate::Type>::class())
+        !ty.is_ref() && is_value_of_size(ty, N)
     }
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        ty.is_ref()
-            && ty
-                .class()
-                .is_assignable_from(<Self as crate::Type>::class())
+        ty.is_ref() && is_value_of_size(ty, N)
     }
     fn matches_value_parameter(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref() && <Self as crate::Type>::class().is_assignable_from(ty.class())
+        !ty.is_ref() && is_value_of_size(ty, N)
     }
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        ty.is_ref() && <Self as crate::Type>::class().is_assignable_from(ty.class())
+        ty.is_ref() && is_value_of_size(ty, N)
     }
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        is_value_of_size(ty, N)
+    }
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        !ty.is_ref() && is_value_of_size(ty, N)
+    }
+}
+
+/// Whether `ty` is a value type which takes up `size` bytes
+fn is_value_of_size(ty: &crate::Il2CppType, size: usize) -> bool {
+    let class = ty.class();
+    class.is_value_type() && class.value_size() == size
 }
 unsafe impl<const N: usize> crate::Argument for ValueTypePadding<N> {
     type Type = Self;

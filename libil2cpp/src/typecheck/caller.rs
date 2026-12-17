@@ -299,7 +299,7 @@ where
     // regardless if its value type or ref type
     // will also class check
     fn matches(ty: &Il2CppType) -> bool {
-        T::matches_reference_argument(ty)
+        <Self as Type>::matches_reference_argument(ty)
     }
 
     fn class() -> &'static Il2CppClass {

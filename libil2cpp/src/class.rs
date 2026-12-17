@@ -499,7 +499,7 @@ impl Il2CppClass {
     where
         for<'a> T: Type<Held<'a> = Option<&'a mut T>>,
     {
-        debug_assert!(T::class() == self, "T is not {self}");
+        assert!(T::class() == self, "T is not {self}");
         unsafe {
             let object = raw::object_new(self.raw());
             transmute(object)
@@ -667,6 +667,17 @@ impl Il2CppClass {
         }
 
         unsafe { raw::class_is_assignable_from(self.raw(), other.raw()) }
+    }
+
+    /// Whether this class is a C# value type: a struct, enum or primitive
+    pub fn is_value_type(&self) -> bool {
+        unsafe { raw::class_is_valuetype(self.raw()) }
+    }
+
+    /// Size of an unboxed value of this value type
+    pub fn value_size(&self) -> usize {
+        let mut align = 0;
+        unsafe { raw::class_value_size(self.raw(), &mut align) as usize }
     }
 
     /// Whether this class represents a C# interface

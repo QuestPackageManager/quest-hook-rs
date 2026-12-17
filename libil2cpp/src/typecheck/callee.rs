@@ -349,7 +349,7 @@ where T: ReffableType,
     type Actual = Self;
 
     fn matches(ty: &Il2CppType) -> bool {
-        T::matches_reference_parameter(ty)
+        <Self as Type>::matches_reference_parameter(ty)
     }
 
     fn class() -> &'static Il2CppClass {
@@ -391,7 +391,7 @@ where T: ReffableType
     type Actual = Self;
 
     fn matches(ty: &Il2CppType) -> bool {
-        T::matches_return(ty)
+        <Self as Type>::matches_return(ty)
     }
 
     fn into_actual(self) -> Self::Actual {

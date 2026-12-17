@@ -151,6 +151,22 @@ where
     fn matches_value_parameter(ty: &crate::Il2CppType) -> bool {
         T::matches_value_parameter(ty)
     }
+
+    fn class() -> &'static crate::Il2CppClass {
+        T::class()
+    }
+
+    fn type_() -> &'static crate::Il2CppType {
+        T::type_()
+    }
+
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        T::matches_returned(ty)
+    }
+
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        T::matches_return(ty)
+    }
 }
 
 impl<T> Try for Gc<T> {
@@ -361,6 +377,22 @@ where
 
     fn matches_value_parameter(ty: &crate::Il2CppType) -> bool {
         T::matches_value_parameter(ty)
+    }
+
+    fn class() -> &'static crate::Il2CppClass {
+        T::class()
+    }
+
+    fn type_() -> &'static crate::Il2CppType {
+        T::type_()
+    }
+
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        T::matches_returned(ty)
+    }
+
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        T::matches_return(ty)
     }
 }
 
@@ -920,6 +952,14 @@ mod tests {
             <NonNullGc<Transform> as Type>::CLASS_NAME,
             Transform::CLASS_NAME
         );
+    }
+
+    #[test]
+    fn gc_wrappers_have_the_class_of_their_target() {
+        // `RectTransform` overrides `class`, as generic types do
+        let class = fake_rect_transform_class();
+        assert_eq!(<Gc<RectTransform> as Type>::class(), class);
+        assert_eq!(<NonNullGc<RectTransform> as Type>::class(), class);
     }
 
     #[test]
