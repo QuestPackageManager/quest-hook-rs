@@ -26,6 +26,11 @@ impl Il2CppException {
         .into()
     }
 
+    /// Creates a `System.NullReferenceException`
+    pub fn null_reference(message: &str) -> Gc<Self> {
+        Self::new("System", "NullReferenceException", message)
+    }
+
     /// Exception message
     pub fn message(&self) -> Option<&Il2CppString> {
         unsafe { Il2CppString::wrap_ptr(self.raw().message) }

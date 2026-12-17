@@ -14,12 +14,8 @@ fn non_null<T>(reference: Option<T>, what: &str) -> T {
         // SAFETY: only reached from a hook or a call to an original method,
         // where C# code is there to catch the exception
         None => unsafe {
-            Il2CppException::new(
-                "System",
-                "NullReferenceException",
-                &format!("{what} of type {} was null", std::any::type_name::<T>()),
-            )
-            .throw()
+            let message = format!("{what} of type {} was null", std::any::type_name::<T>());
+            Il2CppException::null_reference(&message).throw()
         },
     }
 }
