@@ -234,10 +234,14 @@ impl Input {
         let class = &self.class;
         let generics = &self.cs_generics;
 
+        let path = &self.path;
+
         Some(quote! {
             fn class() -> &'static #class_ty {
-                static CLASS: ::std::sync::OnceLock<&'static #class_ty> = ::std::sync::OnceLock::new();
-                CLASS.get_or_init(|| {
+                // A `static` in a generic fn is shared by every
+                // instantiation, so it is keyed on the type arguments
+                static CLASSES: #path::GenericClassCache = #path::GenericClassCache::new();
+                CLASSES.get_or_insert_with::<(#(#generics,)*)>(|| {
                     #class_ty::find(#namespace, #class).unwrap()
                         .make_generic::<(#(#generics),*)>()
                         .unwrap()
