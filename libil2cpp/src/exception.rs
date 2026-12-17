@@ -1,3 +1,4 @@
+use std::any::Any;
 use std::ffi::{CStr, CString};
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
@@ -29,6 +30,16 @@ impl Il2CppException {
     /// Creates a `System.NullReferenceException`
     pub fn null_reference(message: &str) -> Gc<Self> {
         Self::new("System", "NullReferenceException", message)
+    }
+
+    /// Creates a `System.InvalidOperationException`
+    pub fn invalid_operation(message: &str) -> Gc<Self> {
+        Self::new("System", "InvalidOperationException", message)
+    }
+
+    /// Creates a `System.ArgumentException`
+    pub fn argument(message: &str) -> Gc<Self> {
+        Self::new("System", "ArgumentException", message)
     }
 
     /// Exception message
@@ -64,6 +75,20 @@ impl Il2CppException {
     /// `unwind` panic strategy
     pub unsafe fn throw(&self) -> ! {
         raw::raise_exception(self.raw())
+    }
+
+    /// Throws `error` to C#. A C# exception is thrown as it is, and any other
+    /// error as a `System.Exception` with its [`Debug`] output as the message
+    ///
+    /// # Safety
+    /// The same as [`throw`](Self::throw)
+    pub unsafe fn raise<E: Debug + 'static>(error: E) -> ! {
+        let exception = match (&error as &dyn Any).downcast_ref::<Gc<Self>>() {
+            Some(exception) if !exception.is_null() => *exception,
+            _ => Self::new("System", "Exception", &format!("{error:?}")),
+        };
+        drop(error);
+        unsafe { exception.throw() }
     }
 }
 

@@ -1,4 +1,3 @@
-use std::any::Any;
 use std::fmt;
 
 use crate::byref::ReffableType;
@@ -18,17 +17,6 @@ fn non_null<T>(reference: Option<T>, what: &str) -> T {
             Il2CppException::null_reference(&message).throw()
         },
     }
-}
-
-/// Throws the error returned by a hook to the hook's C# caller
-fn throw_error<E: fmt::Debug + 'static>(error: E) -> ! {
-    let exception = match (&error as &dyn Any).downcast_ref::<Gc<Il2CppException>>() {
-        Some(exception) if !exception.is_null() => *exception,
-        _ => Il2CppException::new("System", "Exception", &format!("{error:?}")),
-    };
-    drop(error);
-    // SAFETY: a hook's caller is C# code, which catches the exception
-    unsafe { exception.throw() }
 }
 
 /// Trait implemented by types that can be used as C# `this` method parameters
@@ -483,7 +471,8 @@ where
     fn into_actual(self) -> Self::Actual {
         match self {
             Ok(value) => value.into_actual(),
-            Err(error) => throw_error(error),
+            // SAFETY: a hook's caller is C# code, which catches the exception
+            Err(error) => unsafe { Il2CppException::raise(error) },
         }
     }
     fn from_actual(actual: Self::Actual) -> Self {
