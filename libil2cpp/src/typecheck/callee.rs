@@ -1,7 +1,23 @@
 use std::fmt;
 
 use crate::byref::ReffableType;
-use crate::{Builtin, ByRef, Gc, Il2CppClass, Il2CppType, MethodInfo, RefType, Type};
+use crate::{
+    Builtin, ByRef, Gc, Il2CppClass, Il2CppException, Il2CppType, MethodInfo, RefType, Type,
+};
+
+/// Unwraps a reference which C# passed to Rust, throwing a
+/// `NullReferenceException` back to C# if it is null
+fn non_null<T>(reference: Option<T>, what: &str) -> T {
+    match reference {
+        Some(reference) => reference,
+        // SAFETY: only reached from a hook or a call to an original method,
+        // where C# code is there to catch the exception
+        None => unsafe {
+            let message = format!("{what} of type {} was null", std::any::type_name::<T>());
+            Il2CppException::null_reference(&message).throw()
+        },
+    }
+}
 
 /// Trait implemented by types that can be used as C# `this` method parameters
 ///
@@ -160,7 +176,7 @@ where
     }
 
     fn from_actual(actual: Self::Actual) -> Self {
-        actual.unwrap()
+        non_null(actual, "reference")
     }
     fn into_actual(self) -> Self::Actual {
         Some(self)
@@ -245,7 +261,7 @@ where
     }
 
     fn from_actual(actual: Self::Actual) -> Self {
-        actual.unwrap()
+        non_null(actual, "reference")
     }
     fn into_actual(self) -> Self::Actual {
         Some(self)
@@ -319,7 +335,7 @@ where T: ReffableType,
     type Actual = Self;
 
     fn matches(ty: &Il2CppType) -> bool {
-        T::matches_reference_parameter(ty)
+        <Self as Type>::matches_reference_parameter(ty)
     }
 
     fn class() -> &'static Il2CppClass {
@@ -361,7 +377,7 @@ where T: ReffableType
     type Actual = Self;
 
     fn matches(ty: &Il2CppType) -> bool {
-        T::matches_return(ty)
+        <Self as Type>::matches_return(ty)
     }
 
     fn into_actual(self) -> Self::Actual {
@@ -426,7 +442,7 @@ where
         Some(self)
     }
     fn from_actual(actual: Self::Actual) -> Self {
-        actual.unwrap()
+        non_null(actual, "reference")
     }
 }
 
@@ -444,7 +460,7 @@ unsafe impl Return for () {
 unsafe impl<T, E> Return for Result<T, E>
 where
     T: Return,
-    E: fmt::Debug,
+    E: fmt::Debug + 'static,
 {
     type Actual = T::Actual;
 
@@ -453,7 +469,11 @@ where
     }
 
     fn into_actual(self) -> Self::Actual {
-        self.unwrap().into_actual()
+        match self {
+            Ok(value) => value.into_actual(),
+            // SAFETY: a hook's caller is C# code, which catches the exception
+            Err(error) => unsafe { Il2CppException::raise(error) },
+        }
     }
     fn from_actual(actual: Self::Actual) -> Self {
         Ok(T::from_actual(actual))

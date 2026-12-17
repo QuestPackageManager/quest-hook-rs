@@ -1,14 +1,47 @@
-use std::ffi::CStr;
+use std::any::Any;
+use std::ffi::{CStr, CString};
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{raw, Gc, Il2CppObject, Il2CppString, RefType, WrapRaw};
+use crate::{Gc, Il2CppObject, Il2CppString, RefType, WrapRaw, raw};
 
 /// An il2cpp exception
 #[repr(transparent)]
 pub struct Il2CppException(raw::Il2CppException);
 
 impl Il2CppException {
+    /// Creates a new exception of a class from the C# core library, such as
+    /// `System.InvalidOperationException`
+    pub fn new(namespace: &str, name: &str, message: &str) -> Gc<Self> {
+        // Interior NULs would make these unrepresentable, so drop them
+        let c = |s: &str| CString::new(s.replace('\0', "")).unwrap_or_default();
+        let (namespace, name, message) = (c(namespace), c(name), c(message));
+        unsafe {
+            Self::wrap_mut(raw::exception_from_name_msg(
+                raw::get_corlib(),
+                namespace.as_ptr(),
+                name.as_ptr(),
+                message.as_ptr(),
+            ))
+        }
+        .into()
+    }
+
+    /// Creates a `System.NullReferenceException`
+    pub fn null_reference(message: &str) -> Gc<Self> {
+        Self::new("System", "NullReferenceException", message)
+    }
+
+    /// Creates a `System.InvalidOperationException`
+    pub fn invalid_operation(message: &str) -> Gc<Self> {
+        Self::new("System", "InvalidOperationException", message)
+    }
+
+    /// Creates a `System.ArgumentException`
+    pub fn argument(message: &str) -> Gc<Self> {
+        Self::new("System", "ArgumentException", message)
+    }
+
     /// Exception message
     pub fn message(&self) -> Option<&Il2CppString> {
         unsafe { Il2CppString::wrap_ptr(self.raw().message) }
@@ -34,11 +67,28 @@ impl Il2CppException {
     /// Throws the exception
     ///
     /// # Safety
-    /// This is implemented as a C++ throw, which is UB when called from Rust.
-    /// Therefore this method is UB, and only provided just in case ™️. (in
-    /// simpler terms, this method is never safe)
+    /// This is implemented as a C++ throw. It unwinds through Rust frames,
+    /// running their destructors, and has to reach C# or C++ code which
+    /// catches it, as it does when thrown from inside a `#[hook]`. It must not
+    /// cross a [`catch_unwind`](std::panic::catch_unwind), which aborts on a
+    /// foreign exception, or an `extern "C"` function, and requires the
+    /// `unwind` panic strategy
     pub unsafe fn throw(&self) -> ! {
-        raw::raise_exception(self.raw())
+        unsafe { raw::raise_exception(self.raw()) }
+    }
+
+    /// Throws `error` to C#. A C# exception is thrown as it is, and any other
+    /// error as a `System.Exception` with its [`Debug`] output as the message
+    ///
+    /// # Safety
+    /// The same as [`throw`](Self::throw)
+    pub unsafe fn raise<E: Debug + 'static>(error: E) -> ! {
+        let exception = match (&error as &dyn Any).downcast_ref::<Gc<Self>>() {
+            Some(exception) if !exception.is_null() => *exception,
+            _ => Self::new("System", "Exception", &format!("{error:?}")),
+        };
+        drop(error);
+        unsafe { exception.throw() }
     }
 }
 

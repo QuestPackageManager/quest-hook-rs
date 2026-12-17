@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::ffi::{c_void, CStr};
+use std::ffi::{CStr, c_void};
 use std::mem::transmute;
 use std::ops::{Deref, DerefMut};
 use std::ptr::null_mut;
@@ -7,8 +7,8 @@ use std::{fmt, slice};
 
 use crate::raw::{METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL};
 use crate::{
-    raw, Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
-    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw,
+    Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
+    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw, raw,
 };
 
 #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
@@ -36,15 +36,19 @@ pub type Result<T> = std::result::Result<T, Gc<Il2CppException>>; // Gc<T> adds 
 impl MethodInfo {
     /// Invoke this method, type checking against its signature with the
     /// provided instance, arguments and return type
+    ///
+    /// # Panics
+    ///
+    /// Panics if `T`, `A` or `R` don't match the signature
     pub fn invoke<T, A, R, const N: usize>(&self, this: T, args: A) -> Result<R>
     where
         T: ThisArgument,
         A: Arguments<N>,
         R: Returned,
     {
-        debug_assert!(T::matches_method(self));
-        debug_assert!(A::matches_method(self));
-        debug_assert!(R::matches_method(self));
+        assert!(T::matches_method(self), "`this` does not match {self}");
+        assert!(A::matches_method(self), "arguments do not match {self}");
+        assert!(R::matches_method(self), "return type does not match {self}");
 
         unsafe { self.invoke_unchecked(this, args) }
     }
@@ -64,12 +68,11 @@ impl MethodInfo {
         A: Arguments<N>,
         R: Returned,
     {
-        match self.invoke_raw(this.invokable(), args.invokable().as_mut()) {
-            Ok(r) => Ok(R::from_object(transmute::<
-                Option<&mut raw::Il2CppObject>,
-                Option<&mut Il2CppObject>,
-            >(r))),
-            Err(e) => Err(Il2CppException::wrap_mut(e).into()),
+        match unsafe { self.invoke_raw(this.invokable(), args.invokable().as_mut()) } {
+            Ok(r) => Ok(R::from_object(unsafe {
+                transmute::<Option<&mut raw::Il2CppObject>, Option<&mut Il2CppObject>>(r)
+            })),
+            Err(e) => Err(unsafe { Il2CppException::wrap_mut(e) }.into()),
         }
     }
 
@@ -86,7 +89,7 @@ impl MethodInfo {
     ) -> std::result::Result<Option<&'ok mut raw::Il2CppObject>, &'err mut raw::Il2CppException>
     {
         let mut exception = None;
-        let r = raw::runtime_invoke(self.raw(), this, args.as_mut_ptr(), &mut exception);
+        let r = unsafe { raw::runtime_invoke(self.raw(), this, args.as_mut_ptr(), &mut exception) };
         match exception {
             None => Ok(r),
             Some(e) => Err(e),

@@ -1,7 +1,7 @@
 //! Small AArch64 disassembly helpers built on top of `bad64`, used to follow
 //! branch instructions the way beatsaber-hook's `cs::find_nth_b` does.
 
-use bad64::{disasm, Imm, Op, Operand};
+use bad64::{Imm, Op, Operand, disasm};
 
 /// Cap on how many instructions we'll scan forward from `gc_free_fixed`
 /// looking for a branch to the real `GC_free`, mirroring beatsaber-hook's

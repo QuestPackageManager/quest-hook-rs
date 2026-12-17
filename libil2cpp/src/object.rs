@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::{raw, Argument, Arguments, Gc, Il2CppClass, Returned, Type, WrapRaw};
+use crate::{Argument, Arguments, Gc, Il2CppClass, Returned, Type, WrapRaw, raw};
 
 /// An il2cpp object
 #[repr(transparent)]
@@ -109,13 +109,13 @@ pub trait RefType: for<'a> Type<Held<'a> = Option<&'a mut Self>> {
     fn as_object_mut(&mut self) -> &mut Il2CppObject;
 }
 
-impl AsRef<Il2CppObject> for Il2CppObject {
+impl AsRef<Self> for Il2CppObject {
     fn as_ref(&self) -> &Self {
         self
     }
 }
 
-impl AsMut<Il2CppObject> for Il2CppObject {
+impl AsMut<Self> for Il2CppObject {
     fn as_mut(&mut self) -> &mut Self {
         self
     }
@@ -138,14 +138,32 @@ where
 pub trait ObjectExt: RefType + Sized {
     /// Creates a new object using the constructor taking the given arguments
     ///
+    /// If the constructor throws, the exception is thrown on to the caller, as
+    /// `new` would in C#. That is only useful inside a `#[hook]`; elsewhere
+    /// nothing catches it and the process terminates, so use
+    /// [`try_new`](Self::try_new) there
+    ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/members.hpp#L238-L256>
     fn new<A, const N: usize>(args: A) -> Gc<Self>
     where
         A: Arguments<N>,
     {
+        match Self::try_new(args) {
+            Ok(object) => object,
+            // SAFETY: see above
+            Err(exception) => unsafe { exception.throw() },
+        }
+    }
+
+    /// Creates a new object using the constructor taking the given arguments,
+    /// returning the exception if the constructor throws
+    fn try_new<A, const N: usize>(args: A) -> crate::Result<Gc<Self>>
+    where
+        A: Arguments<N>,
+    {
         let object: &mut Self = Self::class().instantiate();
-        object.as_object_mut().invoke_void(".ctor", args).unwrap();
-        object.into()
+        object.as_object_mut().invoke_void(".ctor", args)?;
+        Ok(object.into())
     }
 }
 impl<T> ObjectExt for T where T: RefType {}

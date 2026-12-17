@@ -1,8 +1,11 @@
+use std::any::TypeId;
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::fmt::Display;
 use std::marker::PhantomData;
 use std::mem::transmute;
+use std::sync::{LazyLock, Mutex, PoisonError};
 use std::{fmt, ptr, slice, vec};
 
 use crate::{
@@ -37,6 +40,10 @@ unsafe impl Sync for Il2CppClass {}
 
 impl Il2CppClass {
     /// Find a class by namespace and name
+    ///
+    /// Assemblies are searched in load order and the first match wins. Use
+    /// [`find_in_assembly`](Self::find_in_assembly) if more than one assembly
+    /// can define the name
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L51-L102>
     #[crate::instrument(level = "debug")]
@@ -80,10 +87,7 @@ impl Il2CppClass {
             debug!("class: {class:?} in assembly image {image:?}",);
 
             if let Some(class) = class {
-                // Ensure class is initialized
-                // TODO: Call Class::Init somehow
-                let _ =
-                    unsafe { raw::class_get_method_from_name(&class.0, c"".as_ptr().cast(), 0) };
+                class.ensure_initialized();
 
                 debug!("class found: {class}", class = class);
 
@@ -96,6 +100,39 @@ impl Il2CppClass {
 
         debug!("Class not found {}.{}", namespace, name);
         None
+    }
+
+    /// Find a class by namespace and name in one assembly, such as
+    /// `Assembly-CSharp` (the `.dll` extension is optional)
+    pub fn find_in_assembly(assembly: &str, namespace: &str, name: &str) -> Option<&'static Self> {
+        let c_namespace = CString::new(namespace).unwrap();
+        let c_name = CString::new(name).unwrap();
+        let wanted = assembly.strip_suffix(".dll").unwrap_or(assembly);
+
+        let domain = unsafe { raw::domain_get() };
+        let mut assemblies_count = 0;
+        let assemblies = unsafe { raw::domain_get_assemblies(domain, &mut assemblies_count) };
+
+        let image = assemblies
+            .iter()
+            .take(assemblies_count)
+            .filter_map(|a| unsafe { raw::assembly_get_image(a) })
+            .find(|image| {
+                let image_name = unsafe { CStr::from_ptr(raw::image_get_name(image)) };
+                let image_name = image_name.to_string_lossy();
+                image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
+            })?;
+
+        let class = unsafe { raw::class_from_name(image, c_namespace.as_ptr(), c_name.as_ptr()) }?;
+        let class = unsafe { Self::wrap(class) };
+        class.ensure_initialized();
+        Some(class)
+    }
+
+    fn ensure_initialized(&self) {
+        // Looking a method up by name initializes the class
+        // TODO: Call Class::Init somehow
+        let _ = unsafe { raw::class_get_method_from_name(&self.0, c"".as_ptr().cast(), 0) };
     }
 
     /// Finds a generic method by namespace, name and generic parameters
@@ -163,9 +200,10 @@ impl Il2CppClass {
     /// `T` is the type of the `this` parameter, `P` is the type of the
     /// parameters, and `R` is the return type.
     ///
-    /// We use an exact match here because we want to find the method that is
-    /// actually being called, not a method that is compatible with the
-    /// types.
+    /// A method whose parameter classes are exactly those of `P` is preferred.
+    /// Failing that, a method is accepted if it is the only one `P` can
+    /// receive the parameters of, so that a hook can declare a base class
+    /// such as `Il2CppObject`
     #[crate::instrument(level = "debug")]
     pub fn find_method_callee<T, P, R>(
         &self,
@@ -178,7 +216,7 @@ impl Il2CppClass {
     {
         debug!("Looking for method: {}", name);
 
-        let mut matching = self.methods().iter().filter(|mi| {
+        let candidates = self.methods().iter().filter(|mi| {
             debug!("Looking for method: {}", name);
             debug!("mi.name() == name: {}", mi.name() == name);
             debug!("T::matches(mi): {}", T::matches(mi));
@@ -195,7 +233,22 @@ impl Il2CppClass {
                 && P::matches_method(mi)
                 && R::matches(mi.return_ty())
         });
+        let mut candidates: Vec<&'static MethodInfo> = candidates.copied().collect();
 
+        if candidates.len() > 1 {
+            let classes = P::classes();
+            let is_exact = |mi: &&'static MethodInfo| {
+                mi.parameters()
+                    .iter()
+                    .zip(&classes)
+                    .all(|(p, &class)| p.ty().class() == class)
+            };
+            if candidates.iter().filter(|&mi| is_exact(mi)).count() == 1 {
+                candidates.retain(is_exact);
+            }
+        }
+
+        let mut matching = candidates.into_iter();
         match (matching.next(), matching.next()) {
             // one method found
             (Some(mi), None) | (None, Some(mi)) => Ok(mi),
@@ -204,13 +257,10 @@ impl Il2CppClass {
                 let found: Vec<FindMethodParameters> = vec![mi1, mi2]
                     .into_iter()
                     .chain(matching)
-                    .map(|mi| {
-                        let info = FindMethodParameters {
-                            ty_name: self.to_string(),
-                            method_name: name.to_string(),
-                            parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
-                        };
-                        info
+                    .map(|mi| FindMethodParameters {
+                        ty_name: self.to_string(),
+                        method_name: name.to_string(),
+                        parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
                     })
                     .collect();
 
@@ -268,13 +318,10 @@ impl Il2CppClass {
                     let found = vec![mi, mi2]
                         .into_iter()
                         .chain(matching)
-                        .map(|mi| {
-                            let info = FindMethodParameters {
-                                ty_name: c.to_string(),
-                                method_name: name.to_string(),
-                                parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
-                            };
-                            info
+                        .map(|mi| FindMethodParameters {
+                            ty_name: c.to_string(),
+                            method_name: name.to_string(),
+                            parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
                         })
                         .collect();
 
@@ -441,7 +488,7 @@ impl Il2CppClass {
     where
         for<'a> T: Type<Held<'a> = Option<&'a mut T>>,
     {
-        debug_assert!(T::class() == self, "T is not {self}");
+        assert!(T::class() == self, "T is not {self}");
         unsafe {
             let object = raw::object_new(self.raw());
             transmute(object)
@@ -611,6 +658,17 @@ impl Il2CppClass {
         unsafe { raw::class_is_assignable_from(self.raw(), other.raw()) }
     }
 
+    /// Whether this class is a C# value type: a struct, enum or primitive
+    pub fn is_value_type(&self) -> bool {
+        unsafe { raw::class_is_valuetype(self.raw()) }
+    }
+
+    /// Size of an unboxed value of this value type
+    pub fn value_size(&self) -> usize {
+        let mut align = 0;
+        unsafe { raw::class_value_size(self.raw(), &mut align) as usize }
+    }
+
     /// Whether this class represents a C# interface
     pub fn is_interface(&self) -> bool {
         self.raw().flags & raw::TYPE_ATTRIBUTE_INTERFACE != 0
@@ -646,6 +704,36 @@ impl Il2CppClass {
     /// [`Il2CppType`] of the class
     pub fn ty(&self) -> &Il2CppType {
         unsafe { Il2CppType::wrap(raw::class_get_type(self.raw())) }
+    }
+}
+
+/// The classes of a generic Rust type's instantiations, used by the type
+/// macros
+#[doc(hidden)]
+#[derive(Debug, Default)]
+pub struct GenericClassCache(LazyLock<Mutex<HashMap<TypeId, &'static Il2CppClass>>>);
+
+impl GenericClassCache {
+    /// Creates an empty cache
+    pub const fn new() -> Self {
+        Self(LazyLock::new(Default::default))
+    }
+
+    /// The class cached for the type arguments `K`, calling `find` if there
+    /// is none
+    pub fn get_or_insert_with<K: 'static>(
+        &self,
+        find: impl FnOnce() -> &'static Il2CppClass,
+    ) -> &'static Il2CppClass {
+        let lock = || self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let key = TypeId::of::<K>();
+        if let Some(class) = lock().get(&key) {
+            return class;
+        }
+        // Not locked while finding the class, which can get back here for a
+        // nested type argument
+        let class = find();
+        lock().entry(key).or_insert(class)
     }
 }
 
@@ -727,7 +815,7 @@ impl<'a> From<&'a Il2CppType> for &'a Il2CppClass {
 /// How closely a candidate method's parameters match the arguments an
 /// overload is being resolved against - see [`param_distance`] and
 /// [`method_weight`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Closeness {
     /// Every parameter's class is identical to the corresponding argument's
     /// class.
@@ -862,6 +950,36 @@ where
     })
 }
 
+/// A method which type-checked against a caller's arguments
+struct Candidate<M> {
+    method: M,
+    weight: Closeness,
+    /// Class and byref-ness of each parameter
+    signature: Vec<(usize, bool)>,
+    declaring: usize,
+}
+
+/// The closest candidates, given in hierarchy order (most derived first). A
+/// method which only repeats the signature of one in a more derived class is
+/// hidden or overridden by it, so it doesn't count
+fn closest<M>(candidates: impl IntoIterator<Item = Candidate<M>>) -> Vec<M> {
+    let mut best: Vec<Candidate<M>> = Vec::new();
+    for candidate in candidates {
+        match best.first().map(|b| candidate.weight.cmp(&b.weight)) {
+            Some(std::cmp::Ordering::Greater) => continue,
+            Some(std::cmp::Ordering::Less) => best.clear(),
+            _ => {}
+        }
+        let hidden = best
+            .iter()
+            .any(|b| b.signature == candidate.signature && b.declaring != candidate.declaring);
+        if !hidden {
+            best.push(candidate);
+        }
+    }
+    best.into_iter().map(|c| c.method).collect()
+}
+
 /// No matching method were found
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FindMethodParameters {
@@ -921,9 +1039,9 @@ where
     /// [`hierarchy_methods`](Il2CppClass::hierarchy_methods) for methods
     /// named `self.name` with the right staticness, arity, genericity and
     /// (for a non-generic `G`) return type, then ranks each one by
-    /// [`method_weight`]: an exact match wins immediately, otherwise the
-    /// lowest-scoring candidate does. Never fails just because more than one
-    /// candidate type-checks - only logged, via `debug!`.
+    /// [`method_weight`]: an exact match beats any other, otherwise the
+    /// lowest-scoring candidate wins. Fails with [`FindMethodError::Many`] if
+    /// that leaves more than one - see [`closest`].
     fn resolve_caller_method<R: Returned>(
         &self,
         static_only: bool,
@@ -931,11 +1049,7 @@ where
         let arg_classes = A::classes();
         let generics = G::classes();
 
-        let mut best: Option<&'static MethodInfo> = None;
-        let mut best_weight = i32::MAX;
-        let mut multiple = false;
-
-        for mi in self.class.hierarchy_methods() {
+        let candidates = self.class.hierarchy_methods().filter_map(|mi| {
             let is_candidate = mi.name() == self.name
                 // any method is fine unless the caller specifically asked
                 // for a static one
@@ -945,39 +1059,40 @@ where
                 // return type must match (or be ignored if the method is generic)
                 && (G::COUNT != 0 || R::matches(mi.return_ty()));
             if !is_candidate {
-                continue;
+                return None;
             }
 
-            match method_weight::<A, N>(mi, &arg_classes, &generics) {
-                Some(Closeness::Exact) => {
-                    best = Some(mi);
-                    break;
-                }
-                Some(Closeness::Convertible(w)) if w < best_weight => {
-                    multiple = best.is_some();
-                    best_weight = w;
-                    best = Some(mi);
-                }
-                Some(Closeness::Convertible(_)) | None => {}
-            }
-        }
+            let weight = method_weight::<A, N>(mi, &arg_classes, &generics)?;
+            let signature = mi
+                .parameters()
+                .iter()
+                .map(|p| (p.ty().class() as *const _ as usize, p.ty().is_ref()))
+                .collect();
+            Some(Candidate {
+                method: mi,
+                weight,
+                signature,
+                declaring: mi.class() as *const _ as usize,
+            })
+        });
 
-        let Some(best) = best else {
-            return Err(FindMethodError::None(FindMethodParameters {
+        match *closest(candidates) {
+            [method] => Ok(method),
+            [] => Err(FindMethodError::None(FindMethodParameters {
                 ty_name: self.class.to_string(),
                 method_name: self.name.to_string(),
                 parameters: arg_classes.iter().map(|c| c.to_string()).collect(),
-            }));
-        };
-
-        if multiple {
-            debug!(
-                "Multiple overloads of {}.{} type-checked with different weights - picked {}",
-                self.class, self.name, best
-            );
+            })),
+            ref tied => Err(FindMethodError::Many(
+                tied.iter()
+                    .map(|mi| FindMethodParameters {
+                        ty_name: mi.class().to_string(),
+                        method_name: self.name.to_string(),
+                        parameters: mi.parameters().iter().map(|p| p.to_string()).collect(),
+                    })
+                    .collect(),
+            )),
         }
-
-        Ok(best)
     }
 
     /// Resolves the request, consulting/populating
@@ -989,10 +1104,6 @@ where
     ) -> Result<&'static MethodInfo, FindMethodError> {
         #[cfg(feature = "cache")]
         let key = {
-            let class_key = cache::ClassCacheKey {
-                namespace: self.class.namespace(),
-                name: self.class.name(),
-            };
             // `static_only` distinguishes `find_method`/`find_static_method`
             // in the cache key the same way it distinguishes their behavior:
             // a marker `this` type (`Il2CppClass` vs `()`) folded into the
@@ -1003,8 +1114,10 @@ where
             } else {
                 std::any::TypeId::of::<fn(Il2CppClass, A::Type, G) -> R::Type>()
             };
+            // Keyed on the class itself: generic instances and nested
+            // classes can share a namespace and name
             let key = cache::MethodCacheKey {
-                class: class_key,
+                class: self.class,
                 name: self.name.into(),
                 ty,
             };
@@ -1057,7 +1170,7 @@ mod cache {
 
     #[derive(PartialEq, Eq, Hash)]
     pub(super) struct MethodCacheKey<'a> {
-        pub(super) class: ClassCacheKey<'a>,
+        pub(super) class: *const super::Il2CppClass,
         pub(super) name: Cow<'a, str>,
         pub(super) ty: TypeId,
     }
@@ -1067,7 +1180,6 @@ mod cache {
 
     impl<'a> From<MethodCacheKey<'a>> for StaticMethodCacheKey {
         fn from(MethodCacheKey { class, name, ty }: MethodCacheKey<'a>) -> Self {
-            let class = StaticClassCacheKey::from(class).0;
             let name = name.into_owned().into();
             Self(MethodCacheKey { class, name, ty })
         }
@@ -1427,9 +1539,7 @@ mod tests {
     }
 
     fn fake_mvar_type(num: u16) -> &'static raw::Il2CppType {
-        let mut param: raw::Il2CppGenericParameter = unsafe { mem::zeroed() };
-        param.num = num;
-        let handle = (leak(param) as *const raw::Il2CppGenericParameter).cast();
+        let handle = crate::ty::fake_generic_parameter_record(num).cast();
 
         let mut ty: raw::Il2CppType = unsafe { mem::zeroed() };
         ty.set_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR);
@@ -1468,4 +1578,57 @@ mod tests {
             None
         );
     }
+
+    fn candidate(method: u8, weight: Closeness, class: usize, declaring: usize) -> Candidate<u8> {
+        Candidate {
+            method,
+            weight,
+            signature: vec![(class, false)],
+            declaring,
+        }
+    }
+
+    #[test]
+    fn closest_prefers_exact_over_any_convertible_weight() {
+        let found = closest([
+            candidate(1, Closeness::Convertible(-3), 10, 1),
+            candidate(2, Closeness::Exact, 11, 1),
+        ]);
+        assert_eq!(found, [2]);
+    }
+
+    #[test]
+    fn closest_reports_every_tied_overload() {
+        let found = closest([
+            candidate(1, Closeness::Convertible(2), 10, 1),
+            candidate(2, Closeness::Convertible(2), 11, 1),
+            candidate(3, Closeness::Convertible(3), 12, 1),
+        ]);
+        assert_eq!(found, [1, 2]);
+    }
+
+    #[test]
+    fn closest_ignores_hidden_base_methods() {
+        let found = closest([
+            candidate(1, Closeness::Exact, 10, 1),
+            candidate(2, Closeness::Exact, 10, 2),
+        ]);
+        assert_eq!(found, [1]);
+    }
+
+    #[test]
+    fn generic_class_cache_is_keyed_on_type_arguments() {
+        static CACHE: GenericClassCache = GenericClassCache::new();
+        let (a, b) = (fake_class(0), fake_class(0));
+
+        assert_eq!(CACHE.get_or_insert_with::<(i32,)>(|| a), a);
+        assert_eq!(CACHE.get_or_insert_with::<(u8,)>(|| b), b);
+        assert_eq!(CACHE.get_or_insert_with::<(i32,)>(|| b), a);
+    }
+
+    // only has to compile: checks what the type macro generates for a generic
+    // type
+    #[allow(dead_code)]
+    struct Holder<T: Type>(std::marker::PhantomData<T>);
+    crate::unsafe_impl_reference_type!(in crate for Holder<T> => Some.Holder<T>);
 }

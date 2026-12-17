@@ -18,8 +18,8 @@
 use std::path::PathBuf;
 use std::sync::LazyLock;
 
-use libil2cpp::raw::{IL2CPP_BINARY, LIBIL2CPP};
 use libil2cpp::GcAllocator;
+use libil2cpp::raw::{IL2CPP_BINARY, LIBIL2CPP};
 
 /// `tests/il2cpp_v31/<FIXTURE_DIR>/<IL2CPP_BINARY>` for whatever (os, arch) -
 /// must match the fixture directory name passed to `run_with_fixture.*` in

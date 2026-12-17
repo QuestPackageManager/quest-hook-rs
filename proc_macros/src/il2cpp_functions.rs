@@ -63,7 +63,7 @@ pub fn expand(input: &Input) -> Result<TokenStream, Error> {
         let wrapper = quote! {
             #(#attrs) *
             #vis unsafe fn #ident(#(#inputs),*) #output {
-                static FN: OnceLock<Symbol<'static, unsafe extern "C" fn(#(#input_tys),*) #output>> =
+                static FN: OnceLock<Symbol<'static, unsafe extern "C-unwind" fn(#(#input_tys),*) #output>> =
                     OnceLock::new();
                 let fun = FN.get_or_init(|| unsafe { LIBIL2CPP.get(#name) }.unwrap());
                 (**fun)(#(#input_pats),*)

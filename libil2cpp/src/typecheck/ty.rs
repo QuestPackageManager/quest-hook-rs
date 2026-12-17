@@ -52,7 +52,7 @@ pub unsafe trait Type: 'static {
     /// the value being checked against it, rather than the other way
     /// around).
     fn matches_this_parameter(method: &MethodInfo) -> bool {
-        Self::class().is_assignable_from(method.class())
+        !method.is_static() && Self::class().is_assignable_from(method.class())
     }
 
     /// Whether a *reference* to the type (a GC pointer, e.g. a
@@ -62,7 +62,8 @@ pub unsafe trait Type: 'static {
     /// "Argument" means Rust is the caller, supplying the value to native
     /// code. True C# reference types (classes, boxed values, strings, ...) are
     /// always passed by pointer and so implement this by checking
-    /// assignability alone, ignoring [`Il2CppType::is_ref`] entirely (see
+    /// assignability, and rejecting value types and `ref` parameters, which
+    /// need [`ByRef`](crate::ByRef) (see
     /// [`unsafe_impl_reference_type!`](crate::unsafe_impl_reference_type)).
     ///
     /// A C# *value* type parameter declared `ref`/`out`/`in` is passed by
@@ -123,7 +124,7 @@ pub unsafe trait Type: 'static {
     ///
     /// The callee-side mirror of [`matches_returned`](Type::matches_returned)
     /// - the assignability check is reversed for the same reason as
-    /// [`matches_this_parameter`](Type::matches_this_parameter).
+    ///   [`matches_this_parameter`](Type::matches_this_parameter).
     fn matches_return(ty: &Il2CppType) -> bool {
         ty.class().is_assignable_from(Self::class())
     }

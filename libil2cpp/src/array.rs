@@ -1,9 +1,9 @@
 use std::marker::PhantomData;
-use std::mem::transmute;
+use std::mem::{MaybeUninit, transmute};
 use std::ops::{Deref, DerefMut};
 use std::{fmt, ptr, slice};
 
-use crate::{raw, Gc, Il2CppClass, Il2CppObject, Type, WrapRaw};
+use crate::{Gc, Il2CppClass, Il2CppObject, Type, WrapRaw, raw, write_barrier};
 
 /// An il2cpp array
 #[repr(transparent)]
@@ -23,12 +23,7 @@ impl<T: Type> Il2CppArray<T> {
         let arr = unsafe { raw::array_new(T::class().raw(), len) }.unwrap();
         let data_ptr =
             ((arr as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize)) as *mut T::Held<'a>;
-        for (i, elem) in items.into_iter().enumerate() {
-            unsafe {
-                let ptr = data_ptr.add(i);
-                ptr::write_unaligned(ptr, elem);
-            }
-        }
+        unsafe { Self::fill(data_ptr, len, items) };
         unsafe { Self::wrap_mut(arr).into() }
     }
 
@@ -50,13 +45,24 @@ impl<T: Type> Il2CppArray<T> {
         let arr = unsafe { raw::array_new(T::class().raw(), len) }.unwrap();
         let data_ptr =
             ((arr as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize)) as *mut &'a T;
-        for (i, elem) in items.enumerate() {
-            unsafe {
-                let ptr = data_ptr.add(i);
-                ptr::write_unaligned(ptr, elem);
-            }
-        }
+        unsafe { Self::fill(data_ptr, len, items) };
         unsafe { Self::wrap_mut(arr).into() }
+    }
+
+    /// Stores `value` at `index`, telling the GC about it
+    ///
+    /// Prefer this to [`as_mut_slice`](Self::as_mut_slice) for references, and
+    /// for value types which contain them
+    ///
+    /// # Panics
+    ///
+    /// Panics if `index` is out of bounds
+    pub fn set(&mut self, index: usize, value: T::Held<'_>) {
+        let slot = &mut self.as_mut_slice()[index];
+        // SAFETY: `T::Held`'s lifetime only describes the array's borrow of
+        // the value, which the array itself doesn't keep
+        unsafe { ptr::write(ptr::from_mut(slot).cast(), value) };
+        write_barrier(slot);
     }
 
     /// Slice of values in the array
@@ -70,6 +76,10 @@ impl<T: Type> Il2CppArray<T> {
     }
 
     /// Mutable slice of values in the array
+    ///
+    /// Writes through it don't tell the GC. After storing references, call
+    /// [`write_barrier`](crate::write_barrier) on what was written, or use
+    /// [`set`](Self::set)
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L220-L222>
     pub fn as_mut_slice(&mut self) -> &mut [T::Held<'_>] {
@@ -95,6 +105,29 @@ impl<T: Type> Il2CppArray<T> {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
+
+    /// Writes `items` to an array's data, which has room for `len` of them
+    ///
+    /// # Panics
+    ///
+    /// Panics if there are more than `len` items, which means the iterator's
+    /// `len()` was wrong
+    ///
+    /// # Safety
+    ///
+    /// `data` must be aligned, and valid for writes of `len` values of `V`
+    unsafe fn fill<V>(data: *mut V, len: usize, mut items: impl Iterator<Item = V>) {
+        let slots = unsafe { slice::from_raw_parts_mut(data.cast::<MaybeUninit<V>>(), len) };
+        // `slots` goes first, so that no item is taken without a slot for it
+        for (slot, item) in slots.iter_mut().zip(items.by_ref()) {
+            // one at a time, as the next item may allocate
+            write_barrier(slot.write(item));
+        }
+        assert!(
+            items.next().is_none(),
+            "iterator yielded more items than its `len()`"
+        );
+    }
 }
 
 unsafe impl<T: Type> WrapRaw for Il2CppArray<T> {
@@ -114,7 +147,7 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        ty.class().is_assignable_from(Self::class())
+        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }
 
     fn matches_value_argument(_: &crate::Il2CppType) -> bool {
@@ -122,11 +155,15 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        Self::class().is_assignable_from(ty.class())
+        !ty.is_ref() && !ty.class().is_value_type() && Self::class().is_assignable_from(ty.class())
     }
 
     fn matches_value_parameter(_: &crate::Il2CppType) -> bool {
         false
+    }
+
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }
 }
 
@@ -170,9 +207,10 @@ impl<T: Type> DerefMut for Il2CppArray<T> {
 mod serde {
     use crate::Gc;
 
-    use super::{fmt, ptr, raw, Il2CppArray, PhantomData, Type, WrapRaw};
+    use super::{Il2CppArray, PhantomData, Type, WrapRaw, fmt, ptr, raw};
 
-    use serde::de::{Deserialize, Deserializer, SeqAccess, Visitor};
+    use crate::write_barrier;
+    use serde::de::{Deserialize, Deserializer, Error, SeqAccess, Visitor};
     use serde::ser::{Serialize, Serializer};
 
     struct ArrayVisitor<T: Type>(PhantomData<Gc<Il2CppArray<T>>>);
@@ -191,7 +229,11 @@ mod serde {
             for i in 0..len {
                 unsafe {
                     let ptr = data_ptr.add(i);
-                    ptr::write_unaligned(ptr, seq.next_element()?.unwrap());
+                    let element = seq
+                        .next_element()?
+                        .ok_or_else(|| Error::invalid_length(i, &"a longer sequence"))?;
+                    ptr::write_unaligned(ptr, element);
+                    write_barrier(&mut *ptr);
                 }
             }
             Ok(unsafe { Il2CppArray::wrap_mut(arr).into() })
@@ -252,5 +294,29 @@ mod serde {
         {
             <[T::Held<'_>] as Serialize>::serialize(self.as_slice(), serializer)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Il2CppArray;
+
+    // items narrower than a pointer, so that no barrier needs a runtime
+    #[test]
+    fn fill_stops_at_the_end_of_a_short_iterator() {
+        let mut data = [0u8; 3];
+        unsafe { Il2CppArray::<u8>::fill(data.as_mut_ptr(), 3, [1, 2].into_iter()) };
+        assert_eq!(data, [1, 2, 0]);
+    }
+
+    #[test]
+    fn fill_never_writes_past_len() {
+        let mut data = [0u8; 3];
+        let ptr = data.as_mut_ptr();
+        let result = std::panic::catch_unwind(move || unsafe {
+            Il2CppArray::<u8>::fill(ptr, 2, [1, 2, 3].into_iter());
+        });
+        assert!(result.is_err());
+        assert_eq!(data, [1, 2, 0]);
     }
 }

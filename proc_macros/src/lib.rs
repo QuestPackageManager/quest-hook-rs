@@ -115,6 +115,19 @@ use syn::{parse_macro_input, Error, Expr, ExprLit, ExprRange, ItemFn, Lit, Range
 ///   constraints. Only meaningfully enforced by backends that support multiple
 ///   hooks per target (currently `flamingo`).
 ///
+/// # Exceptions and panics
+///
+/// C# exceptions, such as one thrown by the original method, pass through the
+/// hook to its caller. This requires the `unwind` panic strategy. Don't put a
+/// `catch_unwind` around a call which can throw: it aborts on a C# exception.
+///
+/// Returning `Err` from a hook throws to the C# caller: a
+/// `Gc<Il2CppException>` is thrown as is, and any other error as a
+/// `System.Exception`. A null reference for a non-nullable `&mut` parameter
+/// throws a `NullReferenceException`.
+///
+/// A Rust panic which would leave the hook aborts the process.
+///
 /// # Panics
 ///
 /// * `original` will panic if the hook has not yet been installed.

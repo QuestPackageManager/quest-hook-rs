@@ -373,7 +373,7 @@ impl Metadata {
             name: Some(abi), ..
         }) = &self.input.sig.abi
         {
-            if abi.value() != "C" {
+            if abi.value() != "C" && abi.value() != "C-unwind" {
                 return Err(Error::new_spanned(
                     abi,
                     "Cannot hook functions with non-C ABIs",
@@ -578,9 +578,12 @@ impl Metadata {
             .params_ident()
             .map(|i| quote!(::quest_hook::libil2cpp::Parameter::from_actual(#i),));
 
+        let hook_name_str = self.hook_name().to_string();
+
         quote! {
             #[inline(never)]
-            pub #unsafety extern "C" fn #name(#this_param #(#params_params)*) -> #return_ty {
+            pub #unsafety extern "C-unwind" fn #name(#this_param #(#params_params)*) -> #return_ty {
+                let _abort_on_panic = ::quest_hook::AbortOnPanic::new(#hook_name_str);
                 #inner_fn
                 let r = inner(#this_arg #(#params_args)*);
                 ::quest_hook::libil2cpp::Return::into_actual(r)
@@ -651,9 +654,16 @@ impl Metadata {
 
                 let hook_name = HookName { namespace: #hook_namespace, name: #hook_name_str };
 
+                let Some(target) = method.raw().methodPointer else {
+                    return Err(HookInstallError::NoImplementation);
+                };
+                if method.is_abstract() {
+                    return Err(HookInstallError::NoImplementation);
+                }
+
                 let success = unsafe {
                     self.hook.install(
-                        method.raw().methodPointer.unwrap() as *const (),
+                        target as *const (),
                         #fn_name as *const (),
                         hook_name,
                         self.priority(),
@@ -661,6 +671,9 @@ impl Metadata {
                 };
                 if success {
                     Ok(::quest_hook::HookHandle::new(&#name.hook))
+                } else if self.hook.is_installed() {
+                    // another thread installed it first
+                    Err(HookInstallError::AlreadyInstalled)
                 } else {
                     Err(HookInstallError::InstallError)
                 }
@@ -686,7 +699,7 @@ impl Metadata {
         let params_ty = self.actual_params_ty().map(|t| quote!(#t,));
         let return_ty = self.actual_return_ty();
 
-        quote!(extern "C" fn(#this_ty #(#params_ty)*) -> #return_ty)
+        quote!(extern "C-unwind" fn(#this_ty #(#params_ty)*) -> #return_ty)
     }
 
     fn original_fn(&self) -> TokenStream2 {
@@ -786,9 +799,9 @@ impl Metadata {
         }
     }
 
-    /// Add a compile-time check that this hook's declared types match the target
-    /// method's actual signature, if the target was given as a path to a real
-    /// method instead of as string literals.
+    /// Add a compile-time check that this hook's declared types match the
+    /// target method's actual signature, if the target was given as a path
+    /// to a real method instead of as string literals.
     fn method_check(&self) -> Option<TokenStream2> {
         let method_path = self.method_path()?;
 

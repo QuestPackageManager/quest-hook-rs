@@ -4,6 +4,45 @@ use std::ptr::NonNull;
 
 use crate::{RefType, SafePtr, Type};
 
+/// Tells the GC that `written` has been written to, in case the write stored
+/// references to managed objects.
+///
+/// Unity's incremental GC, on by default, can free an object whose only
+/// reference was stored without this.
+/// [`Il2CppArray::set`](crate::Il2CppArray::set)
+/// and [`ByRef::set`](crate::ByRef::set) do it themselves; call this after
+/// writing references through a `&mut`, such as an element of
+/// [`Il2CppArray::as_mut_slice`](crate::Il2CppArray::as_mut_slice) or a field
+/// of your own `#[repr(C)]` struct. It does nothing for Unity 2018, which has
+/// no incremental GC
+pub fn write_barrier<T: ?Sized>(written: &mut T) {
+    let size = std::mem::size_of_val(written);
+    let start = (written as *mut T).cast::<u8>();
+    for offset in reference_offsets(start as usize, size) {
+        // SAFETY: the word is inside `written`, and is aligned
+        unsafe { barrier(start.add(offset).cast()) };
+    }
+}
+
+/// Offsets from `start` of the aligned, pointer sized words which lie wholly
+/// inside the `size` bytes there - the only places the GC looks for references
+fn reference_offsets(start: usize, size: usize) -> impl Iterator<Item = usize> {
+    const WORD: usize = std::mem::size_of::<usize>();
+    let first = start.wrapping_neg() % WORD;
+    let words = size.saturating_sub(first) / WORD;
+    (0..words).map(move |i| first + i * WORD)
+}
+
+unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
+    #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+    unsafe {
+        // stores the value it is given, then marks the word as written
+        crate::raw::gc_wbarrier_set_field(std::ptr::null_mut(), word, word.read());
+    }
+    #[cfg(not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")))]
+    let _ = word;
+}
+
 /// Wrapper type which implies the type is GC managed lifetime
 /// This is a Weak pointer to the GC managed object. If you want to hold a
 /// strong reference, use [`crate::GcBox<T>`] instead.
@@ -151,6 +190,22 @@ where
     fn matches_value_parameter(ty: &crate::Il2CppType) -> bool {
         T::matches_value_parameter(ty)
     }
+
+    fn class() -> &'static crate::Il2CppClass {
+        T::class()
+    }
+
+    fn type_() -> &'static crate::Il2CppType {
+        T::type_()
+    }
+
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        T::matches_returned(ty)
+    }
+
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        T::matches_return(ty)
+    }
 }
 
 impl<T> Try for Gc<T> {
@@ -172,7 +227,7 @@ impl<T> Try for Gc<T> {
 
 impl<T> FromResidual<NullGcError> for Gc<T> {
     fn from_residual(_residual: NullGcError) -> Self {
-        Gc::null()
+        Self::null()
     }
 }
 
@@ -362,6 +417,22 @@ where
     fn matches_value_parameter(ty: &crate::Il2CppType) -> bool {
         T::matches_value_parameter(ty)
     }
+
+    fn class() -> &'static crate::Il2CppClass {
+        T::class()
+    }
+
+    fn type_() -> &'static crate::Il2CppType {
+        T::type_()
+    }
+
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        T::matches_returned(ty)
+    }
+
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        T::matches_return(ty)
+    }
 }
 
 impl<T> Deref for NonNullGc<T> {
@@ -380,7 +451,7 @@ impl<T> DerefMut for NonNullGc<T> {
 
 impl<T> From<NonNullGc<T>> for Gc<T> {
     fn from(non_null_gc: NonNullGc<T>) -> Self {
-        Gc(non_null_gc.0.as_ptr())
+        Self(non_null_gc.0.as_ptr())
     }
 }
 
@@ -511,8 +582,8 @@ mod tests {
     }
 
     unsafe impl Type for Transform {
-        type Held<'a> = Option<&'a mut Transform>;
-        type HeldRaw = *mut Transform;
+        type Held<'a> = Option<&'a mut Self>;
+        type HeldRaw = *mut Self;
 
         const NAMESPACE: &'static str = "UnityEngine";
         const CLASS_NAME: &'static str = "Transform";
@@ -568,7 +639,7 @@ mod tests {
     /// class mismatch isn't testable the same way.
     fn fake_rect_transform_class() -> &'static Il2CppClass {
         static CLASS: std::sync::OnceLock<&'static Il2CppClass> = std::sync::OnceLock::new();
-        *CLASS.get_or_init(|| {
+        CLASS.get_or_init(|| {
             // SAFETY: `Il2CppClass` is a plain-old-data FFI struct (pointers
             // and integers only) - never read through here except for
             // pointer-identity comparisons, which a zeroed instance
@@ -580,8 +651,8 @@ mod tests {
     }
 
     unsafe impl Type for RectTransform {
-        type Held<'a> = Option<&'a mut RectTransform>;
-        type HeldRaw = *mut RectTransform;
+        type Held<'a> = Option<&'a mut Self>;
+        type HeldRaw = *mut Self;
 
         const NAMESPACE: &'static str = "UnityEngine";
         const CLASS_NAME: &'static str = "RectTransform";
@@ -614,6 +685,17 @@ mod tests {
     }
 
     fn assert_send_sync<T: Send + Sync>() {}
+
+    #[test]
+    fn reference_offsets_are_the_aligned_words_inside() {
+        const W: usize = std::mem::size_of::<usize>();
+        let offsets = |start, size| reference_offsets(start, size).collect::<Vec<_>>();
+
+        assert_eq!(offsets(8 * W, 2 * W), [0, W]);
+        assert_eq!(offsets(8 * W + 1, 2 * W), [W - 1]);
+        assert_eq!(offsets(8 * W, W - 1), [0; 0]);
+        assert_eq!(offsets(8 * W + 2, 1), [0; 0]);
+    }
 
     #[test]
     fn gc_is_send_and_sync() {
@@ -679,6 +761,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::clone_on_copy)] // exercises Clone specifically, alongside Copy below
     fn clone_copy_and_equality() {
         let mut dummy = Transform::new(1);
         let gc = Gc::new(&mut dummy as *mut Transform);
@@ -920,6 +1003,14 @@ mod tests {
             <NonNullGc<Transform> as Type>::CLASS_NAME,
             Transform::CLASS_NAME
         );
+    }
+
+    #[test]
+    fn gc_wrappers_have_the_class_of_their_target() {
+        // `RectTransform` overrides `class`, as generic types do
+        let class = fake_rect_transform_class();
+        assert_eq!(<Gc<RectTransform> as Type>::class(), class);
+        assert_eq!(<NonNullGc<RectTransform> as Type>::class(), class);
     }
 
     #[test]

@@ -30,6 +30,7 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn domain_get() -> &'static Il2CppDomain;
     pub fn domain_get_assemblies(domain: &Il2CppDomain, size: &mut usize) -> &'static [&'static Il2CppAssembly];
     pub fn assembly_get_image(assembly: &Il2CppAssembly) -> Option<&'static Il2CppImage>;
+    pub fn image_get_name(image: &Il2CppImage) -> *const c_char;
     pub fn image_get_class_count(image: &Il2CppImage) -> usize;
     pub fn image_get_class(image: &Il2CppImage, index: usize) -> Option<&'static Il2CppClass>;
     pub fn class_from_name(image: &Il2CppImage, namespace: *const c_char, name: *const c_char) -> Option<&'static Il2CppClass>;
@@ -37,6 +38,8 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn class_from_system_type(ty: &Il2CppReflectionType) -> &'static Il2CppClass;
     pub fn class_is_assignable_from(class: &Il2CppClass, other_class: &Il2CppClass) -> bool;
     pub fn class_get_method_from_name(class: &Il2CppClass, name: *const c_char, args_count: u32) -> Option<&'static MethodInfo>;
+    pub fn class_is_valuetype(class: &Il2CppClass) -> bool;
+    pub fn class_value_size(class: &Il2CppClass, align: &mut u32) -> i32;
     pub fn class_get_type(class: &Il2CppClass) -> &'static Il2CppType;
     pub fn field_set_value(obj: &mut Il2CppObject, field: &FieldInfo, value: *const c_void);
     pub fn field_get_value(obj: &mut Il2CppObject, field: &FieldInfo, value: *mut c_void);
@@ -50,6 +53,8 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn runtime_invoke(method: &MethodInfo, instance: *mut c_void, params: *mut *mut c_void, exception: &mut Option<&mut Il2CppException>) -> Option<&'static mut Il2CppObject>;
     pub fn string_new_len(s: *const c_char, len: u32) -> &'static mut Il2CppString;
     pub fn raise_exception(exc: &Il2CppException) -> !;
+    pub fn get_corlib() -> &'static Il2CppImage;
+    pub fn exception_from_name_msg(image: &Il2CppImage, namespace: *const c_char, name: *const c_char, msg: *const c_char) -> &'static mut Il2CppException;
     pub fn format_exception(exc: &Il2CppException, message: *mut c_char, message_size: i32);
     pub fn resolve_icall(name: *const c_char) -> Il2CppMethodPointer;
     pub fn object_new(class: &Il2CppClass) -> &'static mut Il2CppObject;
@@ -64,6 +69,8 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
 
     // Boehm GC functions - exported on every supported il2cpp version.
     pub fn gc_free_fixed(obj: *mut c_void);
+    #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+    pub fn gc_wbarrier_set_field(obj: *mut Il2CppObject, target: *mut *mut c_void, object: *mut c_void);
     // Exported directly on IL2CPP v29 and later. On Unity 2018 and IL2CPP v24 it
     // has to be found by xref instead (see `crate::raw::GcFunctions`).
     #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]

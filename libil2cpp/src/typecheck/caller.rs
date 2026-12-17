@@ -291,13 +291,15 @@ unsafe impl< T> Argument for ByRef< T>
 where
     T: ReffableType,
 {
-    type Type = T;
+    // distinct from `T` in the method cache: by reference and by value match
+    // different overloads
+    type Type = Self;
 
     // matches_reference_argument will always return true if ref
     // regardless if its value type or ref type
     // will also class check
     fn matches(ty: &Il2CppType) -> bool {
-        T::matches_reference_argument(ty)
+        <Self as Type>::matches_reference_argument(ty)
     }
 
     fn class() -> &'static Il2CppClass {
@@ -346,7 +348,7 @@ where
 unsafe impl<T> Returned for ByRef<T>
 where T: ReffableType,
 {
-    type Type = T;
+    type Type = Self;
 
     fn matches(ty: &Il2CppType) -> bool {
         T::matches_returned(ty)

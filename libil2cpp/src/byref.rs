@@ -1,7 +1,7 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{Argument, Returned, Type};
+use crate::{Argument, Returned, Type, write_barrier};
 
 /// TODO: Add lifetime param
 /// Wrapper type which implies the type is ``ByRef`` managed lifetime
@@ -34,6 +34,16 @@ where
     /// Returns a mutable pointer to the value.
     pub fn get_pointer_mut(&mut self) -> *mut T {
         self.0
+    }
+
+    /// Stores `value` through the reference, telling the GC about it
+    ///
+    /// Prefer this to assigning through `DerefMut` for references, and for
+    /// value types which contain them
+    pub fn set(&mut self, value: T) {
+        let slot = unsafe { &mut *self.0 };
+        *slot = value;
+        write_barrier(slot);
     }
 
     /// Converts the current `ByRef` instance to a reference to the actual type.
@@ -71,15 +81,21 @@ where
         false
     }
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        <T as Type>::class().this_arg_ty() == ty
-            || ty.is_ref() && ty.class().is_assignable_from(<T as crate::Type>::class())
+        // either side may write through it, so only the exact type will do.
+        // Value types (and `ValueTypePadding`) decide for themselves
+        ty.is_ref() && (ty.class() == <T as Type>::class() || T::matches_reference_argument(ty))
     }
     fn matches_value_parameter(_: &crate::Il2CppType) -> bool {
         false
     }
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        <T as Type>::class().this_arg_ty() == ty
-            || ty.is_ref() && <T as crate::Type>::class().is_assignable_from(ty.class())
+        Self::matches_reference_argument(ty)
+    }
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        ty.class() == <T as Type>::class()
+    }
+    fn matches_return(ty: &crate::Il2CppType) -> bool {
+        Self::matches_reference_argument(ty)
     }
 }
 

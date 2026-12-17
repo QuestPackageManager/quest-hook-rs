@@ -1,9 +1,9 @@
 use std::borrow::Cow;
-use std::ffi::CStr;
+use std::ffi::{CStr, c_void};
 use std::fmt;
 use std::mem::MaybeUninit;
 
-use crate::{raw, Argument, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw};
+use crate::{Argument, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw, raw};
 
 /// Information about a C# field
 #[repr(transparent)]
@@ -20,7 +20,7 @@ impl FieldInfo {
     where
         A: Argument,
     {
-        debug_assert!(A::matches(self.ty()), "A does not match {self:?}'s type");
+        assert!(A::matches(self.ty()), "A does not match {self:?}'s type");
         unsafe { self.store_unchecked(instance, val) };
     }
 
@@ -32,7 +32,7 @@ impl FieldInfo {
     where
         A: Argument,
     {
-        raw::field_set_value(instance.raw_mut(), self.raw(), val.invokable());
+        unsafe { raw::field_set_value(instance.raw_mut(), self.raw(), val.invokable()) };
     }
 
     /// Load a typechecked value from a field
@@ -42,8 +42,19 @@ impl FieldInfo {
     where
         T: Type,
     {
-        debug_assert!(
-            T::class().is_assignable_from(self.ty().class()),
+        // `load_unchecked` copies the field's size into a `T::Held`, so the
+        // two have to agree, not just be assignable
+        let class = self.ty().class();
+        let (matches, size) = if class.is_value_type() {
+            (T::matches_value_argument(self.ty()), class.value_size())
+        } else {
+            (
+                T::class().is_assignable_from(class),
+                size_of::<*const c_void>(),
+            )
+        };
+        assert!(
+            matches && size_of::<T::Held<'a>>() == size,
             "T does not match {self:?}'s type"
         );
         unsafe { self.load_unchecked::<T>(instance) }
@@ -58,8 +69,8 @@ impl FieldInfo {
         T: Type,
     {
         let mut val: MaybeUninit<T::Held<'a>> = MaybeUninit::uninit();
-        raw::field_get_value(instance.raw_mut(), self.raw(), val.as_mut_ptr().cast());
-        val.assume_init()
+        unsafe { raw::field_get_value(instance.raw_mut(), self.raw(), val.as_mut_ptr().cast()) };
+        unsafe { val.assume_init() }
     }
 
     /// Name of the field
