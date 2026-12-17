@@ -68,12 +68,11 @@ impl MethodInfo {
         A: Arguments<N>,
         R: Returned,
     {
-        match self.invoke_raw(this.invokable(), args.invokable().as_mut()) {
-            Ok(r) => Ok(R::from_object(transmute::<
-                Option<&mut raw::Il2CppObject>,
-                Option<&mut Il2CppObject>,
-            >(r))),
-            Err(e) => Err(Il2CppException::wrap_mut(e).into()),
+        match unsafe { self.invoke_raw(this.invokable(), args.invokable().as_mut()) } {
+            Ok(r) => Ok(R::from_object(unsafe {
+                transmute::<Option<&mut raw::Il2CppObject>, Option<&mut Il2CppObject>>(r)
+            })),
+            Err(e) => Err(unsafe { Il2CppException::wrap_mut(e) }.into()),
         }
     }
 
@@ -90,7 +89,7 @@ impl MethodInfo {
     ) -> std::result::Result<Option<&'ok mut raw::Il2CppObject>, &'err mut raw::Il2CppException>
     {
         let mut exception = None;
-        let r = raw::runtime_invoke(self.raw(), this, args.as_mut_ptr(), &mut exception);
+        let r = unsafe { raw::runtime_invoke(self.raw(), this, args.as_mut_ptr(), &mut exception) };
         match exception {
             None => Ok(r),
             Some(e) => Err(e),

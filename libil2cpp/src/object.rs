@@ -109,13 +109,13 @@ pub trait RefType: for<'a> Type<Held<'a> = Option<&'a mut Self>> {
     fn as_object_mut(&mut self) -> &mut Il2CppObject;
 }
 
-impl AsRef<Il2CppObject> for Il2CppObject {
+impl AsRef<Self> for Il2CppObject {
     fn as_ref(&self) -> &Self {
         self
     }
 }
 
-impl AsMut<Il2CppObject> for Il2CppObject {
+impl AsMut<Self> for Il2CppObject {
     fn as_mut(&mut self) -> &mut Self {
         self
     }

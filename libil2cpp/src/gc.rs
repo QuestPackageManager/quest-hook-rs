@@ -227,7 +227,7 @@ impl<T> Try for Gc<T> {
 
 impl<T> FromResidual<NullGcError> for Gc<T> {
     fn from_residual(_residual: NullGcError) -> Self {
-        Gc::null()
+        Self::null()
     }
 }
 
@@ -451,7 +451,7 @@ impl<T> DerefMut for NonNullGc<T> {
 
 impl<T> From<NonNullGc<T>> for Gc<T> {
     fn from(non_null_gc: NonNullGc<T>) -> Self {
-        Gc(non_null_gc.0.as_ptr())
+        Self(non_null_gc.0.as_ptr())
     }
 }
 
@@ -582,8 +582,8 @@ mod tests {
     }
 
     unsafe impl Type for Transform {
-        type Held<'a> = Option<&'a mut Transform>;
-        type HeldRaw = *mut Transform;
+        type Held<'a> = Option<&'a mut Self>;
+        type HeldRaw = *mut Self;
 
         const NAMESPACE: &'static str = "UnityEngine";
         const CLASS_NAME: &'static str = "Transform";
@@ -639,7 +639,7 @@ mod tests {
     /// class mismatch isn't testable the same way.
     fn fake_rect_transform_class() -> &'static Il2CppClass {
         static CLASS: std::sync::OnceLock<&'static Il2CppClass> = std::sync::OnceLock::new();
-        *CLASS.get_or_init(|| {
+        CLASS.get_or_init(|| {
             // SAFETY: `Il2CppClass` is a plain-old-data FFI struct (pointers
             // and integers only) - never read through here except for
             // pointer-identity comparisons, which a zeroed instance
@@ -651,8 +651,8 @@ mod tests {
     }
 
     unsafe impl Type for RectTransform {
-        type Held<'a> = Option<&'a mut RectTransform>;
-        type HeldRaw = *mut RectTransform;
+        type Held<'a> = Option<&'a mut Self>;
+        type HeldRaw = *mut Self;
 
         const NAMESPACE: &'static str = "UnityEngine";
         const CLASS_NAME: &'static str = "RectTransform";
@@ -761,6 +761,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::clone_on_copy)] // exercises Clone specifically, alongside Copy below
     fn clone_copy_and_equality() {
         let mut dummy = Transform::new(1);
         let gc = Gc::new(&mut dummy as *mut Transform);

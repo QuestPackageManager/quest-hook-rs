@@ -74,7 +74,7 @@ impl Il2CppException {
     /// foreign exception, or an `extern "C"` function, and requires the
     /// `unwind` panic strategy
     pub unsafe fn throw(&self) -> ! {
-        raw::raise_exception(self.raw())
+        unsafe { raw::raise_exception(self.raw()) }
     }
 
     /// Throws `error` to C#. A C# exception is thrown as it is, and any other

@@ -124,7 +124,7 @@ pub unsafe trait Type: 'static {
     ///
     /// The callee-side mirror of [`matches_returned`](Type::matches_returned)
     /// - the assignability check is reversed for the same reason as
-    /// [`matches_this_parameter`](Type::matches_this_parameter).
+    ///   [`matches_this_parameter`](Type::matches_this_parameter).
     fn matches_return(ty: &Il2CppType) -> bool {
         ty.class().is_assignable_from(Self::class())
     }

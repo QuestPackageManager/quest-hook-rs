@@ -37,8 +37,7 @@ pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
     /// Converts the value type into a boxed value type, which is a reference
     /// type.
     fn as_boxed(&mut self) -> Gc<BoxedValue<Self>> {
-        let boxed = unsafe { crate::value_box_alloc::<Self>(self) };
-        boxed
+        unsafe { crate::value_box_alloc::<Self>(self) }
     }
 }
 

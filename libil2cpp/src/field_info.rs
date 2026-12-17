@@ -32,7 +32,7 @@ impl FieldInfo {
     where
         A: Argument,
     {
-        raw::field_set_value(instance.raw_mut(), self.raw(), val.invokable());
+        unsafe { raw::field_set_value(instance.raw_mut(), self.raw(), val.invokable()) };
     }
 
     /// Load a typechecked value from a field
@@ -69,8 +69,8 @@ impl FieldInfo {
         T: Type,
     {
         let mut val: MaybeUninit<T::Held<'a>> = MaybeUninit::uninit();
-        raw::field_get_value(instance.raw_mut(), self.raw(), val.as_mut_ptr().cast());
-        val.assume_init()
+        unsafe { raw::field_get_value(instance.raw_mut(), self.raw(), val.as_mut_ptr().cast()) };
+        unsafe { val.assume_init() }
     }
 
     /// Name of the field

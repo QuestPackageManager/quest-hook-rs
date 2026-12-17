@@ -4,7 +4,7 @@
 //! the rest of libil2cpp's exported functions in `functions.rs`) are
 //! exported symbols, resolved and cached the same way as every other
 //! `il2cpp_` function in this crate - no disassembly needed.
-//! `GarbageCollector::AllocateFixed` isn't exported on unity2018/il2cpp_v24
+//! `GarbageCollector::AllocateFixed` isn't exported on `unity2018/il2cpp_v24`
 //! though, so there it falls back to the deeper, disassembly-based lookup
 //! in [`crate::xref`], available only when the `xref` feature is enabled.
 
@@ -14,10 +14,11 @@ use std::ffi::c_void;
 use super::gc_alloc_fixed;
 use super::gc_free_fixed;
 
-/// GcAllocFixed allocates a fixed-size object in the Boehm GC heap. The object
-/// is not movable and will not be collected until it is explicitly freed.
+/// `GcAllocFixed` allocates a fixed-size object in the Boehm GC heap. The
+/// object is not movable and will not be collected until it is explicitly
+/// freed.
 pub type GcAllocFixedFn = unsafe extern "C" fn(size: usize) -> *mut c_void;
-/// GcFreeFixed frees a fixed-size object allocated with GcAllocFixed. The
+/// `GcFreeFixed` frees a fixed-size object allocated with `GcAllocFixed`. The
 /// object must not be used after it is freed.
 pub type GcFreeFixedFn = unsafe extern "C" fn(obj: *mut c_void);
 
@@ -36,7 +37,7 @@ unsafe extern "C" fn gc_free_fixed_shim(obj: *mut c_void) {
 }
 
 /// Boehm GC functions used by libil2cpp. `gc_alloc_fixed` is `None` if it
-/// couldn't be resolved (only possible on unity2018/il2cpp_v24 without the
+/// couldn't be resolved (only possible on `unity2018/il2cpp_v24` without the
 /// `xref` feature).
 pub struct GcFunctions {
     /// `GarbageCollector::AllocateFixed` (or equivalent) function pointer.

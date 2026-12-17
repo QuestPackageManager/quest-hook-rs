@@ -51,7 +51,7 @@ pub unsafe trait WrapRaw: Sized {
     /// know exactly what you are doing.
     #[inline]
     unsafe fn raw_mut(&mut self) -> &mut Self::Raw {
-        &mut *(self as *mut Self).cast()
+        unsafe { &mut *(self as *mut Self).cast() }
     }
 
     /// Wraps a reference to the raw il2cpp type
@@ -60,7 +60,7 @@ pub unsafe trait WrapRaw: Sized {
     /// The wrapped type must be in a valid state.
     #[inline]
     unsafe fn wrap(raw: &Self::Raw) -> &Self {
-        &*(raw as *const Self::Raw).cast()
+        unsafe { &*(raw as *const Self::Raw).cast() }
     }
 
     /// Wraps a mutable reference to the raw il2cpp type
@@ -69,7 +69,7 @@ pub unsafe trait WrapRaw: Sized {
     /// The wrapped type must be in a valid state.
     #[inline]
     unsafe fn wrap_mut(raw: &mut Self::Raw) -> &mut Self {
-        &mut *(raw as *mut Self::Raw).cast()
+        unsafe { &mut *(raw as *mut Self::Raw).cast() }
     }
 
     /// Wraps a const pointer to the raw il2cpp type
@@ -80,7 +80,7 @@ pub unsafe trait WrapRaw: Sized {
     /// in a valid state.
     #[inline]
     unsafe fn wrap_ptr<'a>(ptr: *const Self::Raw) -> Option<&'a Self> {
-        transmute(ptr)
+        unsafe { transmute(ptr) }
     }
 
     /// Wraps a mut pointer to the raw il2cpp type
@@ -91,7 +91,7 @@ pub unsafe trait WrapRaw: Sized {
     /// must be in a valid state.
     #[inline]
     unsafe fn wrap_ptr_mut<'a>(ptr: *mut Self::Raw) -> Option<&'a mut Self> {
-        transmute(ptr)
+        unsafe { transmute(ptr) }
     }
 }
 
@@ -106,7 +106,7 @@ pub unsafe trait WrapRaw: Sized {
 pub unsafe fn unbox<T: ValueType>(object: &Il2CppObject) -> T {
     let address = object as *const Il2CppObject as usize;
     let ptr = (address + size_of::<Il2CppObject>()) as *const T;
-    ptr.read_unaligned()
+    unsafe { ptr.read_unaligned() }
 }
 
 /// Boxes a value type into a [`BoxedValue<T>`]
@@ -118,10 +118,12 @@ pub unsafe fn unbox<T: ValueType>(object: &Il2CppObject) -> T {
 #[inline]
 pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
     // TODO: WrapRaw for T?
-    let object = functions::value_box(
-        T::class().raw() as *const Il2CppClass as *mut Il2CppClass,
-        (this as *const T).cast::<c_void>(),
-    );
+    let object = unsafe {
+        functions::value_box(
+            T::class().raw() as *const Il2CppClass as *mut Il2CppClass,
+            (this as *const T).cast::<c_void>(),
+        )
+    };
     object.cast::<BoxedValue<T>>().into()
 }
 

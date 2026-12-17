@@ -257,13 +257,10 @@ impl Il2CppClass {
                 let found: Vec<FindMethodParameters> = vec![mi1, mi2]
                     .into_iter()
                     .chain(matching)
-                    .map(|mi| {
-                        let info = FindMethodParameters {
-                            ty_name: self.to_string(),
-                            method_name: name.to_string(),
-                            parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
-                        };
-                        info
+                    .map(|mi| FindMethodParameters {
+                        ty_name: self.to_string(),
+                        method_name: name.to_string(),
+                        parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
                     })
                     .collect();
 
@@ -321,13 +318,10 @@ impl Il2CppClass {
                     let found = vec![mi, mi2]
                         .into_iter()
                         .chain(matching)
-                        .map(|mi| {
-                            let info = FindMethodParameters {
-                                ty_name: c.to_string(),
-                                method_name: name.to_string(),
-                                parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
-                            };
-                            info
+                        .map(|mi| FindMethodParameters {
+                            ty_name: c.to_string(),
+                            method_name: name.to_string(),
+                            parameters: mi.parameters().iter().map(|t| t.to_string()).collect(),
                         })
                         .collect();
 

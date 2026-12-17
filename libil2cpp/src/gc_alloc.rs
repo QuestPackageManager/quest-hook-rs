@@ -80,7 +80,7 @@ unsafe impl Allocator for GcAllocator {
 pub type GcBox<T> = Box<T, GcAllocator>;
 /// Vec with [`GcAllocator`].
 pub type GcVec<T> = Vec<T, GcAllocator>;
-/// HashMap with [`GcAllocator`].
+/// `HashMap` with [`GcAllocator`].
 pub type GcHashMap<K, V> = std::collections::HashMap<K, V, GcAllocator>;
 /// Rc with [`GcAllocator`].
 pub type GcRc<T> = std::rc::Rc<T, GcAllocator>;
@@ -218,7 +218,7 @@ where
         // which itself derefs to `&T` - rooted for as long as `self.handle`
         // is alive (see the struct's doc comment), and never null (see
         // `NonNullGc<T>`).
-        &**self.handle
+        &self.handle
     }
 }
 
@@ -281,8 +281,8 @@ mod tests {
     }
 
     unsafe impl Type for Transform {
-        type Held<'a> = Option<&'a mut Transform>;
-        type HeldRaw = *mut Transform;
+        type Held<'a> = Option<&'a mut Self>;
+        type HeldRaw = *mut Self;
 
         const NAMESPACE: &'static str = "UnityEngine";
         const CLASS_NAME: &'static str = "Transform";
@@ -326,8 +326,8 @@ mod tests {
     }
 
     unsafe impl Type for RectTransform {
-        type Held<'a> = Option<&'a mut RectTransform>;
-        type HeldRaw = *mut RectTransform;
+        type Held<'a> = Option<&'a mut Self>;
+        type HeldRaw = *mut Self;
 
         const NAMESPACE: &'static str = "UnityEngine";
         const CLASS_NAME: &'static str = "RectTransform";
