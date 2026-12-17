@@ -104,11 +104,7 @@ impl Il2CppClass {
 
     /// Find a class by namespace and name in one assembly, such as
     /// `Assembly-CSharp` (the `.dll` extension is optional)
-    pub fn find_in_assembly(
-        assembly: &str,
-        namespace: &str,
-        name: &str,
-    ) -> Option<&'static Self> {
+    pub fn find_in_assembly(assembly: &str, namespace: &str, name: &str) -> Option<&'static Self> {
         let c_namespace = CString::new(namespace).unwrap();
         let c_name = CString::new(name).unwrap();
         let wanted = assembly.strip_suffix(".dll").unwrap_or(assembly);
@@ -127,8 +123,7 @@ impl Il2CppClass {
                 image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
             })?;
 
-        let class =
-            unsafe { raw::class_from_name(image, c_namespace.as_ptr(), c_name.as_ptr()) }?;
+        let class = unsafe { raw::class_from_name(image, c_namespace.as_ptr(), c_name.as_ptr()) }?;
         let class = unsafe { Self::wrap(class) };
         class.ensure_initialized();
         Some(class)
@@ -722,9 +717,7 @@ impl Il2CppClass {
 /// macros
 #[doc(hidden)]
 #[derive(Debug, Default)]
-pub struct GenericClassCache(
-    LazyLock<Mutex<HashMap<TypeId, &'static Il2CppClass>>>,
-);
+pub struct GenericClassCache(LazyLock<Mutex<HashMap<TypeId, &'static Il2CppClass>>>);
 
 impl GenericClassCache {
     /// Creates an empty cache
@@ -1592,12 +1585,7 @@ mod tests {
         );
     }
 
-    fn candidate(
-        method: u8,
-        weight: Closeness,
-        class: usize,
-        declaring: usize,
-    ) -> Candidate<u8> {
+    fn candidate(method: u8, weight: Closeness, class: usize, declaring: usize) -> Candidate<u8> {
         Candidate {
             method,
             weight,
@@ -1644,11 +1632,9 @@ mod tests {
         assert_eq!(CACHE.get_or_insert_with::<(i32,)>(|| b), a);
     }
 
-
     // only has to compile: checks what the type macro generates for a generic
     // type
     #[allow(dead_code)]
     struct Holder<T: Type>(std::marker::PhantomData<T>);
     crate::unsafe_impl_reference_type!(in crate for Holder<T> => Some.Holder<T>);
-
 }

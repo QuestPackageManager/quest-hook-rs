@@ -119,9 +119,7 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && !ty.class().is_value_type()
-            && ty.class().is_assignable_from(Self::class())
+        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }
 
     fn matches_value_argument(_ty: &crate::Il2CppType) -> bool {
@@ -129,9 +127,7 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
     }
 
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && !ty.class().is_value_type()
-            && Self::class().is_assignable_from(ty.class())
+        !ty.is_ref() && !ty.class().is_value_type() && Self::class().is_assignable_from(ty.class())
     }
 
     fn matches_value_parameter(_ty: &crate::Il2CppType) -> bool {
@@ -139,9 +135,7 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
     }
 
     fn matches_return(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && !ty.class().is_value_type()
-            && ty.class().is_assignable_from(Self::class())
+        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }
 }
 

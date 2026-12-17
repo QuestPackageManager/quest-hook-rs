@@ -1,7 +1,7 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{write_barrier, Argument, Returned, Type};
+use crate::{Argument, Returned, Type, write_barrier};
 
 /// TODO: Add lifetime param
 /// Wrapper type which implies the type is ``ByRef`` managed lifetime

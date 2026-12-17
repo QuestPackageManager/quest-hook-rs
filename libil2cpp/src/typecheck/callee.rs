@@ -2,7 +2,9 @@ use std::any::Any;
 use std::fmt;
 
 use crate::byref::ReffableType;
-use crate::{Builtin, ByRef, Gc, Il2CppClass, Il2CppException, Il2CppType, MethodInfo, RefType, Type};
+use crate::{
+    Builtin, ByRef, Gc, Il2CppClass, Il2CppException, Il2CppType, MethodInfo, RefType, Type,
+};
 
 /// Unwraps a reference which C# passed to Rust, throwing a
 /// `NullReferenceException` back to C# if it is null

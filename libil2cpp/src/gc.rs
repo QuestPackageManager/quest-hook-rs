@@ -8,7 +8,8 @@ use crate::{RefType, SafePtr, Type};
 /// references to managed objects.
 ///
 /// Unity's incremental GC, on by default, can free an object whose only
-/// reference was stored without this. [`Il2CppArray::set`](crate::Il2CppArray::set)
+/// reference was stored without this.
+/// [`Il2CppArray::set`](crate::Il2CppArray::set)
 /// and [`ByRef::set`](crate::ByRef::set) do it themselves; call this after
 /// writing references through a `&mut`, such as an element of
 /// [`Il2CppArray::as_mut_slice`](crate::Il2CppArray::as_mut_slice) or a field

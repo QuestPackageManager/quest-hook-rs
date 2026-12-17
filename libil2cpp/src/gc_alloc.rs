@@ -44,7 +44,10 @@ unsafe impl Allocator for GcAllocator {
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
         let over_aligned = layout.align() > GC_ALIGNMENT;
         let size = if over_aligned {
-            layout.size().checked_add(layout.align()).ok_or(AllocError)?
+            layout
+                .size()
+                .checked_add(layout.align())
+                .ok_or(AllocError)?
         } else {
             layout.size()
         };
