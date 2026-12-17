@@ -1541,9 +1541,7 @@ mod tests {
     }
 
     fn fake_mvar_type(num: u16) -> &'static raw::Il2CppType {
-        let mut param: raw::Il2CppGenericParameter = unsafe { mem::zeroed() };
-        param.num = num;
-        let handle = (leak(param) as *const raw::Il2CppGenericParameter).cast();
+        let handle = crate::ty::fake_generic_parameter_record(num).cast();
 
         let mut ty: raw::Il2CppType = unsafe { mem::zeroed() };
         ty.set_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR);
