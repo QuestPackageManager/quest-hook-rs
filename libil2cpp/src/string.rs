@@ -42,7 +42,13 @@ impl Il2CppString {
     }
 
     /// Returns the string's utf-16 data as a mutable slice
-    pub fn as_utf16_mut(&mut self) -> &mut [u16] {
+    ///
+    /// # Safety
+    /// C# strings are immutable, and il2cpp shares them: writing to a literal
+    /// or an interned string changes it everywhere it is used. Only write to a
+    /// string which nothing else has seen, such as one just made with
+    /// [`new`](Self::new)
+    pub unsafe fn as_utf16_mut(&mut self) -> &mut [u16] {
         let raw = unsafe { self.raw_mut() };
         unsafe { raw.chars.as_mut_slice(raw.length as _) }
     }
@@ -81,12 +87,6 @@ impl DerefMut for Il2CppString {
 impl AsRef<[u16]> for Il2CppString {
     fn as_ref(&self) -> &[u16] {
         self.as_utf16()
-    }
-}
-
-impl AsMut<[u16]> for Il2CppString {
-    fn as_mut(&mut self) -> &mut [u16] {
-        self.as_utf16_mut()
     }
 }
 

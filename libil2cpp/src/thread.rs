@@ -25,32 +25,38 @@ use std::thread::{self, JoinHandle};
 
 use crate::raw;
 
-/// RAII guard produced by [`attach`] - detaches the thread it was created
-/// for when dropped (including when unwinding from a panic).
+/// RAII guard produced by [`attach`] - if `attach` is what attached the
+/// thread, detaches it when dropped (including when unwinding from a panic).
 pub struct AttachedThread {
-    thread: &'static mut raw::Il2CppThread,
+    thread: Option<&'static mut raw::Il2CppThread>,
 }
 
 impl Drop for AttachedThread {
     fn drop(&mut self) {
-        unsafe { raw::thread_detach(self.thread) };
+        if let Some(thread) = &self.thread {
+            unsafe { raw::thread_detach(thread) };
+        }
     }
 }
 
 /// Attaches the current thread to the il2cpp runtime, returning a guard
-/// that detaches it again on drop.
+/// that detaches it again on drop. A thread which is already attached, such
+/// as Unity's main thread, is left attached
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L36-L45>
 ///
 /// # Safety
-/// The calling thread must not already be attached - attaching an
-/// already-attached thread, or detaching one still in use elsewhere (by
-/// dropping a second, overlapping guard for it), is not a scenario il2cpp
-/// is documented to handle gracefully.
+/// Guards for nested calls on one thread must be dropped in the reverse
+/// order of the calls, as only the first of them detaches.
 pub unsafe fn attach() -> AttachedThread {
+    if unsafe { raw::thread_current() }.is_some() {
+        return AttachedThread { thread: None };
+    }
     let domain = unsafe { raw::domain_get() };
     let thread = unsafe { raw::thread_attach(domain) }.expect("il2cpp_thread_attach returned null");
-    AttachedThread { thread }
+    AttachedThread {
+        thread: Some(thread),
+    }
 }
 
 /// Runs `f` with the current thread attached to il2cpp for the duration,
@@ -59,7 +65,7 @@ pub unsafe fn attach() -> AttachedThread {
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L57-L65>
 ///
 /// # Safety
-/// Same as [`attach`]: the calling thread must not already be attached.
+/// Same as [`attach`].
 pub unsafe fn attached_invoke<F, T>(f: F) -> T
 where
     F: FnOnce() -> T,
@@ -70,9 +76,8 @@ where
 
 /// Spawns a new OS thread that attaches itself to il2cpp before running
 /// `f` and detaches again before exiting - the safe, ergonomic entry point
-/// built on [`attached_invoke`] (safe because a freshly spawned OS thread
-/// is never already attached, satisfying its safety requirement by
-/// construction).
+/// built on [`attached_invoke`] (safe because the one guard it creates is
+/// dropped when `f` is done).
 ///
 /// See [`crate::r#async::il2cpp_async`] for a version that returns an
 /// `.await`-able [`Future`](std::future::Future) instead of a
