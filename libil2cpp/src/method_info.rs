@@ -145,36 +145,42 @@ impl MethodInfo {
 
     /// Whether the method is generic
     pub fn is_generic(&self) -> bool {
-        unsafe { raw::method_is_generic(self.raw()) }
+        self.raw().is_generic() != 0
     }
 
     /// Number of the method's own generic type parameters (`0` for a
     /// non-generic method) - e.g. `2` for `Foo<T, U>()`. Mirrors
     /// beatsaber-hook's
-    /// [`get_generic_container`](https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L243-L260),
-    /// but only its non-inflated branch: methods reached by walking
-    /// [`Il2CppClass::methods`](crate::Il2CppClass::methods) during
-    /// [`Il2CppClass::find_method`](crate::Il2CppClass::find_method)'s
-    /// overload resolution are always generic *definitions*, never
-    /// already-[`make_generic`](Self::make_generic)'d instances, so the
-    /// `genericMethod`/`genericContainer(Handle)` union always holds the
-    /// container side here, not the inflated `genericMethod` side.
+    /// [`get_generic_container`](https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L243-L260).
     pub fn generic_parameter_count(&self) -> u32 {
         if !self.is_generic() {
             return 0;
         }
 
-        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
-        let type_argc = unsafe {
-            let handle = self.raw().__bindgen_anon_2.genericContainerHandle;
-            let il2_cpp_generic_container = *handle.cast::<raw::Il2CppGenericContainer>();
-            il2_cpp_generic_container.type_argc
+        // List<int>.ConvertAll<U> is both generic and inflated. Its union
+        // holds a genericMethod pointing back to the original definition.
+        let method = self.raw();
+        let definition = if method.is_inflated() != 0 {
+            // SAFETY: IL2CPP sets genericMethod on inflated methods and
+            // keeps its methodDefinition alive for the lifetime of the class.
+            unsafe { &*(*method.__bindgen_anon_2.genericMethod).methodDefinition }
+        } else {
+            method
         };
 
-        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-        let type_argc = unsafe { (*self.raw().__bindgen_anon_2.genericContainer).type_argc };
+        // SAFETY: The non-inflated generic definition stores the container
+        // in this union. In v29 and later its handle is a metadata pointer.
+        unsafe {
+            #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+            let container = definition
+                .__bindgen_anon_2
+                .genericContainerHandle
+                .cast::<raw::Il2CppGenericContainer>();
+            #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+            let container = definition.__bindgen_anon_2.genericContainer;
 
-        type_argc as u32
+            (*container).type_argc as u32
+        }
     }
 
     /// The method's vtable slot
@@ -375,4 +381,41 @@ impl fmt::Debug for Il2CppReflectionMethod {
 
 unsafe impl WrapRaw for Il2CppReflectionMethod {
     type Raw = raw::Il2CppReflectionMethod;
+}
+
+#[cfg(all(
+    test,
+    any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")
+))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generic_arity_follows_the_definition_on_a_closed_class() {
+        // Only the flags and the active union members are read.
+        let mut container: raw::Il2CppGenericContainer = unsafe { std::mem::zeroed() };
+        container.type_argc = 2;
+        let mut definition: raw::MethodInfo = unsafe { std::mem::zeroed() };
+        definition.set_is_generic(1);
+        definition.__bindgen_anon_2.genericContainerHandle = std::ptr::from_ref(&container).cast();
+        assert_eq!(
+            unsafe { MethodInfo::wrap(&definition) }.generic_parameter_count(),
+            2
+        );
+
+        let mut generic: raw::Il2CppGenericMethod = unsafe { std::mem::zeroed() };
+        generic.methodDefinition = &definition;
+        let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
+        method.set_is_inflated(1);
+        method.__bindgen_anon_2.genericMethod = &generic;
+        assert_eq!(
+            unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
+            0
+        );
+        method.set_is_generic(1);
+        assert_eq!(
+            unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
+            2
+        );
+    }
 }

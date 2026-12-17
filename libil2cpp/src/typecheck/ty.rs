@@ -138,6 +138,10 @@ unsafe impl<T: Type> Type for *mut T {
     const NAMESPACE: &'static str = T::NAMESPACE;
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
+    fn class() -> &'static Il2CppClass {
+        T::class()
+    }
+
     fn matches_reference_argument(ty: &Il2CppType) -> bool {
         T::matches_reference_argument(ty)
     }
@@ -160,6 +164,10 @@ unsafe impl<T: Type> Type for *const T {
 
     const NAMESPACE: &'static str = T::NAMESPACE;
     const CLASS_NAME: &'static str = T::CLASS_NAME;
+
+    fn class() -> &'static Il2CppClass {
+        T::class()
+    }
 
     fn matches_reference_argument(ty: &Il2CppType) -> bool {
         T::matches_reference_argument(ty)

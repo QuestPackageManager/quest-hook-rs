@@ -1314,6 +1314,50 @@ mod tests {
         unsafe { Il2CppClass::wrap_ptr(leak(raw)) }.unwrap()
     }
 
+    #[test]
+    fn method_cache_signature_preserves_byref() {
+        use crate::ByRef;
+        use std::any::TypeId;
+
+        assert_ne!(
+            TypeId::of::<<ByRef<i32> as Arguments<1>>::Type>(),
+            TypeId::of::<<i32 as Arguments<1>>::Type>()
+        );
+        assert_ne!(
+            TypeId::of::<<ByRef<i32> as Returned>::Type>(),
+            TypeId::of::<<i32 as Returned>::Type>()
+        );
+    }
+
+    #[test]
+    fn method_lookup_separates_closed_classes_with_the_same_name() {
+        // List<int>.Clear() and List<float>.Clear() have identical signatures.
+        fn list() -> &'static Il2CppClass {
+            let mut void: raw::Il2CppType = unsafe { mem::zeroed() };
+            void.set_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_VOID);
+            let mut clear: raw::MethodInfo = unsafe { mem::zeroed() };
+            clear.name = c"Clear".as_ptr();
+            clear.return_type = leak(void);
+            let class: &mut raw::Il2CppClass = Box::leak(Box::new(unsafe { mem::zeroed() }));
+            clear.klass = ptr::from_mut(class);
+            class.namespaze = c"System.Collections.Generic".as_ptr();
+            class.name = c"List`1".as_ptr();
+            class.methods = leak_slice(vec![ptr::from_ref(leak(clear))])
+                .as_ptr()
+                .cast_mut();
+            class.method_count = 1;
+            unsafe { Il2CppClass::wrap(class) }
+        }
+
+        let ints = list();
+        let floats = list();
+        for class in [ints, floats, ints] {
+            let method = class.find_method::<(), (), (), 0>("Clear").unwrap();
+            assert!(ptr::eq(method, class.methods()[0]));
+            assert!(class.find_static_method::<(), (), (), 0>("Clear").is_err());
+        }
+    }
+
     /// A fake generic instantiation (like `List<int>`'s `generic_class`) -
     /// only sets up `context.class_inst`, the only part
     /// [`Il2CppClass::generic_arguments`] reads when it's present.

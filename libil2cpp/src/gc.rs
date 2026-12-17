@@ -687,6 +687,31 @@ mod tests {
     fn assert_send_sync<T: Send + Sync>() {}
 
     #[test]
+    fn generic_arguments_preserve_the_wrapped_class_resolver() {
+        use crate::{BoxedValue, Generics};
+
+        #[repr(transparent)]
+        struct TestValue(i32);
+        crate::unsafe_impl_value_type!(in crate for TestValue => Test.Value {
+            fake_rect_transform_class()
+        });
+
+        // A closed generic or array overrides class() just like RectTransform.
+        // Looking it up by namespace and name would lose that specialization.
+        let expected = RectTransform::class();
+        assert!(std::ptr::eq(Gc::<RectTransform>::classes()[0], expected));
+        type Args = (
+            NonNullGc<RectTransform>,
+            *const RectTransform,
+            *mut RectTransform,
+            Gc<BoxedValue<TestValue>>,
+        );
+        for class in Args::classes() {
+            assert!(std::ptr::eq(class, expected));
+        }
+    }
+
+    #[test]
     fn reference_offsets_are_the_aligned_words_inside() {
         const W: usize = std::mem::size_of::<usize>();
         let offsets = |start, size| reference_offsets(start, size).collect::<Vec<_>>();
