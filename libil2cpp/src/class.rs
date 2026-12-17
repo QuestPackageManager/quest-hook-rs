@@ -1123,7 +1123,7 @@ where
             // Keyed on the class itself: generic instances and nested
             // classes can share a namespace and name
             let key = cache::MethodCacheKey {
-                class: self.class as *const Il2CppClass as usize,
+                class: self.class,
                 name: self.name.into(),
                 ty,
             };
@@ -1176,7 +1176,7 @@ mod cache {
 
     #[derive(PartialEq, Eq, Hash)]
     pub(super) struct MethodCacheKey<'a> {
-        pub(super) class: usize,
+        pub(super) class: *const super::Il2CppClass,
         pub(super) name: Cow<'a, str>,
         pub(super) ty: TypeId,
     }
