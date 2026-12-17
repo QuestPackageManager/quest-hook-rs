@@ -253,4 +253,63 @@ mod tests {
             Err(UninstallError::NotInstalled)
         );
     }
+
+    #[test]
+    fn concurrent_installs_succeed_once() {
+        static HOOK: FunctionHook = FunctionHook::new();
+        const NAME: HookName = HookName {
+            namespace: "hook_backend",
+            name: "concurrent_installs_succeed_once",
+        };
+
+        #[inline(never)]
+        fn xor(n1: usize, n2: usize) -> usize {
+            std::hint::black_box(n1) ^ std::hint::black_box(n2)
+        }
+
+        #[inline(never)]
+        fn or(n1: usize, n2: usize) -> usize {
+            std::hint::black_box(n1) | std::hint::black_box(n2)
+        }
+
+        let successes = std::thread::scope(|s| {
+            (0..8)
+                .map(|_| {
+                    s.spawn(|| unsafe {
+                        HOOK.install(xor as _, or as _, NAME, Priority::default())
+                    })
+                })
+                .collect::<Vec<_>>()
+                .into_iter()
+                .map(|t| usize::from(t.join().unwrap()))
+                .sum::<usize>()
+        });
+        assert_eq!(successes, 1);
+    }
+
+    #[test]
+    fn reinstall_after_uninstall() {
+        static HOOK: FunctionHook = FunctionHook::new();
+        const NAME: HookName = HookName {
+            namespace: "hook_backend",
+            name: "reinstall_after_uninstall",
+        };
+
+        #[inline(never)]
+        fn shl(n1: usize, n2: usize) -> usize {
+            std::hint::black_box(n1) << std::hint::black_box(n2)
+        }
+
+        #[inline(never)]
+        fn shr(n1: usize, n2: usize) -> usize {
+            std::hint::black_box(n1) >> std::hint::black_box(n2)
+        }
+
+        for _ in 0..2 {
+            assert!(unsafe { HOOK.install(shl as _, shr as _, NAME, Priority::default()) });
+            assert_eq!(shl(8, 1), 4);
+            assert_eq!(unsafe { HOOK.uninstall() }, Ok(()));
+            assert_eq!(shl(8, 1), 16);
+        }
+    }
 }

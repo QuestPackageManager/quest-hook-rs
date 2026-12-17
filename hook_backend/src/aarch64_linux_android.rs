@@ -1,6 +1,7 @@
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use crate::{HookName, Priority, UninstallError};
 
@@ -16,6 +17,7 @@ extern "C" {
 #[derive(Debug)]
 pub struct FunctionHook {
     original: AtomicPtr<c_void>,
+    install: Mutex<()>,
 }
 
 impl FunctionHook {
@@ -23,11 +25,12 @@ impl FunctionHook {
     pub const fn new() -> Self {
         Self {
             original: AtomicPtr::new(null_mut()),
+            install: Mutex::new(()),
         }
     }
 
     /// Installes the hook by redirecting `target` to `hook`, returning true on
-    /// success
+    /// success. Returns false if this hook is already installed
     ///
     /// # Safety
     /// `target` and `hook` must have the same signature and calling convention
@@ -38,12 +41,17 @@ impl FunctionHook {
         _name: HookName,
         _priority: Priority,
     ) -> bool {
-        let mut original: *mut c_void = null_mut();
+        let _guard = self.install.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.is_installed() {
+            return false;
+        }
 
-        A64HookFunction(target.cast(), hook.cast(), &mut original);
+        // The library writes the trampoline address before it patches the
+        // target, so handing it the final location leaves no window in which
+        // the hook can run without an original
+        A64HookFunction(target.cast(), hook.cast(), self.original.as_ptr());
 
-        self.original.store(original, Ordering::SeqCst);
-        true
+        self.is_installed()
     }
 
     /// Always fails with [`UninstallError::Unsupported`]: the underlying
