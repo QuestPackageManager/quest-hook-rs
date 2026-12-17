@@ -2925,8 +2925,18 @@ const _: () = {
     ["Alignment of Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD"]
         [::std::mem::align_of::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD>(
         ) - 8usize];
-    ["Offset of field: Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD::pvRecord"] [:: std :: mem :: offset_of ! (Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD , pvRecord) - 0usize] ;
-    ["Offset of field: Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD::pRecInfo"] [:: std :: mem :: offset_of ! (Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD , pRecInfo) - 8usize] ;
+    [
+        "Offset of field: Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD::pvRecord",
+    ][::std::mem::offset_of!(
+        Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD,
+        pvRecord
+    ) - 0usize];
+    [
+        "Offset of field: Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD::pRecInfo",
+    ][::std::mem::offset_of!(
+        Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD,
+        pRecInfo
+    ) - 8usize];
 };
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
@@ -5869,11 +5879,7 @@ where
             index % 8
         };
         let mask = 1 << bit_index;
-        if val {
-            byte | mask
-        } else {
-            byte & !mask
-        }
+        if val { byte | mask } else { byte & !mask }
     }
     #[inline]
     pub fn set_bit(&mut self, index: usize, val: bool) {
@@ -7540,7 +7546,7 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn il2cpp_class_is_assignable_from(klass: *mut Il2CppClass, oklass: *mut Il2CppClass)
-        -> u8;
+    -> u8;
 }
 unsafe extern "C" {
     pub fn il2cpp_class_is_subclass_of(
@@ -8272,7 +8278,7 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn il2cpp_type_get_reflection_name(type_: *const Il2CppType)
-        -> *mut ::std::os::raw::c_char;
+    -> *mut ::std::os::raw::c_char;
 }
 unsafe extern "C" {
     pub fn il2cpp_type_is_static(type_: *const Il2CppType) -> u8;

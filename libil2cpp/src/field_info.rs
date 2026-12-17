@@ -1,9 +1,9 @@
 use std::borrow::Cow;
-use std::ffi::{c_void, CStr};
+use std::ffi::{CStr, c_void};
 use std::fmt;
 use std::mem::MaybeUninit;
 
-use crate::{raw, Argument, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw};
+use crate::{Argument, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw, raw};
 
 /// Information about a C# field
 #[repr(transparent)]

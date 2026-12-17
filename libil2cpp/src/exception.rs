@@ -3,7 +3,7 @@ use std::ffi::{CStr, CString};
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{raw, Gc, Il2CppObject, Il2CppString, RefType, WrapRaw};
+use crate::{Gc, Il2CppObject, Il2CppString, RefType, WrapRaw, raw};
 
 /// An il2cpp exception
 #[repr(transparent)]

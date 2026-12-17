@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::ffi::CStr;
 use std::fmt;
 
-use crate::{raw, Argument, Il2CppClass, MethodInfo, Returned, ThisArgument, WrapRaw};
+use crate::{Argument, Il2CppClass, MethodInfo, Returned, ThisArgument, WrapRaw, raw};
 
 /// Information about a C# property
 #[repr(transparent)]

@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::ffi::{c_void, CStr};
+use std::ffi::{CStr, c_void};
 use std::mem::transmute;
 use std::ops::{Deref, DerefMut};
 use std::ptr::null_mut;
@@ -7,8 +7,8 @@ use std::{fmt, slice};
 
 use crate::raw::{METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL};
 use crate::{
-    raw, Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
-    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw,
+    Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
+    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw, raw,
 };
 
 #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]

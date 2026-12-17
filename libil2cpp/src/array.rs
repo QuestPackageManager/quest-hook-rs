@@ -1,9 +1,9 @@
 use std::marker::PhantomData;
-use std::mem::{transmute, MaybeUninit};
+use std::mem::{MaybeUninit, transmute};
 use std::ops::{Deref, DerefMut};
 use std::{fmt, ptr, slice};
 
-use crate::{raw, write_barrier, Gc, Il2CppClass, Il2CppObject, Type, WrapRaw};
+use crate::{Gc, Il2CppClass, Il2CppObject, Type, WrapRaw, raw, write_barrier};
 
 /// An il2cpp array
 #[repr(transparent)]
@@ -147,9 +147,7 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && !ty.class().is_value_type()
-            && ty.class().is_assignable_from(Self::class())
+        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }
 
     fn matches_value_argument(_: &crate::Il2CppType) -> bool {
@@ -157,9 +155,7 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && !ty.class().is_value_type()
-            && Self::class().is_assignable_from(ty.class())
+        !ty.is_ref() && !ty.class().is_value_type() && Self::class().is_assignable_from(ty.class())
     }
 
     fn matches_value_parameter(_: &crate::Il2CppType) -> bool {
@@ -167,9 +163,7 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_return(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref()
-            && !ty.class().is_value_type()
-            && ty.class().is_assignable_from(Self::class())
+        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }
 }
 
@@ -213,10 +207,10 @@ impl<T: Type> DerefMut for Il2CppArray<T> {
 mod serde {
     use crate::Gc;
 
-    use super::{fmt, ptr, raw, Il2CppArray, PhantomData, Type, WrapRaw};
+    use super::{Il2CppArray, PhantomData, Type, WrapRaw, fmt, ptr, raw};
 
-    use serde::de::{Deserialize, Deserializer, Error, SeqAccess, Visitor};
     use crate::write_barrier;
+    use serde::de::{Deserialize, Deserializer, Error, SeqAccess, Visitor};
     use serde::ser::{Serialize, Serializer};
 
     struct ArrayVisitor<T: Type>(PhantomData<Gc<Il2CppArray<T>>>);

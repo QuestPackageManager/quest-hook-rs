@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::{raw, Argument, Arguments, Gc, Il2CppClass, Returned, Type, WrapRaw};
+use crate::{Argument, Arguments, Gc, Il2CppClass, Returned, Type, WrapRaw, raw};
 
 /// An il2cpp object
 #[repr(transparent)]

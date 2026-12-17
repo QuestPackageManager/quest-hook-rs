@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::ffi::CStr;
 use std::fmt;
 
-use crate::{raw, Il2CppType, WrapRaw};
+use crate::{Il2CppType, WrapRaw, raw};
 
 /// Information about a C# parameter
 #[repr(transparent)]

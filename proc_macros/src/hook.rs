@@ -799,9 +799,9 @@ impl Metadata {
         }
     }
 
-    /// Add a compile-time check that this hook's declared types match the target
-    /// method's actual signature, if the target was given as a path to a real
-    /// method instead of as string literals.
+    /// Add a compile-time check that this hook's declared types match the
+    /// target method's actual signature, if the target was given as a path
+    /// to a real method instead of as string literals.
     fn method_check(&self) -> Option<TokenStream2> {
         let method_path = self.method_path()?;
 

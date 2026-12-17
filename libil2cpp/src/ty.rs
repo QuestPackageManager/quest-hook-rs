@@ -1,6 +1,6 @@
 use paste::paste;
 use std::borrow::Cow;
-use std::ffi::{c_void, CStr};
+use std::ffi::{CStr, c_void};
 use std::fmt;
 use std::ops::{Deref, DerefMut};
 use std::ptr::null_mut;
@@ -8,16 +8,16 @@ use std::ptr::null_mut;
 use crate::raw::{
     Il2CppTypeEnum_IL2CPP_TYPE_ARRAY, Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN,
     Il2CppTypeEnum_IL2CPP_TYPE_CHAR, Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST,
-    Il2CppTypeEnum_IL2CPP_TYPE_PTR, Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
     Il2CppTypeEnum_IL2CPP_TYPE_I1, Il2CppTypeEnum_IL2CPP_TYPE_I2, Il2CppTypeEnum_IL2CPP_TYPE_I4,
     Il2CppTypeEnum_IL2CPP_TYPE_I8, Il2CppTypeEnum_IL2CPP_TYPE_MVAR,
-    Il2CppTypeEnum_IL2CPP_TYPE_OBJECT, Il2CppTypeEnum_IL2CPP_TYPE_R4,
-    Il2CppTypeEnum_IL2CPP_TYPE_R8, Il2CppTypeEnum_IL2CPP_TYPE_STRING,
+    Il2CppTypeEnum_IL2CPP_TYPE_OBJECT, Il2CppTypeEnum_IL2CPP_TYPE_PTR,
+    Il2CppTypeEnum_IL2CPP_TYPE_R4, Il2CppTypeEnum_IL2CPP_TYPE_R8,
+    Il2CppTypeEnum_IL2CPP_TYPE_STRING, Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
     Il2CppTypeEnum_IL2CPP_TYPE_U1, Il2CppTypeEnum_IL2CPP_TYPE_U2, Il2CppTypeEnum_IL2CPP_TYPE_U4,
     Il2CppTypeEnum_IL2CPP_TYPE_U8, Il2CppTypeEnum_IL2CPP_TYPE_VAR, Il2CppTypeEnum_IL2CPP_TYPE_VOID,
 };
 use crate::{
-    raw, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject, RefType, WrapRaw,
+    Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject, RefType, WrapRaw, raw,
 };
 
 /// An il2cpp type
@@ -493,16 +493,14 @@ mod tests {
             let (type_argc, first) = (int(at + 4), int(at + 12));
             for position in 0..type_argc {
                 let record = &data[parameters + (first + position) * stride..][..stride];
-                let num = unsafe {
-                    v39_metadata::generic_parameter_num(record.as_ptr(), owner_size)
-                };
+                let num =
+                    unsafe { v39_metadata::generic_parameter_num(record.as_ptr(), owner_size) };
                 assert_eq!(num as usize, position, "container {container}");
                 checked += 1;
             }
         }
         assert_eq!(checked, parameters_count);
     }
-
 
     #[test]
     fn equality_includes_the_type_tag_and_byref() {
@@ -522,5 +520,4 @@ mod tests {
         assert_ne!(ty(&int), ty(&by_ref));
         assert_ne!(ty(&int), ty(&uint));
     }
-
 }

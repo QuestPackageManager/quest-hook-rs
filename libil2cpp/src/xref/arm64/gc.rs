@@ -35,7 +35,7 @@ mod legacy_alloc_fixed {
     use crate::raw;
     use crate::raw::GcAllocFixedFn;
     use crate::xref::arch::disasm::{
-        find_nth_bl_target, find_nth_branch_target, MAX_BRANCH_SEARCH_INSTRUCTIONS,
+        MAX_BRANCH_SEARCH_INSTRUCTIONS, find_nth_bl_target, find_nth_branch_target,
     };
     use crate::xref::pattern::find_unique_pattern;
     use std::ffi::c_void;

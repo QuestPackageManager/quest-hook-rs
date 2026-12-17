@@ -4,7 +4,7 @@ use std::ops::{Deref, DerefMut};
 use std::str::FromStr;
 use std::string::FromUtf16Error;
 
-use crate::{raw, Gc, Il2CppObject, WrapRaw};
+use crate::{Gc, Il2CppObject, WrapRaw, raw};
 
 /// An il2cpp string
 #[repr(transparent)]

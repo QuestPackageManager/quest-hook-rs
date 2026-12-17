@@ -159,7 +159,7 @@ pub use method_info::{Il2CppReflectionMethod, MethodInfo, Result, Void};
 pub use object::{Il2CppObject, ObjectExt, RefType};
 pub use parameter_info::ParameterInfo;
 pub use property_info::PropertyInfo;
-pub use raw::{unbox, value_box_alloc, WrapRaw, IL2CPP_BINARY};
+pub use raw::{IL2CPP_BINARY, WrapRaw, unbox, value_box_alloc};
 pub use string::Il2CppString;
 pub use ty::{Builtin, Il2CppReflectionType, Il2CppType};
 pub use typecheck::callee::{Parameter, Parameters, Return, ThisParameter};
@@ -172,4 +172,4 @@ pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 pub use xref::xref_init;
 
 pub use crate::gc_alloc::*;
-pub use gc::{write_barrier, Gc, NonNullGc};
+pub use gc::{Gc, NonNullGc, write_barrier};

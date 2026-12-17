@@ -6,7 +6,7 @@
 //! [`PropertyInfo`]; what's missing without this module is a way to walk
 //! *all* of them at once.
 
-use crate::{raw, Il2CppClass, WrapRaw};
+use crate::{Il2CppClass, WrapRaw, raw};
 
 /// Iterates every class loaded in the current domain (across every loaded
 /// assembly's image), optionally restricted to those whose

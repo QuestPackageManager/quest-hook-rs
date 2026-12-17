@@ -14,7 +14,7 @@
 /// maintains, rather than parsing `/proc/self/maps` text.
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod imp {
-    use std::ffi::{c_char, c_int, c_void, CStr};
+    use std::ffi::{CStr, c_char, c_int, c_void};
 
     struct Search<'a> {
         name: &'a str,
@@ -128,7 +128,7 @@ mod imp {
 /// its `LC_SEGMENT_64` load commands to find its mapped range.
 #[cfg(target_os = "macos")]
 mod imp {
-    use std::ffi::{c_char, c_void, CStr};
+    use std::ffi::{CStr, c_char, c_void};
 
     unsafe extern "C" {
         fn _dyld_image_count() -> u32;
