@@ -1,7 +1,37 @@
+use std::any::Any;
 use std::fmt;
 
 use crate::byref::ReffableType;
-use crate::{Builtin, ByRef, Gc, Il2CppClass, Il2CppType, MethodInfo, RefType, Type};
+use crate::{Builtin, ByRef, Gc, Il2CppClass, Il2CppException, Il2CppType, MethodInfo, RefType, Type};
+
+/// Unwraps a reference which C# passed to Rust, throwing a
+/// `NullReferenceException` back to C# if it is null
+fn non_null<T>(reference: Option<T>, what: &str) -> T {
+    match reference {
+        Some(reference) => reference,
+        // SAFETY: only reached from a hook or a call to an original method,
+        // where C# code is there to catch the exception
+        None => unsafe {
+            Il2CppException::new(
+                "System",
+                "NullReferenceException",
+                &format!("{what} of type {} was null", std::any::type_name::<T>()),
+            )
+            .throw()
+        },
+    }
+}
+
+/// Throws the error returned by a hook to the hook's C# caller
+fn throw_error<E: fmt::Debug + 'static>(error: E) -> ! {
+    let exception = match (&error as &dyn Any).downcast_ref::<Gc<Il2CppException>>() {
+        Some(exception) if !exception.is_null() => *exception,
+        _ => Il2CppException::new("System", "Exception", &format!("{error:?}")),
+    };
+    drop(error);
+    // SAFETY: a hook's caller is C# code, which catches the exception
+    unsafe { exception.throw() }
+}
 
 /// Trait implemented by types that can be used as C# `this` method parameters
 ///
@@ -160,7 +190,7 @@ where
     }
 
     fn from_actual(actual: Self::Actual) -> Self {
-        actual.unwrap()
+        non_null(actual, "reference")
     }
     fn into_actual(self) -> Self::Actual {
         Some(self)
@@ -245,7 +275,7 @@ where
     }
 
     fn from_actual(actual: Self::Actual) -> Self {
-        actual.unwrap()
+        non_null(actual, "reference")
     }
     fn into_actual(self) -> Self::Actual {
         Some(self)
@@ -426,7 +456,7 @@ where
         Some(self)
     }
     fn from_actual(actual: Self::Actual) -> Self {
-        actual.unwrap()
+        non_null(actual, "reference")
     }
 }
 
@@ -444,7 +474,7 @@ unsafe impl Return for () {
 unsafe impl<T, E> Return for Result<T, E>
 where
     T: Return,
-    E: fmt::Debug,
+    E: fmt::Debug + 'static,
 {
     type Actual = T::Actual;
 
@@ -453,7 +483,10 @@ where
     }
 
     fn into_actual(self) -> Self::Actual {
-        self.unwrap().into_actual()
+        match self {
+            Ok(value) => value.into_actual(),
+            Err(error) => throw_error(error),
+        }
     }
     fn from_actual(actual: Self::Actual) -> Self {
         Ok(T::from_actual(actual))

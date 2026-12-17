@@ -1,4 +1,4 @@
-use std::ffi::CStr;
+use std::ffi::{CStr, CString};
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
@@ -9,6 +9,23 @@ use crate::{raw, Gc, Il2CppObject, Il2CppString, RefType, WrapRaw};
 pub struct Il2CppException(raw::Il2CppException);
 
 impl Il2CppException {
+    /// Creates a new exception of a class from the C# core library, such as
+    /// `System.InvalidOperationException`
+    pub fn new(namespace: &str, name: &str, message: &str) -> Gc<Self> {
+        // Interior NULs would make these unrepresentable, so drop them
+        let c = |s: &str| CString::new(s.replace('\0', "")).unwrap_or_default();
+        let (namespace, name, message) = (c(namespace), c(name), c(message));
+        unsafe {
+            Self::wrap_mut(raw::exception_from_name_msg(
+                raw::get_corlib(),
+                namespace.as_ptr(),
+                name.as_ptr(),
+                message.as_ptr(),
+            ))
+        }
+        .into()
+    }
+
     /// Exception message
     pub fn message(&self) -> Option<&Il2CppString> {
         unsafe { Il2CppString::wrap_ptr(self.raw().message) }
@@ -34,9 +51,12 @@ impl Il2CppException {
     /// Throws the exception
     ///
     /// # Safety
-    /// This is implemented as a C++ throw, which is UB when called from Rust.
-    /// Therefore this method is UB, and only provided just in case ™️. (in
-    /// simpler terms, this method is never safe)
+    /// This is implemented as a C++ throw. It unwinds through Rust frames,
+    /// running their destructors, and has to reach C# or C++ code which
+    /// catches it, as it does when thrown from inside a `#[hook]`. It must not
+    /// cross a [`catch_unwind`](std::panic::catch_unwind), which aborts on a
+    /// foreign exception, or an `extern "C"` function, and requires the
+    /// `unwind` panic strategy
     pub unsafe fn throw(&self) -> ! {
         raw::raise_exception(self.raw())
     }
