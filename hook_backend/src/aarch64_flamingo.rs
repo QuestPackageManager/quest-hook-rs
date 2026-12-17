@@ -1,7 +1,7 @@
 use std::ffi::{c_void, CStr, CString};
 use std::ptr::{self, NonNull};
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::atomic::{AtomicPtr, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 use flamingo_rs::flamingo_c_api as ffi;
 
@@ -10,18 +10,10 @@ use crate::{HookFilter, HookName, Priority, UninstallError};
 /// Number of instructions Flamingo may overwrite at a target
 const NUM_INSTS: u16 = 10;
 
-/// Flamingo's target registry has no lock of its own, so every call that
-/// changes it goes through this one
-static REGISTRY: Mutex<()> = Mutex::new(());
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 #[derive(Debug)]
 struct Handle(NonNull<ffi::FlamingoHookHandle>);
 
-// An opaque token with no thread affinity, only used while holding `REGISTRY`
+// An opaque token with no thread affinity
 unsafe impl Send for Handle {}
 
 /// A function hook specific to `ARMv8` Android, supporting multiple hooks
@@ -34,7 +26,6 @@ pub struct FunctionHook {
     /// installed or removed. It is leaked so that it never moves, and read on
     /// every call to [`original`](Self::original)
     slot: OnceLock<&'static AtomicPtr<c_void>>,
-    installing: AtomicBool,
 }
 
 impl FunctionHook {
@@ -43,7 +34,6 @@ impl FunctionHook {
         Self {
             handle: Mutex::new(None),
             slot: OnceLock::new(),
-            installing: AtomicBool::new(false),
         }
     }
 
@@ -53,6 +43,9 @@ impl FunctionHook {
     /// `name` and `priority` are forwarded to the native library, which
     /// enforces `priority` against any other hooks already installed at
     /// `target`
+    ///
+    /// Flamingo doesn't install atomically, so install hooks before the game
+    /// calls `target`
     ///
     /// # Safety
     /// `target` and `hook` must have the same signature and calling
@@ -64,7 +57,7 @@ impl FunctionHook {
         name: HookName,
         priority: Priority,
     ) -> bool {
-        let mut handle = lock(&self.handle);
+        let mut handle = self.handle.lock().unwrap();
         if handle.is_some() {
             return false;
         }
@@ -81,10 +74,6 @@ impl FunctionHook {
         let slot = *self
             .slot
             .get_or_init(|| Box::leak(Box::new(AtomicPtr::new(ptr::null_mut()))));
-
-        let registry = lock(&REGISTRY);
-        self.installing.store(true, Ordering::SeqCst);
-        let previous = slot.swap(ptr::null_mut(), Ordering::SeqCst);
 
         // Every one of these native objects is consumed by the install call
         let result = unsafe {
@@ -111,11 +100,9 @@ impl FunctionHook {
             )
         };
 
-        let success = result.result == ffi::FlamingoInstallationType_FLAMINGO_INSTALL_OK;
-        if success {
+        if result.result == ffi::FlamingoInstallationType_FLAMINGO_INSTALL_OK {
             *handle = NonNull::new(unsafe { result.value.handle }).map(Handle);
         } else {
-            slot.store(previous, Ordering::SeqCst);
             // Formatting the error is also what frees it
             let mut message = [0u8; 256];
             unsafe {
@@ -126,8 +113,6 @@ impl FunctionHook {
                 );
             }
         }
-        self.installing.store(false, Ordering::SeqCst);
-        drop(registry);
 
         handle.is_some()
     }
@@ -139,11 +124,9 @@ impl FunctionHook {
     /// No other thread may be currently executing inside the hook or
     /// original functions in a way that assumes this hook remains installed
     pub unsafe fn uninstall(&self) -> Result<(), UninstallError> {
-        let mut handle = lock(&self.handle);
-        let Some(installed) = handle.take() else {
+        let Some(installed) = self.handle.lock().unwrap().take() else {
             return Err(UninstallError::NotInstalled);
         };
-        let _registry = lock(&REGISTRY);
         // The slot keeps its last value, so that a call which is already
         // inside the hook can still reach the original
         let result = unsafe { ffi::flamingo_uninstall_hook(installed.0.as_ptr()) };
@@ -156,27 +139,17 @@ impl FunctionHook {
 
     /// Whether the hook is installed
     pub fn is_installed(&self) -> bool {
-        lock(&self.handle).is_some()
+        self.handle.lock().unwrap().is_some()
     }
 
     /// Returns the address of the next function in the hook chain, if the hook
     /// has been installed
     ///
-    /// Takes no lock. The result can change as other hooks are installed on
-    /// the same target, so call this again each time instead of keeping it
+    /// The result can change as other hooks are installed on the same target,
+    /// so call this again each time instead of keeping it
     pub fn original(&self) -> Option<*const ()> {
-        let slot = self.slot.get()?;
-        loop {
-            let original = slot.load(Ordering::SeqCst);
-            if !original.is_null() {
-                return Some(original as *const ());
-            }
-            if !self.installing.load(Ordering::SeqCst) {
-                return None;
-            }
-            // Flamingo can redirect the target before it writes the slot
-            std::thread::yield_now();
-        }
+        let original = self.slot.get()?.load(Ordering::Acquire);
+        (!original.is_null()).then_some(original as *const ())
     }
 }
 
