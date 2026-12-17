@@ -77,8 +77,17 @@ impl GcFunctions {
         GC_FUNCTIONS.get_or_init(|| Self::resolve(libil2cpp))
     }
 
-    /// Get the cached [`GcFunctions`] instance, if it has been initialized.
+    /// Get the [`GcFunctions`] instance. Unity 2018 and `il2cpp_v24` have to
+    /// [`init`](Self::init) it first; later versions export the functions, so
+    /// it is resolved here if need be
     pub fn get() -> Option<&'static Self> {
-        GC_FUNCTIONS.get()
+        #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+        {
+            Some(Self::init(&[]))
+        }
+        #[cfg(not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")))]
+        {
+            GC_FUNCTIONS.get()
+        }
     }
 }

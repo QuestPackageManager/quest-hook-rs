@@ -69,6 +69,8 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
 
     // Boehm GC functions - exported on every supported il2cpp version.
     pub fn gc_free_fixed(obj: *mut c_void);
+    #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+    pub fn gc_wbarrier_set_field(obj: *mut Il2CppObject, target: *mut *mut c_void, object: *mut c_void);
     // Exported directly on IL2CPP v29 and later. On Unity 2018 and IL2CPP v24 it
     // has to be found by xref instead (see `crate::raw::GcFunctions`).
     #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]

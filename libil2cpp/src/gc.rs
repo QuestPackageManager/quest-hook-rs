@@ -4,6 +4,44 @@ use std::ptr::NonNull;
 
 use crate::{RefType, SafePtr, Type};
 
+/// Tells the GC that `written` has been written to, in case the write stored
+/// references to managed objects.
+///
+/// Unity's incremental GC, on by default, can free an object whose only
+/// reference was stored without this. [`Il2CppArray::set`](crate::Il2CppArray::set)
+/// and [`ByRef::set`](crate::ByRef::set) do it themselves; call this after
+/// writing references through a `&mut`, such as an element of
+/// [`Il2CppArray::as_mut_slice`](crate::Il2CppArray::as_mut_slice) or a field
+/// of your own `#[repr(C)]` struct. It does nothing for Unity 2018, which has
+/// no incremental GC
+pub fn write_barrier<T: ?Sized>(written: &mut T) {
+    let size = std::mem::size_of_val(written);
+    let start = (written as *mut T).cast::<u8>();
+    for offset in reference_offsets(start as usize, size) {
+        // SAFETY: the word is inside `written`, and is aligned
+        unsafe { barrier(start.add(offset).cast()) };
+    }
+}
+
+/// Offsets from `start` of the aligned, pointer sized words which lie wholly
+/// inside the `size` bytes there - the only places the GC looks for references
+fn reference_offsets(start: usize, size: usize) -> impl Iterator<Item = usize> {
+    const WORD: usize = std::mem::size_of::<usize>();
+    let first = start.wrapping_neg() % WORD;
+    let words = size.saturating_sub(first) / WORD;
+    (0..words).map(move |i| first + i * WORD)
+}
+
+unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
+    #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+    unsafe {
+        // stores the value it is given, then marks the word as written
+        crate::raw::gc_wbarrier_set_field(std::ptr::null_mut(), word, word.read());
+    }
+    #[cfg(not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")))]
+    let _ = word;
+}
+
 /// Wrapper type which implies the type is GC managed lifetime
 /// This is a Weak pointer to the GC managed object. If you want to hold a
 /// strong reference, use [`crate::GcBox<T>`] instead.
@@ -646,6 +684,17 @@ mod tests {
     }
 
     fn assert_send_sync<T: Send + Sync>() {}
+
+    #[test]
+    fn reference_offsets_are_the_aligned_words_inside() {
+        const W: usize = std::mem::size_of::<usize>();
+        let offsets = |start, size| reference_offsets(start, size).collect::<Vec<_>>();
+
+        assert_eq!(offsets(8 * W, 2 * W), [0, W]);
+        assert_eq!(offsets(8 * W + 1, 2 * W), [W - 1]);
+        assert_eq!(offsets(8 * W, W - 1), [0; 0]);
+        assert_eq!(offsets(8 * W + 2, 1), [0; 0]);
+    }
 
     #[test]
     fn gc_is_send_and_sync() {

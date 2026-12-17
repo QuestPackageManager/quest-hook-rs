@@ -1,7 +1,7 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{Argument, Returned, Type};
+use crate::{write_barrier, Argument, Returned, Type};
 
 /// TODO: Add lifetime param
 /// Wrapper type which implies the type is ``ByRef`` managed lifetime
@@ -34,6 +34,16 @@ where
     /// Returns a mutable pointer to the value.
     pub fn get_pointer_mut(&mut self) -> *mut T {
         self.0
+    }
+
+    /// Stores `value` through the reference, telling the GC about it
+    ///
+    /// Prefer this to assigning through `DerefMut` for references, and for
+    /// value types which contain them
+    pub fn set(&mut self, value: T) {
+        let slot = unsafe { &mut *self.0 };
+        *slot = value;
+        write_barrier(slot);
     }
 
     /// Converts the current `ByRef` instance to a reference to the actual type.

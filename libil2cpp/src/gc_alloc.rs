@@ -1,6 +1,7 @@
 use std::alloc::{AllocError, Allocator, Layout};
 use std::ffi::c_void;
 use std::fmt::{self, Debug, Formatter};
+use std::mem::size_of;
 use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
 use std::sync::Arc;
@@ -18,8 +19,11 @@ pub struct GcAllocator {
 }
 
 impl GcAllocator {
-    /// Create a new `GcAllocator` instance. This will fail if the GC functions
-    /// have not been resolved yet.
+    /// Create a new `GcAllocator` instance.
+    ///
+    /// On Unity 2018 (`il2cpp_v24`) this fails unless the `xref` feature is
+    /// enabled and `xref_init` has been called. Later versions export the GC
+    /// functions, and it always succeeds
     pub fn new() -> Result<Self, String> {
         let gc_functions = GcFunctions::get().ok_or("GC functions not initialized")?;
         Ok(Self {
@@ -33,20 +37,40 @@ impl GcAllocator {
     }
 }
 
+/// Alignment of every block the Boehm GC hands out (its granule size)
+const GC_ALIGNMENT: usize = 2 * size_of::<usize>();
+
 unsafe impl Allocator for GcAllocator {
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        let ptr = unsafe { (self.gc_alloc_fixed)(layout.size()) };
-        if ptr.is_null() {
-            return Err(AllocError);
+        let over_aligned = layout.align() > GC_ALIGNMENT;
+        let size = if over_aligned {
+            layout.size().checked_add(layout.align()).ok_or(AllocError)?
+        } else {
+            layout.size()
+        };
+
+        let base = unsafe { (self.gc_alloc_fixed)(size) }.cast::<u8>();
+        let mut ptr = NonNull::new(base).ok_or(AllocError)?;
+        if over_aligned {
+            // The next aligned address after `base`, which leaves room for at
+            // least `GC_ALIGNMENT` bytes before it, enough to remember `base`
+            let offset = layout.align() - (base as usize & (layout.align() - 1));
+            unsafe {
+                ptr = ptr.add(offset);
+                ptr.cast::<*mut u8>().sub(1).write(base);
+            }
         }
-        Ok(NonNull::slice_from_raw_parts(
-            NonNull::new(ptr as *mut u8).unwrap(),
-            layout.size(),
-        ))
+
+        Ok(NonNull::slice_from_raw_parts(ptr, layout.size()))
     }
 
-    unsafe fn deallocate(&self, ptr: NonNull<u8>, _layout: Layout) {
-        (self.gc_free_fixed)(ptr.as_ptr() as *mut c_void);
+    unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+        let base = if layout.align() > GC_ALIGNMENT {
+            unsafe { ptr.cast::<*mut u8>().sub(1).read() }
+        } else {
+            ptr.as_ptr()
+        };
+        unsafe { (self.gc_free_fixed)(base.cast::<c_void>()) };
     }
 }
 /// Box with [`GcAllocator`].
@@ -100,7 +124,8 @@ where
     /// of it) exists.
     ///
     /// # Panics
-    /// Panics if `ptr` is null, or if `GcAllocator` isn't initialized yet.
+    /// Panics if `ptr` is null, or if [`GcAllocator::new`] fails (only
+    /// possible on Unity 2018)
     pub fn new(ptr: Gc<T>) -> Self {
         let ptr = NonNullGc::new(ptr).expect("SafePtr::new: pointer was null");
 
@@ -338,70 +363,70 @@ mod tests {
 
     fn assert_send_sync<T: Send + Sync>() {}
 
-    // Most of `SafePtr<T>`'s actual behavior (construction, `Clone`ing a
-    // shared root, `Deref`, `up_cast`/`down_cast`) can't be exercised here:
-    // `SafePtr::new` calls `GcAllocator::new()`, which needs
-    // `GcFunctions::get()` to have been resolved against a *live* il2cpp
-    // binary loaded in this process (see `raw::gc::GcFunctions::init`) -
-    // nothing a plain `cargo test` run on the host can provide. Even the
-    // fixture-backed integration test in `tests/gc_alloc.rs` only goes as
-    // far as constructing a `GcAllocator` - it deliberately stops short of
-    // actually allocating, since the real GC heap isn't initialized just
-    // from loading the library. So what's covered here is only what's true
-    // regardless of runtime state: the type-level `Send`/`Sync` contract,
-    // and that failing to allocate fails loudly instead of doing something
-    // unsound.
+    // Constructing a `SafePtr<T>` allocates on the il2cpp GC heap, which a
+    // plain `cargo test` run doesn't have, so only what doesn't get that far is
+    // covered here
 
     #[test]
     fn safe_ptr_is_send_and_sync() {
         assert_send_sync::<SafePtr<Transform>>();
     }
 
+    #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
     #[test]
-    fn gc_allocator_new_fails_cleanly_without_a_live_runtime() {
-        // No `GcFunctions::init` has run in this process, so this must
-        // report failure rather than e.g. resolving null function pointers.
-        assert!(GcAllocator::new().is_err());
+    fn gc_allocator_needs_no_initialization() {
+        assert!(GcAllocator::new().is_ok());
     }
 
     #[test]
-    #[should_panic(expected = "GcAllocator not initialized")]
-    fn safe_ptr_new_panics_without_a_live_runtime() {
-        let mut transform = Transform { value: 0 };
-        let gc = Gc::new(&mut transform as *mut Transform);
-        // Panics inside `SafePtr::new` (not UB, not a silent no-op) once it
-        // reaches the `GcAllocator::new().expect(...)` call.
-        let _ = SafePtr::new(gc);
+    #[should_panic(expected = "SafePtr::new: pointer was null")]
+    fn safe_ptr_new_rejects_null() {
+        let _ = SafePtr::<Transform>::new(Gc::null());
     }
 
-    // `type_cast`/`cast` themselves are even less reachable than the rest of
-    // `SafePtr<T>`: both take `&self`, so there's no way to call either
-    // without first getting past `SafePtr::new` - which, per the test above,
-    // always panics on a plain `cargo test` run. The two tests below can't
-    // exercise the casts' *runtime* behavior for that reason, but the calls
-    // are still fully monomorphized and typechecked against concrete `U`
-    // types even though they never execute - so they still catch a bound or
-    // signature regression on `SafePtr::type_cast`/`SafePtr::cast` (the kind
-    // this file has drifted into more than once while `Gc<T>`'s own
-    // `type_cast`/`cast` were being redesigned).
+    // never called: checks that the casts' bounds still hold for real types
+    #[allow(dead_code, clippy::needless_pass_by_value)]
+    fn casts_typecheck(rect: SafePtr<RectTransform>, transform: SafePtr<Transform>) {
+        let _: SafePtr<Transform> = rect.type_cast();
+        let _: Result<SafePtr<RectTransform>, String> = transform.cast();
+    }
 
-    #[test]
-    #[should_panic(expected = "GcAllocator not initialized")]
-    fn safe_ptr_type_cast_is_unreachable_without_a_live_runtime() {
-        // Up-casting `RectTransform` to its real base class `Transform`.
-        let mut rect_transform = RectTransform {
-            transform: Transform { value: 0 },
-        };
-        let gc = Gc::new(&mut rect_transform as *mut RectTransform);
-        let _: SafePtr<Transform> = SafePtr::new(gc).type_cast();
+    /// Stands in for the Boehm GC, which also aligns to `GC_ALIGNMENT`
+    fn fake_gc() -> GcAllocator {
+        const HEADER: usize = GC_ALIGNMENT;
+        unsafe extern "C" fn alloc(size: usize) -> *mut c_void {
+            let layout = Layout::from_size_align(size + HEADER, GC_ALIGNMENT).unwrap();
+            unsafe {
+                let ptr = std::alloc::alloc_zeroed(layout);
+                ptr.cast::<usize>().write(size);
+                ptr.add(HEADER).cast()
+            }
+        }
+        unsafe extern "C" fn free(ptr: *mut c_void) {
+            unsafe {
+                let ptr = ptr.cast::<u8>().sub(HEADER);
+                let size = ptr.cast::<usize>().read();
+                let layout = Layout::from_size_align(size + HEADER, GC_ALIGNMENT).unwrap();
+                std::alloc::dealloc(ptr, layout);
+            }
+        }
+        GcAllocator {
+            gc_alloc_fixed: alloc,
+            gc_free_fixed: free,
+        }
     }
 
     #[test]
-    #[should_panic(expected = "GcAllocator not initialized")]
-    fn safe_ptr_cast_is_unreachable_without_a_live_runtime() {
-        // Down-casting a generic `Transform` handle to `RectTransform`.
-        let mut transform = Transform { value: 0 };
-        let gc = Gc::new(&mut transform as *mut Transform);
-        let _: Result<SafePtr<RectTransform>, String> = SafePtr::new(gc).cast();
+    fn gc_allocator_honours_alignment() {
+        let allocator = fake_gc();
+        for align in [1, 8, GC_ALIGNMENT, 32, 64, 4096] {
+            let layout = Layout::from_size_align(100, align).unwrap();
+            let block = allocator.allocate(layout).unwrap().cast::<u8>();
+            assert_eq!(block.as_ptr() as usize % align, 0);
+            unsafe {
+                block.as_ptr().write_bytes(0xab, layout.size());
+                allocator.deallocate(block, layout);
+            }
+        }
     }
 }
