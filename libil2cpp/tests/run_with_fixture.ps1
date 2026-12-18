@@ -9,7 +9,8 @@
 # Usage (from .cargo/config.toml): run_with_fixture.ps1 <fixture-dir> <test-binary> [args...]
 param(
     [Parameter(Mandatory = $true)][string]$FixtureDirName,
-    [Parameter(Mandatory = $true, ValueFromRemainingArguments = $true)][string[]]$TestArgs
+    [Parameter(Mandatory = $true)][string]$TestBinary,
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$TestArgs
 )
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -17,5 +18,5 @@ $FixtureDir = Join-Path (Join-Path $ScriptDir "il2cpp_v31") $FixtureDirName
 
 $env:PATH = "$FixtureDir;$env:PATH"
 
-& $TestArgs[0] $TestArgs[1..($TestArgs.Length - 1)]
+& $TestBinary @TestArgs
 exit $LASTEXITCODE
