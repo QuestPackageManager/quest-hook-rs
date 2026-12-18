@@ -148,28 +148,31 @@ impl MethodInfo {
         self.raw().is_generic() != 0
     }
 
-    /// Number of the method's own generic type parameters (`0` for a
-    /// non-generic method) - e.g. `2` for `Foo<T, U>()`. Mirrors
-    /// beatsaber-hook's
-    /// [`get_generic_container`](https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L243-L260).
+    /// Number of the method's own generic type parameters, or zero for a
+    /// non-generic method.
     pub fn generic_parameter_count(&self) -> u32 {
+        self.generic_container().map_or(0, |c| c.type_argc as u32)
+    }
+
+    fn generic_container(&self) -> Option<&raw::Il2CppGenericContainer> {
         if !self.is_generic() {
-            return 0;
+            return None;
         }
 
-        // List<int>.ConvertAll<U> is both generic and inflated. Its union
-        // holds a genericMethod pointing back to the original definition.
+        // List<int>.ConvertAll<U> is generic and inflated. Its union holds
+        // a generic method whose original definition owns the container.
         let method = self.raw();
         let definition = if method.is_inflated() != 0 {
-            // SAFETY: IL2CPP sets genericMethod on inflated methods and
-            // keeps its methodDefinition alive for the lifetime of the class.
-            unsafe { &*(*method.__bindgen_anon_2.genericMethod).methodDefinition }
+            // SAFETY: is_inflated selects genericMethod. IL2CPP owns both
+            // this descriptor and its definition for the class lifetime.
+            let generic = unsafe { method.__bindgen_anon_2.genericMethod.as_ref()? };
+            unsafe { generic.methodDefinition.as_ref()? }
         } else {
             method
         };
 
-        // SAFETY: The non-inflated generic definition stores the container
-        // in this union. In v29 and later its handle is a metadata pointer.
+        // SAFETY: The non-inflated definition stores the container in
+        // this union. Since v29 its handle points into the metadata file.
         unsafe {
             #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
             let container = definition
@@ -179,7 +182,7 @@ impl MethodInfo {
             #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
             let container = definition.__bindgen_anon_2.genericContainer;
 
-            (*container).type_argc as u32
+            container.as_ref()
         }
     }
 
@@ -397,6 +400,11 @@ mod tests {
         container.type_argc = 2;
         let mut definition: raw::MethodInfo = unsafe { std::mem::zeroed() };
         definition.set_is_generic(1);
+        assert!(
+            unsafe { MethodInfo::wrap(&definition) }
+                .generic_container()
+                .is_none()
+        );
         definition.__bindgen_anon_2.genericContainerHandle = std::ptr::from_ref(&container).cast();
         assert_eq!(
             unsafe { MethodInfo::wrap(&definition) }.generic_parameter_count(),
@@ -407,6 +415,13 @@ mod tests {
         generic.methodDefinition = &definition;
         let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
         method.set_is_inflated(1);
+        method.set_is_generic(1);
+        assert!(
+            unsafe { MethodInfo::wrap(&method) }
+                .generic_container()
+                .is_none()
+        );
+        method.set_is_generic(0);
         method.__bindgen_anon_2.genericMethod = &generic;
         assert_eq!(
             unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),

@@ -1,11 +1,8 @@
-use std::any::TypeId;
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::fmt::Display;
 use std::marker::PhantomData;
 use std::mem::transmute;
-use std::sync::{LazyLock, Mutex, PoisonError};
 use std::{fmt, ptr, slice, vec};
 
 use crate::{
@@ -707,33 +704,17 @@ impl Il2CppClass {
     }
 }
 
-/// The classes of a generic Rust type's instantiations, used by the type
-/// macros
+/// Compatibility name for class caches emitted by earlier type macros.
 #[doc(hidden)]
-#[derive(Debug, Default)]
-pub struct GenericClassCache(LazyLock<Mutex<HashMap<TypeId, &'static Il2CppClass>>>);
+pub type GenericClassCache = crate::GenericCache<Il2CppClass>;
 
 impl GenericClassCache {
-    /// Creates an empty cache
-    pub const fn new() -> Self {
-        Self(LazyLock::new(Default::default))
-    }
-
-    /// The class cached for the type arguments `K`, calling `find` if there
-    /// is none
+    /// Resolve the class for these type arguments once.
     pub fn get_or_insert_with<K: 'static>(
         &self,
         find: impl FnOnce() -> &'static Il2CppClass,
     ) -> &'static Il2CppClass {
-        let lock = || self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let key = TypeId::of::<K>();
-        if let Some(class) = lock().get(&key) {
-            return class;
-        }
-        // Not locked while finding the class, which can get back here for a
-        // nested type argument
-        let class = find();
-        lock().entry(key).or_insert(class)
+        self.get::<K>(find)
     }
 }
 
