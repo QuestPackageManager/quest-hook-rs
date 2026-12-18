@@ -873,6 +873,20 @@ fn param_distance(method_class: &Il2CppClass, passed_class: &Il2CppClass) -> Clo
     Closeness::Convertible(distance)
 }
 
+// method_weight can substitute a bare T (including ref T) directly. For
+// T[], T[,] and Converter<TIn, TOut> the method argument is nested inside
+// another type, so ask IL2CPP for the concrete signature before ranking.
+fn needs_inflation(method: &MethodInfo) -> bool {
+    method.parameters().iter().any(|p| {
+        matches!(
+            p.ty().raw().type_(),
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY
+                | raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+                | raw::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST
+        )
+    })
+}
+
 /// Ranks a candidate method against `arg_classes`, substituting `generics`
 /// in for any parameter typed as one of the method's own generic parameters
 /// first (a no-op when `generics` is empty).
@@ -1043,8 +1057,22 @@ where
                 return None;
             }
 
-            let weight = method_weight::<A, N>(mi, &arg_classes, &generics)?;
-            let signature = mi
+            // Keep the definition in Candidate and the cache. The caller
+            // instantiates the selected overload with MethodInfo::make_generic.
+            let concrete = if !generics.is_empty() && needs_inflation(mi) {
+                match mi.make_generic_with(&generics) {
+                    Ok(method) => method?,
+                    Err(e) => {
+                        // A constraint can rule out just this overload.
+                        debug!("Cannot instantiate {mi}: {e:?}");
+                        return None;
+                    }
+                }
+            } else {
+                mi
+            };
+            let weight = method_weight::<A, N>(concrete, &arg_classes, &generics)?;
+            let signature = concrete
                 .parameters()
                 .iter()
                 .map(|p| (p.ty().class() as *const _ as usize, p.ty().is_ref()))
@@ -1581,6 +1609,25 @@ mod tests {
         raw.parameters = params.as_ptr().cast_mut();
         raw.parameters_count = params.len() as u8;
         unsafe { MethodInfo::wrap_ptr(leak(raw)) }.unwrap()
+    }
+
+    #[test]
+    fn nested_generic_parameters_need_the_concrete_signature() {
+        let t = fake_mvar_type(0);
+        let bare = fake_generic_method_with_params(c"Echo", leak_slice(vec![t]));
+        assert!(!needs_inflation(bare));
+
+        for kind in [
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY,
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST,
+        ] {
+            let mut nested: raw::Il2CppType = unsafe { mem::zeroed() };
+            nested.set_type(kind);
+            let method =
+                fake_generic_method_with_params(c"Apply", leak_slice(vec![t, leak(nested)]));
+            assert!(needs_inflation(method));
+        }
     }
 
     #[test]
