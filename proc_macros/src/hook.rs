@@ -621,6 +621,15 @@ impl Metadata {
         let namespace = self.namespace_expr();
         let class = self.class_expr();
         let method = self.method_expr();
+        // The name lookup finds the open definition. A typed target also
+        // tells us which instantiation owns the method we want to hook.
+        let generic_target = match &self.location {
+            Location::Method { class_path, .. } => Some(quote! {
+                Some(class) if class.raw().is_generic() != 0 =>
+                    <#class_path as ::quest_hook::libil2cpp::Type>::class(),
+            }),
+            Location::Explicit { .. } => None,
+        };
 
         let this_ty = self.typechecking_this_ty();
         let params_ty = self.typechecking_params_ty();
@@ -644,6 +653,7 @@ impl Metadata {
                 }
 
                 let class = match Il2CppClass::find(#namespace, #class) {
+                    #generic_target
                     Some(class) => class,
                     None => return Err(HookInstallError::ClassNotFound),
                 };
@@ -974,6 +984,17 @@ mod tests {
             HookArgs::Target { extra, .. } => assert!(extra.is_empty()),
             HookArgs::Explicit { .. } => panic!("expected Target"),
         }
+    }
+
+    #[test]
+    fn typed_hook_resolves_the_closed_declaring_class() {
+        let args = syn::parse_quote!(List::<i32>::Clear);
+        let input = syn::parse_quote! {
+            fn clear() {}
+        };
+        let hook = super::Metadata::new(&args, input).unwrap();
+        let getter = quote!(<List::<i32> as ::quest_hook::libil2cpp::Type>::class());
+        assert!(hook.install_fn().to_string().contains(&getter.to_string()));
     }
 
     #[test]

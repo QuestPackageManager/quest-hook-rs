@@ -1,11 +1,8 @@
-use std::any::TypeId;
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::ffi::{CStr, CString};
 use std::fmt::Display;
 use std::marker::PhantomData;
 use std::mem::transmute;
-use std::sync::{LazyLock, Mutex, PoisonError};
 use std::{fmt, ptr, slice, vec};
 
 use crate::{
@@ -707,33 +704,17 @@ impl Il2CppClass {
     }
 }
 
-/// The classes of a generic Rust type's instantiations, used by the type
-/// macros
+/// Compatibility name for class caches emitted by earlier type macros.
 #[doc(hidden)]
-#[derive(Debug, Default)]
-pub struct GenericClassCache(LazyLock<Mutex<HashMap<TypeId, &'static Il2CppClass>>>);
+pub type GenericClassCache = crate::GenericCache<Il2CppClass>;
 
 impl GenericClassCache {
-    /// Creates an empty cache
-    pub const fn new() -> Self {
-        Self(LazyLock::new(Default::default))
-    }
-
-    /// The class cached for the type arguments `K`, calling `find` if there
-    /// is none
+    /// Resolve the class for these type arguments once.
     pub fn get_or_insert_with<K: 'static>(
         &self,
         find: impl FnOnce() -> &'static Il2CppClass,
     ) -> &'static Il2CppClass {
-        let lock = || self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let key = TypeId::of::<K>();
-        if let Some(class) = lock().get(&key) {
-            return class;
-        }
-        // Not locked while finding the class, which can get back here for a
-        // nested type argument
-        let class = find();
-        lock().entry(key).or_insert(class)
+        self.get::<K>(find)
     }
 }
 
@@ -890,6 +871,20 @@ fn param_distance(method_class: &Il2CppClass, passed_class: &Il2CppClass) -> Clo
     }
 
     Closeness::Convertible(distance)
+}
+
+// method_weight can substitute a bare T (including ref T) directly. For
+// T[], T[,] and Converter<TIn, TOut> the method argument is nested inside
+// another type, so ask IL2CPP for the concrete signature before ranking.
+fn needs_inflation(method: &MethodInfo) -> bool {
+    method.parameters().iter().any(|p| {
+        matches!(
+            p.ty().raw().type_(),
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY
+                | raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+                | raw::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST
+        )
+    })
 }
 
 /// Ranks a candidate method against `arg_classes`, substituting `generics`
@@ -1062,8 +1057,22 @@ where
                 return None;
             }
 
-            let weight = method_weight::<A, N>(mi, &arg_classes, &generics)?;
-            let signature = mi
+            // Keep the definition in Candidate and the cache. The caller
+            // instantiates the selected overload with MethodInfo::make_generic.
+            let concrete = if !generics.is_empty() && needs_inflation(mi) {
+                match mi.make_generic_with(&generics) {
+                    Ok(method) => method?,
+                    Err(e) => {
+                        // A constraint can rule out just this overload.
+                        debug!("Cannot instantiate {mi}: {e:?}");
+                        return None;
+                    }
+                }
+            } else {
+                mi
+            };
+            let weight = method_weight::<A, N>(concrete, &arg_classes, &generics)?;
+            let signature = concrete
                 .parameters()
                 .iter()
                 .map(|p| (p.ty().class() as *const _ as usize, p.ty().is_ref()))
@@ -1314,6 +1323,50 @@ mod tests {
         unsafe { Il2CppClass::wrap_ptr(leak(raw)) }.unwrap()
     }
 
+    #[test]
+    fn method_cache_signature_preserves_byref() {
+        use crate::ByRef;
+        use std::any::TypeId;
+
+        assert_ne!(
+            TypeId::of::<<ByRef<i32> as Arguments<1>>::Type>(),
+            TypeId::of::<<i32 as Arguments<1>>::Type>()
+        );
+        assert_ne!(
+            TypeId::of::<<ByRef<i32> as Returned>::Type>(),
+            TypeId::of::<<i32 as Returned>::Type>()
+        );
+    }
+
+    #[test]
+    fn method_lookup_separates_closed_classes_with_the_same_name() {
+        // List<int>.Clear() and List<float>.Clear() have identical signatures.
+        fn list() -> &'static Il2CppClass {
+            let mut void: raw::Il2CppType = unsafe { mem::zeroed() };
+            void.set_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_VOID);
+            let mut clear: raw::MethodInfo = unsafe { mem::zeroed() };
+            clear.name = c"Clear".as_ptr();
+            clear.return_type = leak(void);
+            let class: &mut raw::Il2CppClass = Box::leak(Box::new(unsafe { mem::zeroed() }));
+            clear.klass = ptr::from_mut(class);
+            class.namespaze = c"System.Collections.Generic".as_ptr();
+            class.name = c"List`1".as_ptr();
+            class.methods = leak_slice(vec![ptr::from_ref(leak(clear))])
+                .as_ptr()
+                .cast_mut();
+            class.method_count = 1;
+            unsafe { Il2CppClass::wrap(class) }
+        }
+
+        let ints = list();
+        let floats = list();
+        for class in [ints, floats, ints] {
+            let method = class.find_method::<(), (), (), 0>("Clear").unwrap();
+            assert!(ptr::eq(method, class.methods()[0]));
+            assert!(class.find_static_method::<(), (), (), 0>("Clear").is_err());
+        }
+    }
+
     /// A fake generic instantiation (like `List<int>`'s `generic_class`) -
     /// only sets up `context.class_inst`, the only part
     /// [`Il2CppClass::generic_arguments`] reads when it's present.
@@ -1556,6 +1609,25 @@ mod tests {
         raw.parameters = params.as_ptr().cast_mut();
         raw.parameters_count = params.len() as u8;
         unsafe { MethodInfo::wrap_ptr(leak(raw)) }.unwrap()
+    }
+
+    #[test]
+    fn nested_generic_parameters_need_the_concrete_signature() {
+        let t = fake_mvar_type(0);
+        let bare = fake_generic_method_with_params(c"Echo", leak_slice(vec![t]));
+        assert!(!needs_inflation(bare));
+
+        for kind in [
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY,
+            raw::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST,
+        ] {
+            let mut nested: raw::Il2CppType = unsafe { mem::zeroed() };
+            nested.set_type(kind);
+            let method =
+                fake_generic_method_with_params(c"Apply", leak_slice(vec![t, leak(nested)]));
+            assert!(needs_inflation(method));
+        }
     }
 
     #[test]

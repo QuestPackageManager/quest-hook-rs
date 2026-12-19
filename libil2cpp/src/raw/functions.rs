@@ -48,6 +48,7 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn method_is_generic(method: &MethodInfo) -> bool;
     pub fn array_new(element_class: &Il2CppClass, length: usize) -> Option<&'static mut Il2CppArray>;
     pub fn array_class_get(element_class: &Il2CppClass, rank: u32) -> &'static Il2CppClass;
+    pub fn bounded_array_class_get(element_class: &Il2CppClass, rank: u32, bounded: bool) -> &'static Il2CppClass;
     pub fn type_get_name(ty: &Il2CppType) -> *const c_char;
     pub fn type_get_object(ty: &Il2CppType) -> &'static mut Il2CppReflectionType;
     pub fn runtime_invoke(method: &MethodInfo, instance: *mut c_void, params: *mut *mut c_void, exception: &mut Option<&mut Il2CppException>) -> Option<&'static mut Il2CppObject>;

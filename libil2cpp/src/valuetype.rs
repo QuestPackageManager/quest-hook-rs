@@ -117,6 +117,10 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
+    fn class() -> &'static crate::Il2CppClass {
+        T::class()
+    }
+
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
         !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
     }

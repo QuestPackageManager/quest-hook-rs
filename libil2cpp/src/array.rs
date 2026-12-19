@@ -147,7 +147,11 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
+        // IL2CPP's array assignability check can treat T[*] and T[] alike.
+        ty.raw().type_() != raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+            && !ty.is_ref()
+            && !ty.class().is_value_type()
+            && ty.class().is_assignable_from(Self::class())
     }
 
     fn matches_value_argument(_: &crate::Il2CppType) -> bool {
@@ -155,7 +159,10 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_reference_parameter(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref() && !ty.class().is_value_type() && Self::class().is_assignable_from(ty.class())
+        ty.raw().type_() != raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+            && !ty.is_ref()
+            && !ty.class().is_value_type()
+            && Self::class().is_assignable_from(ty.class())
     }
 
     fn matches_value_parameter(_: &crate::Il2CppType) -> bool {
@@ -163,7 +170,11 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     }
 
     fn matches_return(ty: &crate::Il2CppType) -> bool {
-        !ty.is_ref() && !ty.class().is_value_type() && ty.class().is_assignable_from(Self::class())
+        Self::matches_reference_argument(ty)
+    }
+
+    fn matches_returned(ty: &crate::Il2CppType) -> bool {
+        Self::matches_reference_parameter(ty)
     }
 }
 

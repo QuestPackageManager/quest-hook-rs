@@ -238,10 +238,8 @@ impl Input {
 
         Some(quote! {
             fn class() -> &'static #class_ty {
-                // A `static` in a generic fn is shared by every
-                // instantiation, so it is keyed on the type arguments
-                static CLASSES: #path::GenericClassCache = #path::GenericClassCache::new();
-                CLASSES.get_or_insert_with::<(#(#generics,)*)>(|| {
+                static CLASSES: #path::GenericCache<#class_ty> = #path::GenericCache::new();
+                CLASSES.get::<(#(#generics,)*)>(|| {
                     #class_ty::find(#namespace, #class).unwrap()
                         .make_generic::<(#(#generics),*)>()
                         .unwrap()

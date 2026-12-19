@@ -2,7 +2,6 @@ use std::borrow::Cow;
 use std::ffi::{CStr, c_void};
 use std::mem::transmute;
 use std::ops::{Deref, DerefMut};
-use std::ptr::null_mut;
 use std::{fmt, slice};
 
 use crate::raw::{METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL};
@@ -145,36 +144,45 @@ impl MethodInfo {
 
     /// Whether the method is generic
     pub fn is_generic(&self) -> bool {
-        unsafe { raw::method_is_generic(self.raw()) }
+        self.raw().is_generic() != 0
     }
 
-    /// Number of the method's own generic type parameters (`0` for a
-    /// non-generic method) - e.g. `2` for `Foo<T, U>()`. Mirrors
-    /// beatsaber-hook's
-    /// [`get_generic_container`](https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L243-L260),
-    /// but only its non-inflated branch: methods reached by walking
-    /// [`Il2CppClass::methods`](crate::Il2CppClass::methods) during
-    /// [`Il2CppClass::find_method`](crate::Il2CppClass::find_method)'s
-    /// overload resolution are always generic *definitions*, never
-    /// already-[`make_generic`](Self::make_generic)'d instances, so the
-    /// `genericMethod`/`genericContainer(Handle)` union always holds the
-    /// container side here, not the inflated `genericMethod` side.
+    /// Number of the method's own generic type parameters, or zero for a
+    /// non-generic method.
     pub fn generic_parameter_count(&self) -> u32 {
+        self.generic_container().map_or(0, |c| c.type_argc as u32)
+    }
+
+    fn generic_container(&self) -> Option<&raw::Il2CppGenericContainer> {
         if !self.is_generic() {
-            return 0;
+            return None;
         }
 
-        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
-        let type_argc = unsafe {
-            let handle = self.raw().__bindgen_anon_2.genericContainerHandle;
-            let il2_cpp_generic_container = *handle.cast::<raw::Il2CppGenericContainer>();
-            il2_cpp_generic_container.type_argc
+        // List<int>.ConvertAll<U> is generic and inflated. Its union holds
+        // a generic method whose original definition owns the container.
+        let method = self.raw();
+        let definition = if method.is_inflated() != 0 {
+            // SAFETY: is_inflated selects genericMethod. IL2CPP owns both
+            // this descriptor and its definition for the class lifetime.
+            let generic = unsafe { method.__bindgen_anon_2.genericMethod.as_ref()? };
+            unsafe { generic.methodDefinition.as_ref()? }
+        } else {
+            method
         };
 
-        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-        let type_argc = unsafe { (*self.raw().__bindgen_anon_2.genericContainer).type_argc };
+        // SAFETY: The non-inflated definition stores the container in
+        // this union. Since v29 its handle points into the metadata file.
+        unsafe {
+            #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+            let container = definition
+                .__bindgen_anon_2
+                .genericContainerHandle
+                .cast::<raw::Il2CppGenericContainer>();
+            #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+            let container = definition.__bindgen_anon_2.genericContainer;
 
-        type_argc as u32
+            container.as_ref()
+        }
     }
 
     /// The method's vtable slot
@@ -287,6 +295,15 @@ impl fmt::Display for MethodInfo {
 pub struct Il2CppReflectionMethod(#[allow(dead_code)] raw::Il2CppReflectionMethod);
 
 impl Il2CppReflectionMethod {
+    // MethodInfo.MakeGenericMethod(Type[]) is an instance method. Look it
+    // up on the runtime implementation so the override is used.
+    fn make_generic_method(class: &Il2CppClass) -> Option<&'static MethodInfo> {
+        class
+            .find_method_unchecked("MakeGenericMethod", 1)
+            .ok()
+            .filter(|method| !method.is_static())
+    }
+
     /// [`MethodInfo`] which this object represents
     pub fn method_info(&self) -> &MethodInfo {
         unsafe { MethodInfo::wrap(raw::method_get_from_reflection(self.raw())) }
@@ -311,22 +328,18 @@ impl Il2CppReflectionMethod {
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L113-L133>
     pub fn make_generic_with(&self, classes: &[&'static Il2CppClass]) -> Result<Option<&Self>> {
-        let make_generic = self
-            .as_object()
-            .class()
-            .find_method_unchecked("MakeGenericMethod", 2)
-            .unwrap();
+        let Some(make_generic) = Self::make_generic_method(self.as_object().class()) else {
+            return Ok(None);
+        };
         let mut generics = Il2CppArray::<Il2CppReflectionType>::of_refs(
             classes.iter().map(|class| class.ty().reflection_object()),
         );
+        // SAFETY: the reflection method is the receiver. The sole argument
+        // is a managed array of the reflected type arguments.
         let ret = unsafe {
             make_generic.invoke_raw(
-                null_mut(),
-                [
-                    self as *const Self as *mut c_void,
-                    generics.get_pointer_mut().cast(),
-                ]
-                .as_mut(),
+                std::ptr::from_ref(self).cast_mut().cast(),
+                &mut [generics.get_pointer_mut().cast()],
             )
         };
         let obj = match ret {
@@ -334,8 +347,8 @@ impl Il2CppReflectionMethod {
             Ok(None) => return Ok(None),
             Err(e) => return Err(unsafe { Gc::from(Il2CppException::wrap_mut(e)) }),
         };
-        let method = unsafe { &mut *(obj as *mut raw::Il2CppObject).cast() };
-        Ok(Some(method))
+        // SAFETY: MakeGenericMethod returns another reflection method.
+        Ok(unsafe { Self::wrap_ptr(std::ptr::from_ref(obj).cast()) })
     }
 }
 
@@ -375,4 +388,79 @@ impl fmt::Debug for Il2CppReflectionMethod {
 
 unsafe impl WrapRaw for Il2CppReflectionMethod {
     type Raw = raw::Il2CppReflectionMethod;
+}
+
+#[cfg(all(
+    test,
+    any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")
+))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn make_generic_method_uses_one_argument_and_an_instance() {
+        fn lookup(flags: u16, arity: u8) -> Option<&'static MethodInfo> {
+            let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
+            method.name = c"MakeGenericMethod".as_ptr();
+            method.flags = flags;
+            method.parameters_count = arity;
+            // Only the slice length is read by the unchecked lookup.
+            let param = Box::leak(Box::new(unsafe { std::mem::zeroed::<raw::Il2CppType>() }));
+            method.parameters =
+                Box::leak(vec![std::ptr::from_ref(param); arity.into()].into_boxed_slice())
+                    .as_mut_ptr();
+            let method = Box::leak(Box::new(method));
+            let mut class: raw::Il2CppClass = unsafe { std::mem::zeroed() };
+            class.name = c"RuntimeMethodInfo".as_ptr();
+            class.namespaze = c"System.Reflection".as_ptr();
+            class.methods = Box::leak(Box::new([std::ptr::from_ref(method)])).as_mut_ptr();
+            class.method_count = 1;
+            Il2CppReflectionMethod::make_generic_method(unsafe { Il2CppClass::wrap(&class) })
+        }
+
+        assert!(lookup(0, 1).is_some());
+        assert!(lookup(raw::METHOD_ATTRIBUTE_STATIC as u16, 1).is_none());
+        assert!(lookup(raw::METHOD_ATTRIBUTE_STATIC as u16, 2).is_none());
+    }
+
+    #[test]
+    fn generic_arity_follows_the_definition_on_a_closed_class() {
+        // Only the flags and the active union members are read.
+        let mut container: raw::Il2CppGenericContainer = unsafe { std::mem::zeroed() };
+        container.type_argc = 2;
+        let mut definition: raw::MethodInfo = unsafe { std::mem::zeroed() };
+        definition.set_is_generic(1);
+        assert!(
+            unsafe { MethodInfo::wrap(&definition) }
+                .generic_container()
+                .is_none()
+        );
+        definition.__bindgen_anon_2.genericContainerHandle = std::ptr::from_ref(&container).cast();
+        assert_eq!(
+            unsafe { MethodInfo::wrap(&definition) }.generic_parameter_count(),
+            2
+        );
+
+        let mut generic: raw::Il2CppGenericMethod = unsafe { std::mem::zeroed() };
+        generic.methodDefinition = &definition;
+        let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
+        method.set_is_inflated(1);
+        method.set_is_generic(1);
+        assert!(
+            unsafe { MethodInfo::wrap(&method) }
+                .generic_container()
+                .is_none()
+        );
+        method.set_is_generic(0);
+        method.__bindgen_anon_2.genericMethod = &generic;
+        assert_eq!(
+            unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
+            0
+        );
+        method.set_is_generic(1);
+        assert_eq!(
+            unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
+            2
+        );
+    }
 }

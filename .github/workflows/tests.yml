@@ -124,6 +124,13 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
 
+      # Clippy does not link the inline hook backend. Reject unresolved
+      # symbols here instead of discovering them when Scotland2 loads the mod.
+      - name: Link an Android mod
+        run: cargo ndk --target=${{ matrix.ndk-target }} --platform=24 rustc --example hello_world --no-default-features --features=${{ matrix.unity }},${{ env.default_features }},inline_hook -- -C link-arg=-Wl,-z,defs
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+
       - name: Check formatting
         uses: actions-rs/cargo@v1
         with:
