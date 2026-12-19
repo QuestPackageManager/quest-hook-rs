@@ -38,8 +38,14 @@ pub fn restore(path: &Path, copy_to_out: bool) -> Result<PathBuf, Box<dyn std::e
         path.to_path_buf()
     };
 
+    // A package's `ndk` field records the NDK the package itself builds with.
+    // When a dependency's build script restores, the consuming project
+    // supplies the NDK, and the dependency's pin must not reject it. Restoring
+    // only downloads and stages packages, so the NDK is irrelevant here; the
+    // actual compilation reads it separately, via cc and cargo-ndk.
     let status = Command::new(qpm_bin())
         .current_dir(&restore_dir)
+        .env_remove("ANDROID_NDK_HOME")
         .arg("restore")
         .status()?;
     if !status.success() {
