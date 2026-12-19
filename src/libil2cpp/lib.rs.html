@@ -121,56 +121,60 @@
 <a href=#121 id=121 data-nosnippet>121</a><span class="kw">mod </span>exception;
 <a href=#122 id=122 data-nosnippet>122</a><span class="kw">mod </span>field_info;
 <a href=#123 id=123 data-nosnippet>123</a><span class="kw">mod </span>gc;
-<a href=#124 id=124 data-nosnippet>124</a><span class="kw">mod </span>method_info;
-<a href=#125 id=125 data-nosnippet>125</a><span class="kw">mod </span>object;
-<a href=#126 id=126 data-nosnippet>126</a><span class="kw">mod </span>property_info;
-<a href=#127 id=127 data-nosnippet>127</a><span class="kw">mod </span>valuetype;
-<a href=#128 id=128 data-nosnippet>128</a><span class="attr">#[cfg(feature = <span class="string">"xref"</span>)]
-<a href=#129 id=129 data-nosnippet>129</a></span><span class="kw">mod </span>xref;
-<a href=#130 id=130 data-nosnippet>130</a>
-<a href=#131 id=131 data-nosnippet>131</a><span class="kw">mod </span>gc_alloc;
+<a href=#124 id=124 data-nosnippet>124</a><span class="kw">mod </span>generic_cache;
+<a href=#125 id=125 data-nosnippet>125</a><span class="kw">mod </span>method_info;
+<a href=#126 id=126 data-nosnippet>126</a><span class="kw">mod </span>object;
+<a href=#127 id=127 data-nosnippet>127</a><span class="kw">mod </span>property_info;
+<a href=#128 id=128 data-nosnippet>128</a><span class="kw">mod </span>ranked_array;
+<a href=#129 id=129 data-nosnippet>129</a><span class="kw">mod </span>valuetype;
+<a href=#130 id=130 data-nosnippet>130</a><span class="attr">#[cfg(feature = <span class="string">"xref"</span>)]
+<a href=#131 id=131 data-nosnippet>131</a></span><span class="kw">mod </span>xref;
 <a href=#132 id=132 data-nosnippet>132</a>
-<a href=#133 id=133 data-nosnippet>133</a><span class="attr">#[cfg_attr(
-<a href=#134 id=134 data-nosnippet>134</a>    any(feature = <span class="string">"unity2018"</span>, feature = <span class="string">"il2cpp_v24"</span>),
-<a href=#135 id=135 data-nosnippet>135</a>    path = <span class="string">"parameter_info.rs"
-<a href=#136 id=136 data-nosnippet>136</a></span>)]
-<a href=#137 id=137 data-nosnippet>137</a>#[cfg_attr(
-<a href=#138 id=138 data-nosnippet>138</a>    any(feature = <span class="string">"il2cpp_v29"</span>, feature = <span class="string">"il2cpp_v31"</span>, feature = <span class="string">"il2cpp_v39"</span>),
-<a href=#139 id=139 data-nosnippet>139</a>    path = <span class="string">"parameter_info_stub.rs"
-<a href=#140 id=140 data-nosnippet>140</a></span>)]
-<a href=#141 id=141 data-nosnippet>141</a></span><span class="kw">mod </span>parameter_info;
-<a href=#142 id=142 data-nosnippet>142</a><span class="kw">pub mod </span>raw;
-<a href=#143 id=143 data-nosnippet>143</a><span class="kw">mod </span>string;
-<a href=#144 id=144 data-nosnippet>144</a><span class="kw">pub mod </span>thread;
-<a href=#145 id=145 data-nosnippet>145</a><span class="kw">mod </span>ty;
-<a href=#146 id=146 data-nosnippet>146</a><span class="kw">mod </span>typecheck;
-<a href=#147 id=147 data-nosnippet>147</a>
-<a href=#148 id=148 data-nosnippet>148</a><span class="attr">#[doc(inline)]
-<a href=#149 id=149 data-nosnippet>149</a></span><span class="kw">pub use </span>quest_hook_proc_macros::{unsafe_impl_reference_type, unsafe_impl_value_type};
-<a href=#150 id=150 data-nosnippet>150</a>
-<a href=#151 id=151 data-nosnippet>151</a><span class="kw">pub use </span>array::Il2CppArray;
-<a href=#152 id=152 data-nosnippet>152</a><span class="kw">pub use </span>byref::{ByRef, ByRefMut};
-<a href=#153 id=153 data-nosnippet>153</a><span class="attr">#[doc(hidden)]
-<a href=#154 id=154 data-nosnippet>154</a></span><span class="kw">pub use </span>class::GenericClassCache;
-<a href=#155 id=155 data-nosnippet>155</a><span class="kw">pub use </span>class::{FindMethodError, Il2CppClass};
-<a href=#156 id=156 data-nosnippet>156</a><span class="kw">pub use </span>exception::Il2CppException;
-<a href=#157 id=157 data-nosnippet>157</a><span class="kw">pub use </span>field_info::FieldInfo;
-<a href=#158 id=158 data-nosnippet>158</a><span class="kw">pub use </span>method_info::{Il2CppReflectionMethod, MethodInfo, <span class="prelude-ty">Result</span>, Void};
-<a href=#159 id=159 data-nosnippet>159</a><span class="kw">pub use </span>object::{Il2CppObject, ObjectExt, RefType};
-<a href=#160 id=160 data-nosnippet>160</a><span class="kw">pub use </span>parameter_info::ParameterInfo;
-<a href=#161 id=161 data-nosnippet>161</a><span class="kw">pub use </span>property_info::PropertyInfo;
-<a href=#162 id=162 data-nosnippet>162</a><span class="kw">pub use </span>raw::{IL2CPP_BINARY, WrapRaw, unbox, value_box_alloc};
-<a href=#163 id=163 data-nosnippet>163</a><span class="kw">pub use </span>string::Il2CppString;
-<a href=#164 id=164 data-nosnippet>164</a><span class="kw">pub use </span>ty::{Builtin, Il2CppReflectionType, Il2CppType};
-<a href=#165 id=165 data-nosnippet>165</a><span class="kw">pub use </span>typecheck::callee::{Parameter, Parameters, Return, ThisParameter};
-<a href=#166 id=166 data-nosnippet>166</a><span class="kw">pub use </span>typecheck::caller::{Argument, Arguments, Returned, ThisArgument};
-<a href=#167 id=167 data-nosnippet>167</a><span class="kw">pub use </span>typecheck::generic::Generics;
-<a href=#168 id=168 data-nosnippet>168</a><span class="kw">pub use </span>typecheck::ty::Type;
-<a href=#169 id=169 data-nosnippet>169</a><span class="kw">pub use </span>valuetype::{BoxedValue, ValueType, ValueTypePadding};
-<a href=#170 id=170 data-nosnippet>170</a>
-<a href=#171 id=171 data-nosnippet>171</a><span class="attr">#[cfg(feature = <span class="string">"xref"</span>)]
-<a href=#172 id=172 data-nosnippet>172</a></span><span class="kw">pub use </span>xref::xref_init;
-<a href=#173 id=173 data-nosnippet>173</a>
-<a href=#174 id=174 data-nosnippet>174</a><span class="kw">pub use </span><span class="kw">crate</span>::gc_alloc::<span class="kw-2">*</span>;
-<a href=#175 id=175 data-nosnippet>175</a><span class="kw">pub use </span>gc::{Gc, NonNullGc, write_barrier};
+<a href=#133 id=133 data-nosnippet>133</a><span class="kw">mod </span>gc_alloc;
+<a href=#134 id=134 data-nosnippet>134</a>
+<a href=#135 id=135 data-nosnippet>135</a><span class="attr">#[cfg_attr(
+<a href=#136 id=136 data-nosnippet>136</a>    any(feature = <span class="string">"unity2018"</span>, feature = <span class="string">"il2cpp_v24"</span>),
+<a href=#137 id=137 data-nosnippet>137</a>    path = <span class="string">"parameter_info.rs"
+<a href=#138 id=138 data-nosnippet>138</a></span>)]
+<a href=#139 id=139 data-nosnippet>139</a>#[cfg_attr(
+<a href=#140 id=140 data-nosnippet>140</a>    any(feature = <span class="string">"il2cpp_v29"</span>, feature = <span class="string">"il2cpp_v31"</span>, feature = <span class="string">"il2cpp_v39"</span>),
+<a href=#141 id=141 data-nosnippet>141</a>    path = <span class="string">"parameter_info_stub.rs"
+<a href=#142 id=142 data-nosnippet>142</a></span>)]
+<a href=#143 id=143 data-nosnippet>143</a></span><span class="kw">mod </span>parameter_info;
+<a href=#144 id=144 data-nosnippet>144</a><span class="kw">pub mod </span>raw;
+<a href=#145 id=145 data-nosnippet>145</a><span class="kw">mod </span>string;
+<a href=#146 id=146 data-nosnippet>146</a><span class="kw">pub mod </span>thread;
+<a href=#147 id=147 data-nosnippet>147</a><span class="kw">mod </span>ty;
+<a href=#148 id=148 data-nosnippet>148</a><span class="kw">mod </span>typecheck;
+<a href=#149 id=149 data-nosnippet>149</a>
+<a href=#150 id=150 data-nosnippet>150</a><span class="attr">#[doc(inline)]
+<a href=#151 id=151 data-nosnippet>151</a></span><span class="kw">pub use </span>quest_hook_proc_macros::{unsafe_impl_reference_type, unsafe_impl_value_type};
+<a href=#152 id=152 data-nosnippet>152</a>
+<a href=#153 id=153 data-nosnippet>153</a><span class="kw">pub use </span>array::Il2CppArray;
+<a href=#154 id=154 data-nosnippet>154</a><span class="kw">pub use </span>byref::{ByRef, ByRefMut};
+<a href=#155 id=155 data-nosnippet>155</a><span class="attr">#[doc(hidden)]
+<a href=#156 id=156 data-nosnippet>156</a></span><span class="kw">pub use </span>class::GenericClassCache;
+<a href=#157 id=157 data-nosnippet>157</a><span class="kw">pub use </span>class::{FindMethodError, Il2CppClass};
+<a href=#158 id=158 data-nosnippet>158</a><span class="kw">pub use </span>exception::Il2CppException;
+<a href=#159 id=159 data-nosnippet>159</a><span class="kw">pub use </span>field_info::FieldInfo;
+<a href=#160 id=160 data-nosnippet>160</a><span class="kw">pub use </span>generic_cache::GenericCache;
+<a href=#161 id=161 data-nosnippet>161</a><span class="kw">pub use </span>method_info::{Il2CppReflectionMethod, MethodInfo, <span class="prelude-ty">Result</span>, Void};
+<a href=#162 id=162 data-nosnippet>162</a><span class="kw">pub use </span>object::{Il2CppObject, ObjectExt, RefType};
+<a href=#163 id=163 data-nosnippet>163</a><span class="kw">pub use </span>parameter_info::ParameterInfo;
+<a href=#164 id=164 data-nosnippet>164</a><span class="kw">pub use </span>property_info::PropertyInfo;
+<a href=#165 id=165 data-nosnippet>165</a><span class="kw">pub use </span>ranked_array::RankedArray;
+<a href=#166 id=166 data-nosnippet>166</a><span class="kw">pub use </span>raw::{IL2CPP_BINARY, WrapRaw, unbox, value_box_alloc};
+<a href=#167 id=167 data-nosnippet>167</a><span class="kw">pub use </span>string::Il2CppString;
+<a href=#168 id=168 data-nosnippet>168</a><span class="kw">pub use </span>ty::{Builtin, Il2CppReflectionType, Il2CppType};
+<a href=#169 id=169 data-nosnippet>169</a><span class="kw">pub use </span>typecheck::callee::{Parameter, Parameters, Return, ThisParameter};
+<a href=#170 id=170 data-nosnippet>170</a><span class="kw">pub use </span>typecheck::caller::{Argument, Arguments, Returned, ThisArgument};
+<a href=#171 id=171 data-nosnippet>171</a><span class="kw">pub use </span>typecheck::generic::Generics;
+<a href=#172 id=172 data-nosnippet>172</a><span class="kw">pub use </span>typecheck::ty::Type;
+<a href=#173 id=173 data-nosnippet>173</a><span class="kw">pub use </span>valuetype::{BoxedValue, ValueType, ValueTypePadding};
+<a href=#174 id=174 data-nosnippet>174</a>
+<a href=#175 id=175 data-nosnippet>175</a><span class="attr">#[cfg(feature = <span class="string">"xref"</span>)]
+<a href=#176 id=176 data-nosnippet>176</a></span><span class="kw">pub use </span>xref::xref_init;
+<a href=#177 id=177 data-nosnippet>177</a>
+<a href=#178 id=178 data-nosnippet>178</a><span class="kw">pub use </span><span class="kw">crate</span>::gc_alloc::<span class="kw-2">*</span>;
+<a href=#179 id=179 data-nosnippet>179</a><span class="kw">pub use </span>gc::{Gc, NonNullGc, write_barrier};
 </code></pre></div></section></main></body></html>
