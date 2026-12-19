@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["qpm_bin","restore"]};
+window.SIDEBAR_ITEMS = {"fn":["qpm_bin","restore","restore_with"],"struct":["RestoreOptions"]};
