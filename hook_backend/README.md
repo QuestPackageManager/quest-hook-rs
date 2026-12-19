@@ -10,7 +10,7 @@ The `Hook` implementation is chosen at compile time via Cargo features, so exact
 | `flamingo`    | Android AArch64          | [`flamingo_rs`](https://github.com/QuestPackageManager/flamingo_rs) |
 | `retour`      | Windows / Linux / macOS  | [`retour`](https://crates.io/crates/retour) `RawDetour` |
 
-`inline_hook` and `flamingo` are mutually exclusive on AArch64 Android; enabling both is a compile error. Neither Android backend feature is required on non-Android targets, but `retour` must be enabled there.
+If both `inline_hook` and `flamingo` are enabled on AArch64 Android, `flamingo` is used. Neither Android backend feature is required on non-Android targets, but `retour` must be enabled there.
 
 ## Cargo.toml
 

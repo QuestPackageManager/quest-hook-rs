@@ -6,6 +6,10 @@ fn main() {
     }
 
     let target = std::env::var("TARGET").unwrap();
+    if target == "aarch64-linux-android" && std::env::var("CARGO_FEATURE_FLAMINGO").is_ok() {
+        return;
+    }
+
     if target == "aarch64-linux-android" {
         let mut build = cc::Build::new();
         build.file("beatsaber-hook/shared/inline-hook/And64InlineHook.cpp");

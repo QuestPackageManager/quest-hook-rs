@@ -145,14 +145,6 @@ impl std::fmt::Display for UninstallError {
 
 impl std::error::Error for UninstallError {}
 
-#[cfg(all(
-    target_arch = "aarch64",
-    target_os = "android",
-    feature = "inline_hook",
-    feature = "flamingo"
-))]
-compile_error!("hook_backend: enable only one of `inline_hook` or `flamingo` for aarch64-android");
-
 cfg_if! {
     if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "flamingo"))] {
         mod aarch64_flamingo;
