@@ -1057,6 +1057,30 @@ mod tests {
     }
 
     #[test]
+    fn non_null_gc_crosses_hooks_and_calls() {
+        use crate::{Argument, Parameter, Return, ThisArgument, ThisParameter};
+
+        let mut dummy = Transform::new(60);
+        let gc = Gc::new(&mut dummy as *mut Transform);
+        let mut non_null = NonNullGc::new(gc).unwrap();
+
+        let actual = Parameter::into_actual(non_null);
+        let param: NonNullGc<Transform> = Parameter::from_actual(actual);
+        assert_eq!(param.as_gc(), gc);
+        let actual = ThisParameter::into_actual(non_null);
+        let this: NonNullGc<Transform> = ThisParameter::from_actual(actual);
+        assert_eq!(this.as_gc(), gc);
+        let actual = Return::into_actual(non_null);
+        let returned: NonNullGc<Transform> = Return::from_actual(actual);
+        assert_eq!(returned.as_gc(), gc);
+
+        // il2cpp takes the object's address itself, not one of the wrapper
+        let object = gc.get_pointer().cast_mut().cast();
+        assert_eq!(Argument::invokable(&mut non_null), object);
+        assert_eq!(ThisArgument::invokable(&mut non_null), object);
+    }
+
+    #[test]
     fn non_null_gc_is_send_and_sync() {
         assert_send_sync::<NonNullGc<Transform>>();
     }

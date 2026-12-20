@@ -4,7 +4,9 @@ use std::mem::transmute;
 use std::ptr::null_mut;
 
 use crate::byref::{ByRef, ReffableType};
-use crate::{Builtin, Gc, Il2CppClass, Il2CppObject, Il2CppType, MethodInfo, RefType, Type};
+use crate::{
+    Builtin, Gc, Il2CppClass, Il2CppObject, Il2CppType, MethodInfo, NonNullGc, RefType, Type,
+};
 
 /// Trait implemented by types that can be used as a C# `this` arguments
 ///
@@ -161,6 +163,20 @@ where
         unsafe { transmute((self as *mut Self).read()) }
     }
 }
+unsafe impl<T> ThisArgument for NonNullGc<T>
+where
+    T: RefType,
+{
+    type Type = T;
+
+    fn matches_method(method: &MethodInfo) -> bool {
+        T::matches_this_argument(method)
+    }
+
+    fn invokable(&mut self) -> *mut c_void {
+        self.as_gc().get_pointer_mut().cast()
+    }
+}
 unsafe impl<T> ThisArgument for ByRef<T>
 where
     T: ReffableType,
@@ -286,6 +302,25 @@ where
     }
 }
 
+unsafe impl<T> Argument for NonNullGc<T>
+where
+    T: RefType,
+{
+    type Type = T;
+
+    fn matches(ty: &Il2CppType) -> bool {
+        T::matches_reference_argument(ty)
+    }
+
+    fn class() -> &'static Il2CppClass {
+        T::class()
+    }
+
+    fn invokable(&mut self) -> *mut c_void {
+        self.as_gc().get_pointer_mut().cast()
+    }
+}
+
 #[rustfmt::skip]
 unsafe impl< T> Argument for ByRef< T>
 where
@@ -341,6 +376,23 @@ where
 
     fn from_object(object: Option<&mut Il2CppObject>) -> Self {
         unsafe { transmute(object) }
+    }
+}
+/// # Panics
+/// If the method returns null, as `&mut T` does. Use [`Gc`] for methods which
+/// can
+unsafe impl<T> Returned for NonNullGc<T>
+where
+    T: RefType,
+{
+    type Type = T;
+
+    fn matches(ty: &Il2CppType) -> bool {
+        T::matches_returned(ty)
+    }
+
+    fn from_object(object: Option<&mut Il2CppObject>) -> Self {
+        <&mut T as Returned>::from_object(object).into()
     }
 }
 // Can we even return refs?

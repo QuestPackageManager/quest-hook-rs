@@ -2,7 +2,8 @@ use std::fmt;
 
 use crate::byref::ReffableType;
 use crate::{
-    Builtin, ByRef, Gc, Il2CppClass, Il2CppException, Il2CppType, MethodInfo, RefType, Type,
+    Builtin, ByRef, Gc, Il2CppClass, Il2CppException, Il2CppType, MethodInfo, NonNullGc, RefType,
+    Type,
 };
 
 /// Unwraps a reference which C# passed to Rust, throwing a
@@ -286,6 +287,25 @@ where
         self
     }
 }
+// `Option<NonNullGc<T>>` is a nullable pointer, so a null from C# is caught
+// instead of becoming an invalid `NonNullGc<T>`
+unsafe impl<T> ThisParameter for NonNullGc<T>
+where
+    T: RefType,
+{
+    type Actual = Option<Self>;
+
+    fn matches(method: &MethodInfo) -> bool {
+        T::matches_this_parameter(method)
+    }
+
+    fn from_actual(actual: Self::Actual) -> Self {
+        non_null(actual, "reference")
+    }
+    fn into_actual(self) -> Self::Actual {
+        Some(self)
+    }
+}
 #[rustfmt::skip]
 unsafe impl<T> ThisParameter for ByRef<T>
 where
@@ -328,6 +348,27 @@ where
         self
     }
 }
+unsafe impl<T> Parameter for NonNullGc<T>
+where
+    T: RefType,
+{
+    type Actual = Option<Self>;
+
+    fn matches(ty: &Il2CppType) -> bool {
+        T::matches_reference_parameter(ty)
+    }
+
+    fn class() -> &'static Il2CppClass {
+        T::class()
+    }
+
+    fn from_actual(actual: Self::Actual) -> Self {
+        non_null(actual, "reference")
+    }
+    fn into_actual(self) -> Self::Actual {
+        Some(self)
+    }
+}
 #[rustfmt::skip]
 unsafe impl<T> Parameter for ByRef<T>
 where T: ReffableType,
@@ -367,6 +408,23 @@ where
     }
     fn from_actual(actual: Self::Actual) -> Self {
         actual
+    }
+}
+unsafe impl<T> Return for NonNullGc<T>
+where
+    T: RefType,
+{
+    type Actual = Option<Self>;
+
+    fn matches(ty: &Il2CppType) -> bool {
+        T::matches_return(ty)
+    }
+
+    fn into_actual(self) -> Self::Actual {
+        Some(self)
+    }
+    fn from_actual(actual: Self::Actual) -> Self {
+        non_null(actual, "reference")
     }
 }
 // TODO: Remove this once rustfmt stops dropping generics on GATs

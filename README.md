@@ -103,7 +103,7 @@ The GC will periodically scan and destroy objects if nothing else keeps it alive
 
 See more info here [<https://www.hboehm.info/ismm/04tutorial.pdf>]. 
 
-`NonNullGc<T>` is the same weak pointer with nullability checked out of the type, for when you've already confirmed a `Gc<T>` isn't null and want the compiler to remember that.
+`NonNullGc<T>` is the same weak pointer with nullability checked out of the type, for when you've already confirmed a `Gc<T>` isn't null and want the compiler to remember that. It works in hook signatures and method calls too: a hook throws a `NullReferenceException` into C# if it is passed null for one, so keep `Gc<T>` for parameters that may be null.
 
 `SafePtr<T>` is what actually solves the dangling-pointer problem. It roots the object so it's guaranteed to survive for as long as the `SafePtr<T>` (or any of its clones) exists. It's cheap to `Clone` and safe to hold across collections, store in a struct, or share across threads. Reach for it whenever you need to keep an object alive past the call. It is safe to `Send` and `Sync`, as it is an `Arc` under the hood.
 
