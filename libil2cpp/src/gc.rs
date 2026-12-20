@@ -387,6 +387,15 @@ impl<T> NonNullGc<T> {
         Gc(self.0.as_ptr())
     }
 }
+
+// Not derived, since that would require `T` to be `Copy` as well
+impl<T> Clone for NonNullGc<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<T> Copy for NonNullGc<T> {}
+
 unsafe impl<T> Send for NonNullGc<T> where T: for<'a> Type<Held<'a> = Option<&'a mut T>> {}
 unsafe impl<T> Sync for NonNullGc<T> where T: for<'a> Type<Held<'a> = Option<&'a mut T>> {}
 
@@ -1036,6 +1045,15 @@ mod tests {
         let class = fake_rect_transform_class();
         assert_eq!(<Gc<RectTransform> as Type>::class(), class);
         assert_eq!(<NonNullGc<RectTransform> as Type>::class(), class);
+    }
+
+    #[test]
+    fn non_null_gc_is_copy() {
+        // `Transform` is not `Copy`, only the pointer to it is
+        let mut dummy = Transform::new(50);
+        let non_null = NonNullGc::from(&mut dummy);
+        let copy = non_null;
+        assert_eq!(copy.as_gc(), non_null.as_gc());
     }
 
     #[test]
