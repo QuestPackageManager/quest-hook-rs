@@ -1,4 +1,3 @@
-#![feature(box_patterns, extend_one)]
 #![doc(html_root_url = "https://stackdoubleflow.github.io/quest-hook-rs/quest_hook_proc_macros")]
 #![warn(
     clippy::all,
@@ -145,9 +144,6 @@ pub fn hook(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// Implements the `Type` trait for a Rust type that is equivalent to a C#
 /// reference type
 ///
-/// Note that in order to use this macros, the `generic_associated_types`
-/// feature must be enabled.
-///
 /// The Rust type can optionally name the field holding its `Il2CppObject`
 /// header right after the type, separated by a `.` (e.g. `for
 /// GameObject.object`). When given, that field is used to implement
@@ -169,8 +165,6 @@ pub fn hook(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// [.<object field>] => <C# type>`.
 ///
 /// ```ignore
-/// #![feature(generic_associated_types)]
-///
 /// use libil2cpp::Il2CppObject;
 ///
 /// #[repr(C)]
@@ -181,12 +175,9 @@ pub fn hook(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// unsafe_impl_reference_type!(in libil2cpp for GameObject.object => UnityEngine.GameObject);
 /// ```
 ///
-/// It's also possible to use this macro with generic types. In this scenario,
-/// the `once_cell` feature must also be enabled.
+/// It's also possible to use this macro with generic types.
 ///
 /// ```ignore
-/// #![feature(generic_associated_types, once_cell)]
-///
 /// use libil2cpp::{Il2CppArray, Il2CppObject, Type};
 ///
 /// #[repr(C)]
@@ -202,8 +193,6 @@ pub fn hook(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// A class getter can be provided manually.
 ///
 /// ```ignore
-/// #![feature(generic_associated_types)]
-///
 /// use libil2cpp::Il2CppObject;
 ///
 /// #[repr(C)]
@@ -223,8 +212,6 @@ pub fn hook(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// parameters.
 ///
 /// ```ignore
-/// #![feature(generic_associated_types, once_cell)]
-///
 /// use libil2cpp::{Il2CppArray, Il2CppObject, Type};
 ///
 /// #[repr(C)]
@@ -245,9 +232,6 @@ pub fn unsafe_impl_reference_type(input: TokenStream) -> TokenStream {
 /// Implements the `Type` trait for a Rust type that is equivalent to a C# value
 /// type
 ///
-/// Note that in order to use this macros, the `generic_associated_types` and
-/// `once_cell` features must be enabled.
-///
 /// This macro works the same way as [`unsafe_impl_reference_type!`], except
 /// that it is meant for value types, never takes an object field name (value
 /// types have no `Il2CppObject` header), and implements some extra traits
@@ -263,8 +247,6 @@ pub fn unsafe_impl_reference_type(input: TokenStream) -> TokenStream {
 /// <C# type>`.
 ///
 /// ```ignore
-/// #![feature(generic_associated_types)]
-///
 /// #[repr(C)]
 /// struct Vector3 {
 ///     x: f32,

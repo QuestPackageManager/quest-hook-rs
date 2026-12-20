@@ -404,10 +404,7 @@ impl Metadata {
                         "Cannot hook functions taking a `self` parameter",
                     ))
                 }
-                FnArg::Typed(PatType {
-                    pat: box Pat::Ident(ident),
-                    ..
-                }) if ident.ident == "self" => {
+                FnArg::Typed(PatType { pat, .. }) if matches!(&**pat, Pat::Ident(ident) if ident.ident == "self") => {
                     return Err(Error::new_spanned(
                         arg,
                         "Cannot hook functions taking a `self` parameter",
@@ -462,8 +459,8 @@ impl Metadata {
             FnArg::Receiver(_) => unreachable!(),
         };
 
-        let is_this = match &first_input.pat {
-            box Pat::Ident(ident) if ident.ident == "this" => true,
+        let is_this = match &*first_input.pat {
+            Pat::Ident(ident) if ident.ident == "this" => true,
             _ => first_input.attrs.iter().any(|a| attr_is(a, "this")),
         };
         if !is_this {
@@ -502,7 +499,7 @@ impl Metadata {
     fn return_ty(&self) -> Type {
         match &self.input.sig.output {
             ReturnType::Default => unit_ty(),
-            ReturnType::Type(_, box ty) => ty.clone(),
+            ReturnType::Type(_, ty) => (**ty).clone(),
         }
     }
 
@@ -844,13 +841,13 @@ fn staticify(tokens: impl ToTokens) -> TokenStream2 {
             TokenTree2::Group(g) => {
                 let delimiter = g.delimiter();
                 let stream = staticify(g.stream());
-                ts.extend_one(TokenTree2::Group(Group::new(delimiter, stream)));
+                ts.extend([TokenTree2::Group(Group::new(delimiter, stream))]);
             }
             TokenTree2::Punct(p) if p.as_char() == '&' => match iter.peek() {
-                Some(TokenTree2::Punct(p)) if p.as_char() == '\'' => ts.extend_one(tt),
-                _ => ts.extend_one(quote_spanned!(tt.span()=> &'static)),
+                Some(TokenTree2::Punct(p)) if p.as_char() == '\'' => ts.extend([tt]),
+                _ => ts.extend(quote_spanned!(tt.span()=> &'static)),
             },
-            _ => ts.extend_one(tt),
+            _ => ts.extend([tt]),
         }
     }
     ts

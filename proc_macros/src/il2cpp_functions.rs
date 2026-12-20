@@ -69,7 +69,7 @@ pub fn expand(input: &Input) -> Result<TokenStream, Error> {
                 (**fun)(#(#input_pats),*)
             }
         };
-        ts.extend_one(wrapper);
+        ts.extend(wrapper);
     }
 
     Ok(ts.into())

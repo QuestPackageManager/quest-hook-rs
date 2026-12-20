@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::fmt;
 
 use crate::byref::ReffableType;
@@ -185,16 +186,16 @@ where
 }
 
 unsafe impl ThisParameter for () {
-    type Actual = !;
+    type Actual = Infallible;
 
     fn matches(method: &MethodInfo) -> bool {
         method.is_static()
     }
 
-    fn from_actual(_: !) {
+    fn from_actual(_: Infallible) {
         unreachable!();
     }
-    fn into_actual(self) -> ! {
+    fn into_actual(self) -> Infallible {
         unreachable!()
     }
 }

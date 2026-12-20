@@ -430,7 +430,7 @@ fn extract_generics(ty: &mut Type) -> Option<AngleBracketedGenericArguments> {
             }
             _ => None,
         }),
-        Type::Group(TypeGroup { box elem, .. }) | Type::Paren(TypeParen { box elem, .. }) => {
+        Type::Group(TypeGroup { elem, .. }) | Type::Paren(TypeParen { elem, .. }) => {
             extract_generics(elem)
         }
         _ => None,

@@ -1,3 +1,5 @@
+// Stable in newer nightlies, but not yet in the pinned one
+#![allow(stable_features)]
 #![feature(allocator_api)]
 use quest_hook::libil2cpp::{GcAllocator, GcBox, GcVec};
 use tracing::debug;
@@ -13,7 +15,7 @@ pub extern "C" fn load() {
     // must run before `GcAllocator::new()` will succeed.
     quest_hook::libil2cpp::xref_init();
 
-    // `GcBox`/`GcVec` (also `GcRc`, `GcArc`, `GcHashMap`) are just
+    // `GcBox`/`GcVec` (also `GcHashMap`) are just
     // `Box`/`Vec`/... parameterized with `GcAllocator`, so anything that
     // needs to live on the GC heap (e.g. because native code retains a
     // pointer to it past this call) can use the usual std APIs.

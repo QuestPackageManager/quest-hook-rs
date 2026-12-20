@@ -82,10 +82,6 @@ pub type GcBox<T> = Box<T, GcAllocator>;
 pub type GcVec<T> = Vec<T, GcAllocator>;
 /// `HashMap` with [`GcAllocator`].
 pub type GcHashMap<K, V> = std::collections::HashMap<K, V, GcAllocator>;
-/// Rc with [`GcAllocator`].
-pub type GcRc<T> = std::rc::Rc<T, GcAllocator>;
-/// Arc with [`GcAllocator`].
-pub type GcArc<T> = std::sync::Arc<T, GcAllocator>;
 
 /// A strong reference to a GC-managed il2cpp object, safe to hold onto
 /// across GC collections (unlike [`Gc<T>`], a weak, untracked pointer whose
@@ -99,8 +95,9 @@ pub type GcArc<T> = std::sync::Arc<T, GcAllocator>;
 /// [`NonNullGc<T>`] in a `gc_alloc_fixed`-backed allocation (see
 /// [`GcAllocator`]) - the Boehm collector traces GC-fixed allocations when
 /// scanning for live references, so the allocation's mere (continued)
-/// existence keeps the pointee alive. It's refcounted natively (via `Arc`,
-/// not GC memory) and freed once the last `SafePtr<T>` sharing it drops.
+/// existence keeps the pointee alive. It's refcounted natively (via an `Arc`
+/// around it, not in GC memory) and freed once the last `SafePtr<T>` sharing
+/// it drops.
 ///
 /// This is essentially an [`Arc<NonNullGc<T>>`] with GC-aware rooting baked
 /// in. Because the handle is strongly typed to `T` (not type-erased),
@@ -116,7 +113,9 @@ pub struct SafePtr<T>
 where
     T: RefType,
 {
-    handle: GcArc<NonNullGc<T>>,
+    // The `Arc` is outside the `GcBox`, as cloning an `Arc` which is itself in
+    // a custom allocator needs the unstable `AllocatorClone`
+    handle: Arc<GcBox<NonNullGc<T>>>,
 }
 
 impl<T> SafePtr<T>
@@ -133,7 +132,7 @@ where
         let ptr = NonNullGc::new(ptr).expect("SafePtr::new: pointer was null");
 
         let allocator = GcAllocator::new().expect("GcAllocator not initialized");
-        let handle: GcArc<NonNullGc<T>> = Arc::new_in(ptr, allocator);
+        let handle = Arc::new(Box::new_in(ptr, allocator));
 
         Self { handle }
     }
@@ -214,7 +213,7 @@ where
     type Target = T;
 
     fn deref(&self) -> &T {
-        // `self.handle` (`Arc<NonNullGc<T>>`) derefs to `&NonNullGc<T>`,
+        // `self.handle` derefs through the `GcBox` to `&NonNullGc<T>`,
         // which itself derefs to `&T` - rooted for as long as `self.handle`
         // is alive (see the struct's doc comment), and never null (see
         // `NonNullGc<T>`).

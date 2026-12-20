@@ -16,7 +16,8 @@ where
 pub type ByRefMut<T> = ByRef<T>;
 
 /// Trait alias for types that can be used with the `ByRef` wrapper.
-pub trait ReffableType = Type + Returned + Argument;
+pub trait ReffableType: Type + Returned + Argument {}
+impl<T: Type + Returned + Argument> ReffableType for T {}
 
 impl<'a, T> ByRef<T>
 where
