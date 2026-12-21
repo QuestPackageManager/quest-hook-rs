@@ -50,7 +50,8 @@ impl Il2CppObject {
     ///
     /// # Panics
     ///
-    /// This method will panic if the given field can't be found
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons [`FieldInfo::load`](crate::FieldInfo::load) does
     pub fn load<T>(&mut self, field: &str) -> T::Held<'_>
     where
         T: Type,
@@ -64,7 +65,8 @@ impl Il2CppObject {
     ///
     /// # Panics
     ///
-    /// This method will panic if the given field can't be found
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons [`FieldInfo::store`](crate::FieldInfo::store) does
     pub fn store<A>(&mut self, field: &str, value: A)
     where
         A: Argument,

@@ -1,5 +1,6 @@
+use std::convert::Infallible;
 use std::fmt::{self, Debug, Formatter};
-use std::ops::{Deref, DerefMut, FromResidual, Not, Residual, Try};
+use std::ops::{Deref, DerefMut, FromResidual, Not, Try};
 use std::ptr::NonNull;
 
 use crate::{RefType, SafePtr, Type};
@@ -45,17 +46,89 @@ unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
 
 /// Wrapper type which implies the type is GC managed lifetime
 /// This is a Weak pointer to the GC managed object. If you want to hold a
-/// strong reference, use [`crate::GcBox<T>`] instead.
+/// strong reference, use [`SafePtr<T>`] instead.
 ///
 /// This is nullable, and can be used to represent a null reference to a GC
 /// managed object.
-#[repr(C)]
+///
+/// # Validity
+/// Creating a `Gc<T>` is always fine, but whenever it is dereferenced it must
+/// be null or point to a live, aligned `T`. Dereferencing null panics;
+/// anything else invalid is undefined behaviour, even though no `unsafe` is
+/// needed to get there:
+/// - Lifetimes aren't tracked, so a `Gc<T>` made from a reference must not be
+///   used after the value is moved or dropped.
+/// - The GC can collect the object if nothing else refers to it. Keep it alive
+///   with a [`SafePtr<T>`], for as long as the `Gc<T>` is used.
+/// - A `Gc<T>` made from a `&T` must not be used to mutate the value, unless
+///   something else allows it, such as the object being owned by the GC.
+///
+/// # Thread safety
+/// A `Gc<T>` can be sent to and shared between threads only if `T` is an
+/// il2cpp reference type:
+///
+/// ```compile_fail,E0277
+/// fn assert_send<T: Send>() {}
+/// assert_send::<libil2cpp::Gc<std::cell::Cell<i32>>>();
+/// ```
+///
+/// As in C#, access to the object itself isn't synchronized.
+#[repr(transparent)]
 pub struct Gc<T>(*mut T);
 
+// Compile-time proof that `Gc<T>` has the layout of a nullable `T*`.
+// `repr(transparent)` additionally guarantees it's passed like one. `T` is
+// always `Sized`, so checking one instantiation covers all.
+const _: () = {
+    use std::mem::{align_of, size_of, transmute};
+
+    type Raw = *mut u8;
+
+    assert!(size_of::<Gc<u8>>() == size_of::<Raw>());
+    assert!(align_of::<Gc<u8>>() == align_of::<Raw>());
+
+    // SAFETY: `Gc<T>` is a `repr(transparent)` wrapper of `*mut T`, for which
+    // every pointer value, including null, is valid.
+    unsafe {
+        // Null and non-null pointers are both preserved
+        assert!(transmute::<Raw, Gc<u8>>(std::ptr::null_mut()).0.is_null());
+        assert!(
+            !transmute::<Raw, Gc<u8>>(NonNull::dangling().as_ptr())
+                .0
+                .is_null()
+        );
+    }
+};
+
 impl<T> Gc<T> {
-    /// Creates a new `Gc` instance with the given pointer.
-    pub fn new(ptr: *mut T) -> Self {
-        Self(ptr)
+    /// Creates a `Gc<T>` from anything convertible to one: a raw pointer, a
+    /// reference, an `Option` of a reference, a [`NonNull<T>`], a
+    /// [`NonNullGc<T>`] or a [`SafePtr<T>`].
+    ///
+    /// For other types which dereference to `T`, see
+    /// [`from_ref`](Self::from_ref) and [`from_mut`](Self::from_mut).
+    pub fn new<P>(ptr: P) -> Self
+    where
+        P: Into<Self>,
+    {
+        ptr.into()
+    }
+
+    /// Creates a `Gc<T>` from a reference. Like [`NonNull::from_ref`], this
+    /// also accepts a reference to anything which dereferences to `T`, through
+    /// deref coercion.
+    ///
+    /// The result must not be used to mutate the value unless something other
+    /// than `value` allows it, such as the object being owned by the GC.
+    pub fn from_ref(value: &T) -> Self {
+        Self::from(value)
+    }
+
+    /// Creates a `Gc<T>` from a mutable reference. Like
+    /// [`NonNull::from_mut`], this also accepts a mutable reference to anything
+    /// which mutably dereferences to `T`, through deref coercion.
+    pub fn from_mut(value: &mut T) -> Self {
+        Self::from(value)
     }
 
     /// Creates a new `Gc` instance with a null pointer.
@@ -89,9 +162,9 @@ impl<T> Gc<T> {
     }
 
     /// Ensures that the `Gc<T>` is not null, returning a `NonNullGc<T>` if it
-    /// is not null, or a `NullGcError` if it is null.
-    pub fn ensure_nonnull(&self) -> Result<NonNullGc<T>, NullGcError> {
-        NonNull::new(self.0).map(NonNullGc).ok_or(NullGcError)
+    /// is not null, or `None` if it is null.
+    pub fn ensure_nonnull(&self) -> Option<NonNullGc<T>> {
+        NonNull::new(self.0).map(NonNullGc)
     }
 
     /// Casts `T` to `U` using compiler-checked type conversion, which will fail
@@ -208,10 +281,12 @@ where
     }
 }
 
+/// `?` on a null `Gc<T>` returns early, from functions returning either an
+/// `Option` (as `None`) or a `Gc` (as null).
 impl<T> Try for Gc<T> {
     type Output = Self;
 
-    type Residual = NullGcError;
+    type Residual = Option<Infallible>;
 
     fn from_output(output: Self::Output) -> Self {
         output
@@ -219,21 +294,22 @@ impl<T> Try for Gc<T> {
 
     fn branch(self) -> std::ops::ControlFlow<Self::Residual, Self::Output> {
         if self.is_null() {
-            return std::ops::ControlFlow::Break(NullGcError);
+            return std::ops::ControlFlow::Break(None);
         }
         std::ops::ControlFlow::Continue(self)
     }
 }
 
-impl<T> FromResidual<NullGcError> for Gc<T> {
-    fn from_residual(_residual: NullGcError) -> Self {
+impl<T> FromResidual<Option<Infallible>> for Gc<T> {
+    fn from_residual(_residual: Option<Infallible>) -> Self {
         Self::null()
     }
 }
 
-// Should I do this or force to implement these on a wrapper?
-unsafe impl<T> Send for Gc<T> {}
-unsafe impl<T> Sync for Gc<T> {}
+// Only for il2cpp reference types: an arbitrary `T`, such as a `Cell`, may not
+// be safe to access from several threads
+unsafe impl<T> Send for Gc<T> where T: for<'a> Type<Held<'a> = Option<&'a mut T>> {}
+unsafe impl<T> Sync for Gc<T> where T: for<'a> Type<Held<'a> = Option<&'a mut T>> {}
 
 impl<T> From<Gc<T>> for Option<&T> {
     fn from(value: Gc<T>) -> Self {
@@ -326,6 +402,21 @@ impl<T> From<*const T> for Gc<T> {
         Self(ptr as *mut T)
     }
 }
+impl<T> From<&T> for Gc<T> {
+    fn from(value: &T) -> Self {
+        Self(std::ptr::from_ref(value).cast_mut())
+    }
+}
+impl<T> From<Option<&T>> for Gc<T> {
+    fn from(value: Option<&T>) -> Self {
+        value.map_or_else(Self::null, Self::from)
+    }
+}
+impl<T> From<NonNull<T>> for Gc<T> {
+    fn from(ptr: NonNull<T>) -> Self {
+        Self(ptr.as_ptr())
+    }
+}
 impl<T> From<&mut T> for Gc<T> {
     fn from(ptr: &mut T) -> Self {
         Self(ptr)
@@ -359,13 +450,48 @@ where
 /// `Gc<T>` - `Option<NonNullGc<T>>` is free: the compiler represents `None`
 /// as the pointer's null bit-pattern instead of needing extra space for a
 /// discriminant.
+///
+/// # Validity
+/// The same rules as for [`Gc<T>`] apply, and it must never be null, not even
+/// if it isn't dereferenced. Use `Option<NonNullGc<T>>` or `Gc<T>` for anything
+/// il2cpp may set to null, such as a field of a `#[repr(C)]` struct. With debug
+/// assertions enabled, dereferencing a null one panics; otherwise it is
+/// undefined behaviour.
 #[repr(transparent)]
 pub struct NonNullGc<T>(NonNull<T>);
 
+// Compile-time proof that `NonNullGc<T>` can stand in for a non-null `T*`
+// across the il2cpp ABI. `T` is always `Sized`, so `*mut T` is a thin pointer
+// whose layout doesn't depend on `T`; checking one instantiation covers all.
+const _: () = {
+    use std::mem::{align_of, size_of, transmute};
+
+    type Raw = *mut u8;
+    type NonNullable = NonNullGc<u8>;
+    type Nullable = Option<NonNullGc<u8>>;
+
+    // Same layout as `T*`
+    assert!(size_of::<NonNullable>() == size_of::<Raw>());
+    assert!(align_of::<NonNullable>() == align_of::<Raw>());
+
+    // `Option` uses the null niche, so it has the layout of a nullable `T*`
+    assert!(size_of::<Nullable>() == size_of::<Raw>());
+    assert!(align_of::<Nullable>() == align_of::<Raw>());
+
+    // SAFETY: `Option<NonNullGc<T>>` is an `Option` around a
+    // `repr(transparent)` wrapper of `NonNull<T>`, for which every pointer
+    // value, including null, is valid.
+    unsafe {
+        // Null is `None`, never a valid `NonNullGc<T>`
+        assert!(transmute::<Raw, Nullable>(std::ptr::null_mut()).is_none());
+        // Any non-null pointer is `Some`
+        assert!(transmute::<Raw, Nullable>(NonNull::dangling().as_ptr()).is_some());
+    }
+};
+
 impl<T> NonNullGc<T> {
     /// Creates a `NonNullGc<T>` from anything convertible to a [`Gc<T>`]
-    /// (e.g. a `Gc<T>`, `*mut T`, or `&mut T`), returning `None` if it turns
-    /// out to be null.
+    /// (see [`Gc::new`]), returning `None` if it turns out to be null.
     pub fn new<Ptr>(gc: Ptr) -> Option<Self>
     where
         Ptr: Into<Gc<T>>,
@@ -374,6 +500,38 @@ impl<T> NonNullGc<T> {
 
         let nonnull = NonNull::new(gc.0)?;
         Some(Self(nonnull))
+    }
+
+    /// Creates a `NonNullGc<T>` from a reference, which is never null. Like
+    /// [`NonNull::from_ref`], this also accepts a reference to anything which
+    /// dereferences to `T`, through deref coercion.
+    ///
+    /// The result must not be used to mutate the value unless something other
+    /// than `value` allows it, such as the object being owned by the GC.
+    pub fn from_ref(value: &T) -> Self {
+        Self::from(value)
+    }
+
+    /// Creates a `NonNullGc<T>` from a mutable reference, which is never null.
+    /// Like [`NonNull::from_mut`], this also accepts a mutable reference to
+    /// anything which mutably dereferences to `T`, through deref coercion.
+    pub fn from_mut(value: &mut T) -> Self {
+        Self::from(value)
+    }
+
+    /// Panics if this is null and debug assertions are enabled. That can only
+    /// happen if il2cpp or `unsafe` code wrote a null here.
+    #[track_caller]
+    fn debug_assert_non_null(&self) {
+        // Read as a raw pointer, as the compiler may assume that a `NonNull`
+        // isn't null and remove the check
+        // SAFETY: `NonNullGc<T>` has the layout of `*mut T`, for which every
+        // pointer value is valid
+        debug_assert!(
+            !unsafe { std::ptr::from_ref(self).cast::<*mut T>().read() }.is_null(),
+            "NonNullGc<{}> is null",
+            std::any::type_name::<T>()
+        );
     }
 
     /// Copies out a [`Gc<T>`] equivalent to this `NonNullGc<T>`, without
@@ -410,6 +568,8 @@ where
     const NAMESPACE: &'static str = T::NAMESPACE;
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
+
+    const HELD_NON_NULL: bool = true;
 
     fn matches_reference_argument(ty: &crate::Il2CppType) -> bool {
         T::matches_reference_argument(ty)
@@ -448,19 +608,27 @@ impl<T> Deref for NonNullGc<T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
+        self.debug_assert_non_null();
         unsafe { self.0.as_ref() }
     }
 }
 
 impl<T> DerefMut for NonNullGc<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
+        self.debug_assert_non_null();
         unsafe { self.0.as_mut() }
     }
 }
 
 impl<T> From<NonNullGc<T>> for Gc<T> {
     fn from(non_null_gc: NonNullGc<T>) -> Self {
-        Self(non_null_gc.0.as_ptr())
+        non_null_gc.as_gc()
+    }
+}
+
+impl<T> From<Option<NonNullGc<T>>> for Gc<T> {
+    fn from(value: Option<NonNullGc<T>>) -> Self {
+        value.map_or_else(Self::null, Self::from)
     }
 }
 
@@ -485,38 +653,6 @@ impl<T> From<NonNull<T>> for NonNullGc<T> {
 impl<T> From<NonNullGc<T>> for NonNull<T> {
     fn from(non_null_gc: NonNullGc<T>) -> Self {
         non_null_gc.0
-    }
-}
-
-/// The `Gc<T>` being converted was null.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NullGcError;
-
-impl<T> Residual<Gc<T>> for NullGcError {
-    type TryType = Gc<T>;
-}
-
-impl fmt::Display for NullGcError {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "Gc<T> was null")
-    }
-}
-
-impl std::error::Error for NullGcError {}
-
-impl<T> TryFrom<Gc<T>> for NonNullGc<T> {
-    type Error = NullGcError;
-
-    fn try_from(gc: Gc<T>) -> Result<Self, Self::Error> {
-        NonNull::new(gc.0).map(Self).ok_or(NullGcError)
-    }
-}
-
-impl<T> TryFrom<*mut T> for NonNullGc<T> {
-    type Error = NullGcError;
-
-    fn try_from(ptr: *mut T) -> Result<Self, Self::Error> {
-        NonNull::new(ptr).map(Self).ok_or(NullGcError)
     }
 }
 
@@ -872,6 +1008,47 @@ mod tests {
     }
 
     #[test]
+    fn new_accepts_every_pointer_kind() {
+        let mut dummy = Transform::new(5);
+        let ptr = &raw mut dummy;
+        let non_null = NonNull::new(ptr).unwrap();
+
+        assert_eq!(Gc::new(ptr).0, ptr);
+        assert_eq!(Gc::new(ptr.cast_const()).0, ptr);
+        assert_eq!(Gc::new(&dummy).0, ptr);
+        assert_eq!(Gc::new(&mut dummy).0, ptr);
+        assert_eq!(Gc::new(Some(&dummy)).0, ptr);
+        assert_eq!(Gc::new(Some(&mut dummy)).0, ptr);
+        assert_eq!(Gc::new(non_null).0, ptr);
+        assert_eq!(Gc::new(NonNullGc::from(non_null)).0, ptr);
+        assert_eq!(Gc::new(Some(NonNullGc::from(non_null))).0, ptr);
+        assert!(Gc::new(None::<&Transform>).is_null());
+        assert!(Gc::new(None::<NonNullGc<Transform>>).is_null());
+
+        assert_eq!(NonNullGc::new(ptr).unwrap().0, non_null);
+        assert_eq!(NonNullGc::new(ptr.cast_const()).unwrap().0, non_null);
+        assert_eq!(NonNullGc::new(&dummy).unwrap().0, non_null);
+        assert_eq!(NonNullGc::new(&mut dummy).unwrap().0, non_null);
+        assert_eq!(NonNullGc::new(non_null).unwrap().0, non_null);
+        assert!(NonNullGc::new(None::<&Transform>).is_none());
+    }
+
+    #[test]
+    fn from_ref_and_from_mut_accept_smart_pointers() {
+        let mut boxed = Box::new(Transform::new(5));
+        let ptr = &raw mut *boxed;
+
+        let gc: Gc<Transform> = Gc::from_ref(&boxed);
+        assert_eq!(gc.0, ptr);
+        let gc: Gc<Transform> = Gc::from_mut(&mut boxed);
+        assert_eq!(gc.0, ptr);
+        let non_null: NonNullGc<Transform> = NonNullGc::from_ref(&boxed);
+        assert_eq!(non_null.0.as_ptr(), ptr);
+        let non_null: NonNullGc<Transform> = NonNullGc::from_mut(&mut boxed);
+        assert_eq!(non_null.0.as_ptr(), ptr);
+    }
+
+    #[test]
     fn try_operator_short_circuits_on_null() {
         fn use_dummy(gc: Gc<Transform>) -> Gc<Transform> {
             let non_null = gc?; // early-returns `Gc::null()` via `FromResidual` if `gc` is null
@@ -884,6 +1061,17 @@ mod tests {
 
         let null_gc: Gc<Transform> = Gc::null();
         assert!(use_dummy(null_gc).is_null());
+    }
+
+    #[test]
+    fn try_operator_short_circuits_to_none_in_option_functions() {
+        fn read_value(gc: Gc<Transform>) -> Option<i32> {
+            Some(gc?.value)
+        }
+
+        let mut dummy = Transform::new(5);
+        assert_eq!(read_value(Gc::new(&mut dummy as *mut Transform)), Some(5));
+        assert_eq!(read_value(Gc::null()), None);
     }
 
     #[test]
@@ -1078,6 +1266,30 @@ mod tests {
         let object = gc.get_pointer().cast_mut().cast();
         assert_eq!(Argument::invokable(&mut non_null), object);
         assert_eq!(ThisArgument::invokable(&mut non_null), object);
+    }
+
+    /// A null in a `NonNullGc` field, as if il2cpp had written it there
+    #[cfg(debug_assertions)]
+    fn null_field(field: &mut *mut Transform) -> &mut NonNullGc<Transform> {
+        *field = std::ptr::null_mut();
+        // Deliberately breaks `NonNullGc`'s validity, to test catching it
+        unsafe { &mut *std::ptr::from_mut(field).cast() }
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "Transform> is null")]
+    fn null_non_null_gc_deref_panics_in_debug() {
+        let mut field = std::ptr::null_mut();
+        let _ = null_field(&mut field).value;
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "Transform> is null")]
+    fn null_non_null_gc_deref_mut_panics_in_debug() {
+        let mut field = std::ptr::null_mut();
+        null_field(&mut field).value = 1;
     }
 
     #[test]

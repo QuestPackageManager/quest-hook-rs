@@ -3,7 +3,6 @@
 #![feature(allocator_api)]
 // For `?` on `Gc`
 #![feature(try_trait_v2)]
-#![feature(try_trait_v2_residual)]
 #![doc(html_root_url = "https://stackdoubleflow.github.io/quest-hook-rs/libil2cpp")]
 #![warn(
     clippy::all,

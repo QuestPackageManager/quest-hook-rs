@@ -19,6 +19,13 @@ pub unsafe trait Type: 'static {
     /// Name of the class the type represents
     const CLASS_NAME: &'static str;
 
+    /// Whether [`Held`](Self::Held) is a pointer which can't be null, such as
+    /// [`NonNullGc<T>`](crate::NonNullGc). C# can always store a null, so
+    /// values read from its memory are checked for one if this is set.
+    ///
+    /// `Held` must be a single pointer if this is `true`.
+    const HELD_NON_NULL: bool = false;
+
     /// [`Il2CppClass`] of the type
     fn class() -> &'static Il2CppClass {
         Il2CppClass::find(Self::NAMESPACE, Self::CLASS_NAME)
@@ -128,6 +135,17 @@ pub unsafe trait Type: 'static {
     fn matches_return(ty: &Il2CppType) -> bool {
         ty.class().is_assignable_from(Self::class())
     }
+}
+
+/// Whether `held` contains a null which `T::Held` doesn't allow
+///
+/// # Safety
+/// `held` must be aligned and valid for reads. It doesn't have to contain a
+/// valid `T::Held`, but if [`T::HELD_NON_NULL`](Type::HELD_NON_NULL) is set, it
+/// must be initialized.
+pub(crate) unsafe fn is_invalid_null<T: Type>(held: *const T::Held<'_>) -> bool {
+    // SAFETY: `Held` is a single pointer if `HELD_NON_NULL` is set
+    T::HELD_NON_NULL && unsafe { held.cast::<*const ()>().read() }.is_null()
 }
 
 // implement type for pointers

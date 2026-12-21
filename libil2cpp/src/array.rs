@@ -3,6 +3,7 @@ use std::mem::{MaybeUninit, transmute};
 use std::ops::{Deref, DerefMut};
 use std::{fmt, ptr, slice};
 
+use crate::typecheck::ty::is_invalid_null;
 use crate::{Gc, Il2CppClass, Il2CppObject, Type, WrapRaw, raw, write_barrier};
 
 /// An il2cpp array
@@ -58,7 +59,8 @@ impl<T: Type> Il2CppArray<T> {
     ///
     /// Panics if `index` is out of bounds
     pub fn set(&mut self, index: usize, value: T::Held<'_>) {
-        let slot = &mut self.as_mut_slice()[index];
+        // not through `as_mut_slice`, as other elements may still be null
+        let slot = &mut self.slots_mut()[index];
         // SAFETY: `T::Held`'s lifetime only describes the array's borrow of
         // the value, which the array itself doesn't keep
         unsafe { ptr::write(ptr::from_mut(slot).cast(), value) };
@@ -67,11 +69,19 @@ impl<T: Type> Il2CppArray<T> {
 
     /// Slice of values in the array
     ///
+    /// # Panics
+    ///
+    /// Panics if `T` can't be null, as for an array of
+    /// [`NonNullGc`](crate::NonNullGc), but an element is. Every element is
+    /// checked for that on each call; use an array of [`Gc`] to avoid it
+    ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L217-L219>
     pub fn as_slice(&self) -> &[T::Held<'_>] {
         let ptr = ((self as *const _ as isize) + (raw::kIl2CppSizeOfArray as isize))
             as *const T::Held<'_>;
         let len = self.len();
+        // TODO: DO we want this? Il2Cpp WILL allow nulls
+        unsafe { Self::assert_no_invalid_null(ptr, len) };
         unsafe { slice::from_raw_parts(ptr, len) }
     }
 
@@ -81,12 +91,46 @@ impl<T: Type> Il2CppArray<T> {
     /// [`write_barrier`](crate::write_barrier) on what was written, or use
     /// [`set`](Self::set)
     ///
+    /// # Panics
+    ///
+    /// The same as [`as_slice`](Self::as_slice)
+    ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L220-L222>
     pub fn as_mut_slice(&mut self) -> &mut [T::Held<'_>] {
-        let ptr =
-            ((self as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize)) as *mut T::Held<'_>;
+        let slots = self.slots_mut();
+        let ptr = slots.as_mut_ptr().cast::<T::Held<'_>>();
+        let len = slots.len();
+        unsafe { Self::assert_no_invalid_null(ptr, len) };
+        unsafe { slice::from_raw_parts_mut(ptr, len) }
+    }
+
+    /// Elements of the array, which may be null even if `T::Held` can't be
+    fn slots_mut(&mut self) -> &mut [MaybeUninit<T::Held<'_>>] {
+        let ptr = ((self as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize))
+            as *mut MaybeUninit<T::Held<'_>>;
         let len = self.len();
         unsafe { slice::from_raw_parts_mut(ptr, len) }
+    }
+
+    /// # Panics
+    ///
+    /// Panics if one of the elements is null, but `T::Held` can't be
+    ///
+    /// # Safety
+    ///
+    /// `data` must be the array's data, and `len` its length
+    unsafe fn assert_no_invalid_null(data: *const T::Held<'_>, len: usize) {
+        if !T::HELD_NON_NULL {
+            return;
+        }
+        for i in 0..len {
+            assert!(
+                !unsafe { is_invalid_null::<T>(data.add(i)) },
+                "element {i} of an array of non-null {}.{} is null",
+                T::NAMESPACE,
+                T::CLASS_NAME
+            );
+        }
     }
 
     /// Length of the array
@@ -310,7 +354,61 @@ mod serde {
 
 #[cfg(test)]
 mod tests {
+    use std::ptr::NonNull;
+
     use super::Il2CppArray;
+    use crate::{Gc, Il2CppObject, NonNullGc, Type, WrapRaw, raw};
+
+    /// An array of `N` pointers, as il2cpp lays it out
+    #[repr(C)]
+    struct FakeArray<const N: usize> {
+        header: raw::Il2CppArray,
+        data: [*mut Il2CppObject; N],
+    }
+
+    impl<const N: usize> FakeArray<N> {
+        fn new(data: [*mut Il2CppObject; N]) -> Self {
+            let mut header: raw::Il2CppArray = unsafe { std::mem::zeroed() };
+            header.max_length = N;
+            Self { header, data }
+        }
+
+        fn wrap<T: Type>(&mut self) -> &mut Il2CppArray<T> {
+            assert_eq!(std::mem::offset_of!(Self, data), raw::kIl2CppSizeOfArray);
+            unsafe { Il2CppArray::wrap_mut(&mut *std::ptr::from_mut(self).cast()) }
+        }
+    }
+
+    #[test]
+    fn non_null_slices_accept_arrays_without_nulls() {
+        let object = NonNull::<Il2CppObject>::dangling();
+        let mut array = FakeArray::new([object.as_ptr(); 2]);
+        let array = array.wrap::<NonNullGc<Il2CppObject>>();
+        assert_eq!(array.as_slice().len(), 2);
+        assert_eq!(array.as_mut_slice().len(), 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "element 1 of an array of non-null System.Object is null")]
+    fn non_null_as_slice_rejects_nulls() {
+        let object = NonNull::<Il2CppObject>::dangling();
+        let mut array = FakeArray::new([object.as_ptr(), std::ptr::null_mut()]);
+        let _ = array.wrap::<NonNullGc<Il2CppObject>>().as_slice();
+    }
+
+    #[test]
+    #[should_panic(expected = "element 0 of an array of non-null System.Object is null")]
+    fn non_null_as_mut_slice_rejects_nulls() {
+        let mut array = FakeArray::new([std::ptr::null_mut()]);
+        let _ = array.wrap::<NonNullGc<Il2CppObject>>().as_mut_slice();
+    }
+
+    #[test]
+    fn nullable_slices_accept_nulls() {
+        let mut array = FakeArray::new([std::ptr::null_mut()]);
+        assert!(array.wrap::<Gc<Il2CppObject>>().as_slice()[0].is_null());
+        assert!(array.wrap::<Il2CppObject>().as_slice()[0].is_none());
+    }
 
     // items narrower than a pointer, so that no barrier needs a runtime
     #[test]
