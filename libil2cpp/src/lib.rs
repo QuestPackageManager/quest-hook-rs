@@ -176,4 +176,4 @@ pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 pub use xref::xref_init;
 
 pub use crate::gc_alloc::*;
-pub use gc::{Gc, NonNullGc, write_barrier};
+pub use gc::{CastError, Gc, NonNullGc, write_barrier};

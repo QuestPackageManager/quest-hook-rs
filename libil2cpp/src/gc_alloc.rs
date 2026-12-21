@@ -7,7 +7,7 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-use crate::{Gc, NonNullGc, RefType};
+use crate::{CastError, Gc, NonNullGc, RefType};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -126,13 +126,13 @@ where
     /// of it) exists.
     ///
     /// # Panics
-    /// Panics if `ptr` is null, or if [`GcAllocator::new`] fails (only
-    /// possible on Unity 2018)
-    pub fn new(ptr: Gc<T>) -> Self {
-        let ptr = NonNullGc::new(ptr).expect("SafePtr::new: pointer was null");
-
+    /// Panics if [`GcAllocator::new`] fails (only possible on Unity 2018)
+    pub fn new<Ptr>(ptr: Ptr) -> Self
+    where
+        Ptr: Into<NonNullGc<T>>,
+    {
         let allocator = GcAllocator::new().expect("GcAllocator not initialized");
-        let handle = Arc::new(Box::new_in(ptr, allocator));
+        let handle = Arc::new(Box::new_in(ptr.into(), allocator));
 
         Self { handle }
     }
@@ -152,11 +152,11 @@ where
         U: RefType,
         T: AsMut<U>, // ensures T is convertible to U
     {
-        SafePtr::new(self.handle.as_gc().type_cast::<U>())
+        SafePtr::new(self.handle.type_cast::<U>())
     }
 
     /// Casts `T` to `U`, checked against the object's actual runtime class -
-    /// see [`Gc::cast`], which this calls before re-rooting the result
+    /// see [`NonNullGc::cast`], which this calls before re-rooting the result
     /// in a new [`SafePtr<U>`].
     ///
     /// This cannot be null, since [`SafePtr<T>`] is never null (see
@@ -169,18 +169,23 @@ where
     /// may cause undefined behavior.
     ///
     /// See [`Gc::cast`].
-    pub fn cast<U>(&self) -> Result<SafePtr<U>, String>
+    pub fn cast<U>(&self) -> Result<SafePtr<U>, CastError>
     where
         U: RefType,
         T: RefType,
     {
-        let downcasted_ptr = self.handle.as_gc().cast::<U>()?;
-        Ok(SafePtr::new(downcasted_ptr))
+        self.handle.cast::<U>().map(SafePtr::new)
     }
 
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer.
-    pub fn as_weak(&self) -> Gc<T> {
+    pub fn as_gc(&self) -> Gc<T> {
         self.handle.as_gc()
+    }
+
+    /// Returns a weak reference to the underlying [`Gc<T>`] pointer, wrapped in
+    /// a [`NonNullGc<T>`].
+    pub fn as_weak(&self) -> NonNullGc<T> {
+        NonNullGc::new(self.handle.as_gc()).expect("SafePtr::as_weak: pointer was null")
     }
 }
 
@@ -256,8 +261,10 @@ impl<T> From<Gc<T>> for SafePtr<T>
 where
     T: RefType,
 {
+    /// # Panics
+    /// Panics if `gc` is null, see [`Gc::into_safe_ptr`]
     fn from(gc: Gc<T>) -> Self {
-        Self::new(gc)
+        gc.into_safe_ptr()
     }
 }
 
@@ -381,16 +388,16 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "SafePtr::new: pointer was null")]
-    fn safe_ptr_new_rejects_null() {
-        let _ = SafePtr::<Transform>::new(Gc::null());
+    #[should_panic(expected = "Gc::into_safe_ptr: pointer was null")]
+    fn into_safe_ptr_rejects_null() {
+        let _ = Gc::<Transform>::null().into_safe_ptr();
     }
 
     // never called: checks that the casts' bounds still hold for real types
     #[allow(dead_code, clippy::needless_pass_by_value)]
     fn casts_typecheck(rect: SafePtr<RectTransform>, transform: SafePtr<Transform>) {
         let _: SafePtr<Transform> = rect.type_cast();
-        let _: Result<SafePtr<RectTransform>, String> = transform.cast();
+        let _: Result<SafePtr<RectTransform>, CastError> = transform.cast();
     }
 
     /// Stands in for the Boehm GC, which also aligns to `GC_ALIGNMENT`

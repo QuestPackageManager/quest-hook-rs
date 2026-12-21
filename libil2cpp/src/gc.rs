@@ -3,7 +3,21 @@ use std::fmt::{self, Debug, Formatter};
 use std::ops::{Deref, DerefMut, FromResidual, Not, Try};
 use std::ptr::NonNull;
 
-use crate::{RefType, SafePtr, Type};
+use crate::{Il2CppClass, RefType, SafePtr, Type};
+
+/// Error returned by the runtime-checked casts, [`Gc::cast`],
+/// [`NonNullGc::cast`] and [`SafePtr::cast`], when the object is not an
+/// instance of the target class.
+///
+/// Use `.cast::<U>().ok()` if you only care whether the cast succeeded.
+#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
+#[error("cannot cast object of class {actual} to {target}")]
+pub struct CastError {
+    /// Runtime class of the object that was being cast
+    pub actual: &'static Il2CppClass,
+    /// Class that the object was being cast to
+    pub target: &'static Il2CppClass,
+}
 
 /// Tells the GC that `written` has been written to, in case the write stored
 /// references to managed objects.
@@ -163,7 +177,7 @@ impl<T> Gc<T> {
 
     /// Ensures that the `Gc<T>` is not null, returning a `NonNullGc<T>` if it
     /// is not null, or `None` if it is null.
-    pub fn ensure_nonnull(&self) -> Option<NonNullGc<T>> {
+    pub fn as_nonnull(&self) -> Option<NonNullGc<T>> {
         NonNull::new(self.0).map(NonNullGc)
     }
 
@@ -177,12 +191,7 @@ impl<T> Gc<T> {
     where
         T: AsMut<U>, // ensures T is convertible to U
     {
-        if self.is_null() {
-            return Gc::null();
-        }
-
-        let u = AsMut::as_mut(unsafe { &mut *self.0 });
-        Gc(u as *mut U)
+        self.as_nonnull().map(NonNullGc::type_cast).into()
     }
 }
 
@@ -191,8 +200,8 @@ where
     T: RefType,
 {
     /// Casts `T` to `U`, checked against the object's actual runtime class -
-    /// can fail ([`Err`]) if it isn't really (assignable to) a `U`. Compare
-    /// [`type_cast`](Gc::type_cast), which trusts a compile-time
+    /// can fail ([`CastError`]) if it isn't really (assignable to) a `U`.
+    /// Compare [`type_cast`](Gc::type_cast), which trusts a compile-time
     /// relationship instead of checking and never fails.
     ///
     /// If the [`Gc<T>`] is null, this will return a null [`Gc<U>`] regardless
@@ -205,34 +214,25 @@ where
     /// [`Gc<T>`] is valid and points to a valid object of type `T`.  If the
     /// [`Gc<T>`] points to an invalid object, this function may
     /// cause undefined behavior.
-    pub fn cast<U>(mut self) -> Result<Gc<U>, String>
+    pub fn cast<U>(self) -> Result<Gc<U>, CastError>
     where
         U: RefType,
-        T: RefType,
     {
-        let Some(value) = self.as_mut() else {
-            return Ok(Gc::null());
-        };
-
-        let value_klass = value.as_object().class();
-
-        if value_klass != U::class() && !U::class().is_assignable_from(value_klass) {
-            return Err(format!(
-                "Downcast failed: {} is not assignable from {}",
-                U::class().name(),
-                value_klass.name()
-            ));
-        }
-
-        // we verified the type is correct, so we can safely cast the pointer
-        let cast = (value as *mut T).cast::<U>();
-        Ok(Gc(cast))
+        self.as_nonnull()
+            .map(NonNullGc::cast)
+            .transpose()
+            .map(Gc::from)
     }
 
     /// Converts the current `Gc` instance to a `SafePtr` instance of the same
     /// type.
+    ///
+    /// # Panics
+    /// Panics if this is null, or for the reasons [`SafePtr::new`] does
     pub fn into_safe_ptr(self) -> SafePtr<T> {
-        SafePtr::new(self)
+        self.as_nonnull()
+            .expect("Gc::into_safe_ptr: pointer was null")
+            .into_safe_ptr()
     }
 }
 
@@ -544,6 +544,69 @@ impl<T> NonNullGc<T> {
     pub fn as_gc(&self) -> Gc<T> {
         Gc(self.0.as_ptr())
     }
+
+    /// Consumes this `NonNullGc<T>` and returns a [`Gc<T>`] equivalent to it.
+    /// Converts this into the equivalent nullable [`Gc<T>`]. The same as
+    /// [`as_gc`](NonNullGc::as_gc), but by value, for use in method chains and
+    /// as a function: `.map(NonNullGc::into_gc)`.
+    pub fn into_gc(self) -> Gc<T> {
+        self.as_gc()
+    }
+
+    /// Casts `T` to `U` using compiler-checked type conversion, which will fail
+    /// to compile if `T` is not convertible to `U`. This is a compile-time
+    /// checked cast, and will not perform any runtime checks.
+    ///
+    /// See [`cast`](NonNullGc::cast) for a runtime-checked cast that can fail
+    /// at runtime, and [`Gc::type_cast`] for the nullable equivalent.
+    pub fn type_cast<U>(mut self) -> NonNullGc<U>
+    where
+        T: AsMut<U>, // ensures T is convertible to U
+    {
+        NonNullGc::from_mut(T::as_mut(&mut self))
+    }
+}
+
+impl<T> NonNullGc<T>
+where
+    T: RefType,
+{
+    /// Casts `T` to `U`, checked against the object's actual runtime class -
+    /// can fail ([`CastError`]) if it isn't really (assignable to) a `U`.
+    /// Compare [`type_cast`](NonNullGc::type_cast), which trusts a compile-time
+    /// relationship instead of checking and never fails.
+    ///
+    /// See [`Gc::cast`] for the nullable equivalent.
+    ///
+    /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/types.hpp#L261-L291>
+    ///
+    /// # Safety
+    /// This function is safe to call, but the caller must ensure that the
+    /// [`NonNullGc<T>`] points to a valid object of type `T`. If it points to
+    /// an invalid object, this function may cause undefined behavior.
+    pub fn cast<U>(self) -> Result<NonNullGc<U>, CastError>
+    where
+        U: RefType,
+    {
+        let actual = T::as_object(&self).class();
+        let target = U::class();
+
+        if !target.is_assignable_from(actual) {
+            return Err(CastError { actual, target });
+        }
+
+        // we verified the type is correct, so we can safely cast the pointer
+        Ok(NonNullGc(self.0.cast()))
+    }
+
+    /// Converts this into a [`SafePtr`] of the same type, which keeps the
+    /// object alive.
+    ///
+    /// # Panics
+    /// Panics for the reasons [`SafePtr::new`] does
+    pub fn into_safe_ptr(self) -> SafePtr<T> {
+        SafePtr::new(self)
+    }
 }
 
 // Not derived, since that would require `T` to be `Copy` as well
@@ -700,6 +763,7 @@ mod serde {
 // runtime to mean anything) - not oversights.
 #[allow(clippy::unimplemented)]
 mod tests {
+    use std::ffi::CStr;
     use std::ptr::NonNull;
 
     use super::*;
@@ -1127,6 +1191,65 @@ mod tests {
         // `Transform`'s worth of memory, so reading `RectTransform`'s extra
         // `anchor_min` field through it would be out of bounds.
         assert_eq!(cast.get_pointer(), ptr as *const RectTransform);
+    }
+
+    #[test]
+    fn non_null_type_cast_keeps_the_address() {
+        let mut rect_transform = RectTransform {
+            transform: Transform::new(78),
+            anchor_min: [0.0, 0.0],
+        };
+        let rect = NonNullGc::from_mut(&mut rect_transform);
+
+        let base: NonNullGc<Transform> = rect.type_cast();
+        assert_eq!(
+            base.as_gc().get_pointer(),
+            rect.as_gc().get_pointer().cast::<Transform>()
+        );
+        assert_eq!(base.value, 78);
+    }
+
+    #[test]
+    fn non_null_cast_succeeds_when_class_matches() {
+        // See `down_cast_succeeds_when_class_matches`
+        let mut transform = Transform::new(56);
+        transform.header.__bindgen_anon_1.klass =
+            fake_rect_transform_class() as *const Il2CppClass as *mut crate::raw::Il2CppClass;
+        let gc = NonNullGc::from_mut(&mut transform);
+
+        let cast: NonNullGc<RectTransform> = gc.cast().unwrap();
+        // Only the address, as the allocation is too small for a
+        // `RectTransform`
+        assert_eq!(
+            cast.as_gc().get_pointer(),
+            gc.as_gc().get_pointer().cast::<RectTransform>()
+        );
+    }
+
+    #[test]
+    fn cast_error_exposes_and_displays_both_classes() {
+        fn named_class(namespace: &'static CStr, name: &'static CStr) -> &'static Il2CppClass {
+            // SAFETY: `Il2CppClass` is a plain-old-data FFI struct, for which
+            // all zeroes is valid; the names `Display` reads are set below.
+            let mut raw_class: crate::raw::Il2CppClass = unsafe { std::mem::zeroed() };
+            raw_class.namespaze = namespace.as_ptr();
+            raw_class.name = name.as_ptr();
+            // SAFETY: the class is leaked, so it is valid for `'static`
+            unsafe { Il2CppClass::wrap_ptr(Box::leak(Box::new(raw_class))) }.unwrap()
+        }
+
+        let actual = named_class(c"UnityEngine", c"Transform");
+        let target = named_class(c"UnityEngine", c"RectTransform");
+        let error = CastError { actual, target };
+
+        assert_eq!(
+            error.to_string(),
+            "cannot cast object of class UnityEngine::Transform to UnityEngine::RectTransform"
+        );
+
+        // Usable with `?` in functions returning a boxed error
+        let boxed: Box<dyn std::error::Error + Send + Sync> = error.into();
+        assert_eq!(boxed.downcast_ref::<CastError>(), Some(&error));
     }
 
     #[test]
