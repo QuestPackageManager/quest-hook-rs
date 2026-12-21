@@ -29,14 +29,23 @@ pub struct RestoreOptions {
 
 impl Default for RestoreOptions {
     fn default() -> Self {
-        Self { copy_to_out: false, skip_ndk_resolve: true }
+        Self {
+            copy_to_out: false,
+            skip_ndk_resolve: true,
+        }
     }
 }
 
 /// Restores QPM2 packages from `path` and returns the directory used for the
 /// restore, with the default options: see [`restore_with`].
 pub fn restore(path: &Path, copy_to_out: bool) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    restore_with(path, RestoreOptions { copy_to_out, ..RestoreOptions::default() })
+    restore_with(
+        path,
+        RestoreOptions {
+            copy_to_out,
+            ..RestoreOptions::default()
+        },
+    )
 }
 
 /// Restores QPM2 packages from `path` and returns the directory used for the
@@ -100,8 +109,9 @@ fn drop_ndk(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         .and_then(|workspace| workspace.get("ndk"))
         .is_some();
     if had_ndk {
-        if let Some(workspace) =
-            value.get_mut("workspace").and_then(serde_json::Value::as_object_mut)
+        if let Some(workspace) = value
+            .get_mut("workspace")
+            .and_then(serde_json::Value::as_object_mut)
         {
             workspace.remove("ndk");
         }
@@ -127,7 +137,8 @@ mod tests {
 
         drop_ndk(&file).unwrap();
 
-        let value: serde_json::Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        let value: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
         let workspace = value["workspace"].as_object().unwrap();
         assert!(!workspace.contains_key("ndk"));
         assert_eq!(workspace["build"], serde_json::json!(["cargo ndk build"]));
