@@ -40,7 +40,11 @@ fn run_bindgen() {
         )
         .wrap_unsafe_ops(true)
         .sort_semantically(true);
-    if let Some(sysroot) = env::var_os("CARGO_NDK_SYSROOT_PATH") {
+    // cargo-ndk sets this for host builds as well, such as when a build script
+    // or a proc macro depends on this crate. The host needs its own headers.
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android")
+        && let Some(sysroot) = env::var_os("CARGO_NDK_SYSROOT_PATH")
+    {
         builder = builder.clang_arg(format!("--sysroot={}", PathBuf::from(sysroot).display()));
     }
 
