@@ -1,5 +1,6 @@
 use std::convert::{Infallible, TryFrom};
 use std::fmt;
+use std::hash::{Hash, Hasher};
 use std::ops::{Deref, DerefMut};
 use std::str::FromStr;
 use std::string::FromUtf16Error;
@@ -18,6 +19,47 @@ impl Il2CppString {
         let b = s.as_ref().as_bytes();
         let s = unsafe { raw::string_new_len(b.as_ptr().cast(), b.len() as _) };
         unsafe { Self::wrap_mut(s).into() }
+    }
+
+    /// Creates a new string from UTF-16 data, which can contain anything
+    ///
+    /// # Panics
+    ///
+    /// Panics if there are more than [`i32::MAX`] code units
+    pub fn from_utf16(units: &[u16]) -> Gc<Self> {
+        let len = i32::try_from(units.len()).expect("string is too long");
+        // SAFETY: il2cpp copies the `len` code units
+        unsafe { Self::wrap_mut(raw::string_new_utf16(units.as_ptr(), len)).into() }
+    }
+
+    /// Creates a new string of this one followed by `other`
+    pub fn concat(&self, other: &Self) -> Gc<Self> {
+        Self::from_utf16(&[self.as_utf16(), other.as_utf16()].concat())
+    }
+
+    /// Whether the string starts with `prefix`, comparing code units
+    pub fn starts_with(&self, prefix: &str) -> bool {
+        let mut units = self.as_utf16().iter().copied();
+        prefix.encode_utf16().all(|unit| units.next() == Some(unit))
+    }
+
+    /// Whether the string ends with `suffix`, comparing code units
+    pub fn ends_with(&self, suffix: &str) -> bool {
+        let units = self.as_utf16();
+        units
+            .len()
+            .checked_sub(suffix.encode_utf16().count())
+            .is_some_and(|start| units[start..].iter().copied().eq(suffix.encode_utf16()))
+    }
+
+    /// Number of UTF-16 code units in the string, as C#'s `Length`
+    pub fn len(&self) -> usize {
+        self.as_utf16().len()
+    }
+
+    /// Whether the string is empty
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
     }
 
     /// Converts the string to a Rust string, returning an error if its utf-16
@@ -121,7 +163,24 @@ where
     T: AsRef<str>,
 {
     fn eq(&self, other: &T) -> bool {
-        self.to_string().is_ok_and(|s| s == other.as_ref())
+        self.as_utf16()
+            .iter()
+            .copied()
+            .eq(other.as_ref().encode_utf16())
+    }
+}
+
+/// Compares the contents, as C#'s `==` does
+impl PartialEq for Il2CppString {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_utf16() == other.as_utf16()
+    }
+}
+impl Eq for Il2CppString {}
+
+impl Hash for Il2CppString {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.as_utf16().hash(state);
     }
 }
 
@@ -180,6 +239,65 @@ mod serde {
         {
             let s = self.to_string_lossy();
             <String as Serialize>::serialize(&s, serializer)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A string of up to 8 code units, as il2cpp lays it out
+    #[repr(C, align(8))]
+    struct FakeString([u8; 40]);
+
+    impl FakeString {
+        fn new(s: &str) -> Self {
+            let mut data = [0; 40];
+            let start = std::mem::offset_of!(raw::Il2CppString, chars);
+            for (i, unit) in s.encode_utf16().enumerate() {
+                data[start + 2 * i..][..2].copy_from_slice(&unit.to_ne_bytes());
+            }
+            let mut this = Self(data);
+            // SAFETY: the buffer is aligned and larger than the header
+            unsafe { &mut *this.0.as_mut_ptr().cast::<raw::Il2CppString>() }.length =
+                s.encode_utf16().count() as _;
+            this
+        }
+
+        fn get(&self) -> &Il2CppString {
+            unsafe { Il2CppString::wrap(&*self.0.as_ptr().cast()) }
+        }
+    }
+
+    #[test]
+    fn compares_contents() {
+        let (a, b, c) = (
+            FakeString::new("h\u{e9}\u{1f3b5}"),
+            FakeString::new("h\u{e9}\u{1f3b5}"),
+            FakeString::new("h\u{e9}"),
+        );
+        assert_eq!(a.get(), b.get());
+        assert_ne!(a.get(), c.get());
+        assert_eq!(*a.get(), "h\u{e9}\u{1f3b5}");
+        assert_ne!(*a.get(), "h\u{e9}");
+        assert_ne!(*c.get(), "h\u{e9}\u{1f3b5}");
+        assert_eq!(a.get().len(), 4);
+    }
+
+    #[test]
+    fn matches_prefixes_and_suffixes() {
+        let s = FakeString::new("h\u{e9}llo");
+        let s = s.get();
+        for (affix, prefix, suffix) in [
+            ("", true, true),
+            ("h\u{e9}", true, false),
+            ("llo", false, true),
+            ("h\u{e9}llo", true, true),
+            ("h\u{e9}llo!", false, false),
+        ] {
+            assert_eq!(s.starts_with(affix), prefix, "{affix}");
+            assert_eq!(s.ends_with(affix), suffix, "{affix}");
         }
     }
 }

@@ -58,10 +58,12 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn type_get_object(ty: &Il2CppType) -> &'static mut Il2CppReflectionType;
     pub fn runtime_invoke(method: &MethodInfo, instance: *mut c_void, params: *mut *mut c_void, exception: &mut Option<&mut Il2CppException>) -> Option<&'static mut Il2CppObject>;
     pub fn string_new_len(s: *const c_char, len: u32) -> &'static mut Il2CppString;
+    pub fn string_new_utf16(s: *const u16, len: i32) -> &'static mut Il2CppString;
     pub fn raise_exception(exc: &Il2CppException) -> !;
     pub fn get_corlib() -> &'static Il2CppImage;
     pub fn exception_from_name_msg(image: &Il2CppImage, namespace: *const c_char, name: *const c_char, msg: *const c_char) -> &'static mut Il2CppException;
     pub fn format_exception(exc: &Il2CppException, message: *mut c_char, message_size: i32);
+    pub fn format_stack_trace(exc: &Il2CppException, output: *mut c_char, output_size: i32);
     pub fn resolve_icall(name: *const c_char) -> Il2CppMethodPointer;
     pub fn object_new(class: &Il2CppClass) -> &'static mut Il2CppObject;
 
