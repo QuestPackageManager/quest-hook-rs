@@ -226,6 +226,15 @@ where
             .map(Gc::from)
     }
 
+    /// The object, or `None` if this is null or refers to a
+    /// `UnityEngine.Object`
+    /// which was [destroyed](crate::Il2CppObject::is_destroyed). This is what
+    /// Unity's `!= null` checks
+    pub fn as_alive(&self) -> Option<NonNullGc<T>> {
+        self.as_nonnull()
+            .filter(|object| !T::as_object(object).is_destroyed())
+    }
+
     /// Converts the current `Gc` instance to a `SafePtr` instance of the same
     /// type.
     ///
