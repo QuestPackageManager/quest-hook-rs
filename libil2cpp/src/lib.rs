@@ -3,6 +3,7 @@
 #![feature(allocator_api)]
 // For `?` on `Gc`
 #![feature(try_trait_v2)]
+#![feature(associated_type_defaults)]
 // Only used by `unity::BeforeDeref`. The specialized types are all `'static`,
 // so it doesn't depend on lifetimes, which is what is unsound about it
 #![feature(specialization)]
@@ -178,7 +179,7 @@ pub use ty::{Builtin, Il2CppReflectionType, Il2CppType};
 pub use typecheck::callee::{Parameter, Parameters, Return, ThisParameter};
 pub use typecheck::caller::{Argument, Arguments, Returned, ThisArgument};
 pub use typecheck::generic::Generics;
-pub use typecheck::ty::Type;
+pub use typecheck::ty::{InstanceKind, PointerKind, Type};
 pub use unity::{GcTracked, UnityObject};
 pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 

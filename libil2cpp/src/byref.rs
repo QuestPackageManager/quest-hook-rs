@@ -1,7 +1,7 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::typecheck::ty::receiver_behind;
+use crate::typecheck::ty::PointerKind;
 use crate::{Argument, Type, write_barrier};
 
 /// A C# `ref`, `out` or `in`: a pointer to a variable holding a `T`
@@ -92,19 +92,14 @@ where
 
     type HeldRaw = *mut T;
 
+    type Kind = PointerKind;
+
     const NAMESPACE: &'static str = T::NAMESPACE;
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
     fn class() -> &'static crate::Il2CppClass {
         <T as Type>::class()
-    }
-
-    unsafe fn receiver(
-        this: *mut std::ffi::c_void,
-        method: &crate::MethodInfo,
-    ) -> *mut std::ffi::c_void {
-        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn type_() -> &'static crate::Il2CppType {

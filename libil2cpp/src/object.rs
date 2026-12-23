@@ -2,6 +2,7 @@ use std::ffi::c_void;
 use std::sync::OnceLock;
 use std::{fmt, ptr};
 
+use crate::typecheck::ty::InstanceKind;
 use crate::{Argument, Arguments, Gc, Il2CppClass, Returned, Type, WrapRaw, raw};
 
 /// The class `UnityEngine.Object`, and the offset of the pointer to the native
@@ -152,7 +153,7 @@ impl fmt::Debug for Il2CppObject {
 /// `Deref`/`DerefMut`-based - `AsRef`/`AsMut` require an explicit
 /// `.as_object()`/`.as_object_mut()` call instead of silently auto-deref-ing
 /// through method calls on the wrapper type.
-pub trait RefType: for<'a> Type<Held<'a> = Option<&'a mut Self>> {
+pub trait RefType: for<'a> Type<Held<'a> = Option<&'a mut Self>, Kind = InstanceKind> {
     /// Returns a reference to the underlying [`Il2CppObject`]
     fn as_object(&self) -> &Il2CppObject;
     /// Returns a mutable reference to the underlying [`Il2CppObject`]
@@ -173,7 +174,9 @@ impl AsMut<Self> for Il2CppObject {
 
 impl<T> RefType for T
 where
-    T: for<'a> Type<Held<'a> = Option<&'a mut T>> + AsRef<Il2CppObject> + AsMut<Il2CppObject>,
+    T: for<'a> Type<Held<'a> = Option<&'a mut T>, Kind = InstanceKind>
+        + AsRef<Il2CppObject>
+        + AsMut<Il2CppObject>,
 {
     fn as_object(&self) -> &Il2CppObject {
         self.as_ref()

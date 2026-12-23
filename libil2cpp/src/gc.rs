@@ -4,7 +4,7 @@ use std::hash::{Hash, Hasher};
 use std::ops::{ControlFlow, Deref, DerefMut, FromResidual, Not, Try};
 use std::ptr::NonNull;
 
-use crate::typecheck::ty::receiver_behind;
+use crate::typecheck::ty::PointerKind;
 use crate::unity::BeforeDeref;
 use crate::{Il2CppClass, Il2CppObject, RefType, SafePtr, Type};
 
@@ -259,6 +259,8 @@ where
 
     type HeldRaw = *mut T;
 
+    type Kind = PointerKind;
+
     const NAMESPACE: &'static str = T::NAMESPACE;
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
@@ -281,13 +283,6 @@ where
 
     fn class() -> &'static crate::Il2CppClass {
         T::class()
-    }
-
-    unsafe fn receiver(
-        this: *mut std::ffi::c_void,
-        method: &crate::MethodInfo,
-    ) -> *mut std::ffi::c_void {
-        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn type_() -> &'static crate::Il2CppType {
@@ -692,6 +687,8 @@ where
 
     type HeldRaw = *mut T;
 
+    type Kind = PointerKind;
+
     const NAMESPACE: &'static str = T::NAMESPACE;
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
@@ -716,13 +713,6 @@ where
 
     fn class() -> &'static crate::Il2CppClass {
         T::class()
-    }
-
-    unsafe fn receiver(
-        this: *mut std::ffi::c_void,
-        method: &crate::MethodInfo,
-    ) -> *mut std::ffi::c_void {
-        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn type_() -> &'static crate::Il2CppType {

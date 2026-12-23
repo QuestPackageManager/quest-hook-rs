@@ -1,10 +1,19 @@
 use std::fmt::{self, Debug, Formatter};
 use std::ops::{Deref, DerefMut};
 
+use crate::typecheck::ty::InstanceKind;
 use crate::{Argument, Arguments, Gc, Il2CppObject, RefType, Returned, Type};
 
-/// Extension trait for value types providing additional functionality
-pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
+/// C# structs and enums, which are held by value
+///
+/// [`unsafe_impl_value_type!`](crate::unsafe_impl_value_type) implements this.
+/// Pointers such as [`Gc<T>`] are held by value too, but aren't value types:
+///
+/// ```compile_fail,E0277
+/// fn assert_value_type<T: libil2cpp::ValueType>() {}
+/// assert_value_type::<libil2cpp::Gc<libil2cpp::Il2CppObject>>();
+/// ```
+pub trait ValueType: for<'a> Type<Held<'a> = Self, Kind = InstanceKind> + Sized {
     /// Invokes the method with the given name on `self` using the given
     /// arguments, with type checking
     ///
@@ -74,8 +83,6 @@ pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
         unsafe { crate::value_box_alloc::<Self>(self) }
     }
 }
-
-impl<T> ValueType for T where T: for<'a> Type<Held<'a> = T> {}
 
 /// A boxed C# value type sitting on the GC heap - the result of boxing a
 /// [`ValueType`] (see [`crate::raw::value_box_alloc`]).
@@ -192,6 +199,8 @@ impl<const N: usize> Default for ValueTypePadding<N> {
 
 // unsafe_impl_value_type!(in crate for ValueTypePadding<N> =>
 // System.ValueType);
+
+impl<const N: usize> ValueType for ValueTypePadding<N> {}
 
 unsafe impl<const N: usize> crate::Type for ValueTypePadding<N> {
     type Held<'a> = Self;

@@ -1,9 +1,15 @@
-use std::ffi::c_void;
-
 use crate::{
     Il2CppClass, Il2CppException, Il2CppObject, Il2CppReflectionMethod, Il2CppReflectionType,
-    Il2CppString, Il2CppType, MethodInfo, RefType, WrapRaw, raw,
+    Il2CppString, Il2CppType, MethodInfo, RefType,
 };
+
+/// [`Type::Kind`] of types which are laid out as the C# type
+#[derive(Debug)]
+pub enum InstanceKind {}
+
+/// [`Type::Kind`] of types which are a pointer to an instance of the C# type
+#[derive(Debug)]
+pub enum PointerKind {}
 
 /// Trait implemented by Rust types that are also C# types
 ///
@@ -15,6 +21,12 @@ pub unsafe trait Type: 'static {
     type Held<'a>;
     /// Non-generic version of [`Held`](Self::Held).
     type HeldRaw;
+    /// [`InstanceKind`] if the type is laid out as the C# type, or
+    /// [`PointerKind`] if it is a pointer to that, such as [`Gc<T>`](crate::Gc)
+    ///
+    /// A reference to a pointer doesn't point to the instance, so it can't be
+    /// used as the `this` argument of a method.
+    type Kind = InstanceKind;
 
     /// Namespace containing the class the type represents
     const NAMESPACE: &'static str;
@@ -40,33 +52,6 @@ pub unsafe trait Type: 'static {
     fn class() -> &'static Il2CppClass {
         Il2CppClass::find(Self::NAMESPACE, Self::CLASS_NAME)
             .unwrap_or_else(|| panic!("Class {}.{} not found", Self::NAMESPACE, Self::CLASS_NAME))
-    }
-
-    /// Turns a pointer to an instance into the pointer il2cpp expects as the
-    /// `this` argument of `method`, see
-    /// [`ThisArgument::receiver`](crate::ThisArgument::receiver)
-    ///
-    /// # Safety
-    /// `this` must be null or point to a valid `Self`, whose class has or
-    /// inherits `method`
-    #[doc(hidden)]
-    unsafe fn receiver(this: *mut c_void, method: &MethodInfo) -> *mut c_void {
-        if this.is_null() || method.is_static() {
-            return this;
-        }
-        let takes_value = method.class().is_value_type();
-        if Self::HAS_HEADER && takes_value {
-            // SAFETY: only a boxed value type is an instance of one, and the
-            // value follows the header
-            unsafe { this.byte_add(size_of::<raw::Il2CppObject>()) }
-        } else if !Self::HAS_HEADER && !takes_value && Self::class().is_value_type() {
-            // inherited from `System.Object`, `System.ValueType` or
-            // `System.Enum`
-            // SAFETY: `this` points to a value of the class
-            unsafe { raw::value_box(Self::class().raw(), this).cast() }
-        } else {
-            this
-        }
     }
 
     /// Returns the [`Il2CppType`] of this type
@@ -174,21 +159,6 @@ pub unsafe trait Type: 'static {
     }
 }
 
-/// [`Type::receiver`] of a pointer to a pointer to a `T`
-///
-/// # Safety
-/// `this` must be null or point to a pointer which is valid for
-/// [`T::receiver`](Type::receiver)
-pub(crate) unsafe fn receiver_behind<T: Type>(
-    this: *mut c_void,
-    method: &MethodInfo,
-) -> *mut c_void {
-    if this.is_null() {
-        return this;
-    }
-    unsafe { T::receiver(this.cast::<*mut c_void>().read(), method) }
-}
-
 /// Whether `held` contains a null which `T::Held` doesn't allow
 ///
 /// # Safety
@@ -205,16 +175,13 @@ pub(crate) unsafe fn is_invalid_null<T: Type>(held: *const T::Held<'_>) -> bool 
 unsafe impl<T: RefType> Type for *mut T {
     type Held<'a> = Option<&'a mut T>;
     type HeldRaw = *mut T;
+    type Kind = PointerKind;
 
     const NAMESPACE: &'static str = T::NAMESPACE;
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
     fn class() -> &'static Il2CppClass {
         T::class()
-    }
-
-    unsafe fn receiver(this: *mut c_void, method: &MethodInfo) -> *mut c_void {
-        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn matches_reference_argument(ty: &Il2CppType) -> bool {
@@ -236,16 +203,13 @@ unsafe impl<T: RefType> Type for *mut T {
 unsafe impl<T: RefType> Type for *const T {
     type Held<'a> = Option<&'a mut T>;
     type HeldRaw = *mut T;
+    type Kind = PointerKind;
 
     const NAMESPACE: &'static str = T::NAMESPACE;
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
     fn class() -> &'static Il2CppClass {
         T::class()
-    }
-
-    unsafe fn receiver(this: *mut c_void, method: &MethodInfo) -> *mut c_void {
-        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn matches_reference_argument(ty: &Il2CppType) -> bool {

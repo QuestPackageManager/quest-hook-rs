@@ -116,8 +116,8 @@ pub unsafe fn unbox<T: ValueType>(object: &Il2CppObject) -> T {
 /// boxed object, so the returned pointer is managed by the il2cpp GC
 ///
 /// # Panics
-/// Panics if `T` is a reference held by value, such as a [`Gc`], which boxing
-/// doesn't change
+/// Panics if `T` has no value type of its own to box it as, which is the case
+/// for [`ValueTypePadding`](crate::ValueTypePadding)
 #[inline]
 pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
     assert!(

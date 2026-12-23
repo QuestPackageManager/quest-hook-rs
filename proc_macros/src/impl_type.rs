@@ -354,6 +354,8 @@ impl Input {
         let type_ = quote!(#ty<#(#generics),*>);
 
         quote! {
+            #impl_ #path::ValueType for #type_ {}
+
             unsafe #impl_ #path::Argument for #type_ {
                 type Type = Self;
 

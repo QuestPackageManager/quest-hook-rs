@@ -256,9 +256,8 @@ impl FieldInfo {
     fn assert_is_in_value<V: ValueType>(&self) {
         assert!(!self.is_static(), "field {} is static", self.name());
         let class = V::class();
-        // A `Gc` is a `ValueType` too, but has the class of its object
         assert!(
-            class == self.parent() && class.is_value_type(),
+            class == self.parent(),
             "{} has no field {} from {}",
             std::any::type_name::<V>(),
             self.name(),
