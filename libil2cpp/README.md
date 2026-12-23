@@ -127,7 +127,7 @@ libil2cpp/
 │   ├── method_info.rs    # MethodInfo, Result, Void
 │   ├── object.rs         # Il2CppObject
 │   ├── string.rs         # Il2CppString
-│   ├── thread.rs         # Attaching threads to il2cpp and the JVM
+│   ├── thread.rs         # Attaching threads to il2cpp
 │   ├── ty.rs             # Il2CppType / Il2CppReflectionType
 │   ├── unity.rs          # UnityObject, GcTracked
 │   ├── valuetype.rs      # ValueType helpers

@@ -12,17 +12,17 @@
 //! hold GC references across a potential collection. Ports beatsaber-hook's
 //! `threading.hpp`.
 //!
-//! Unlike upstream's `attach_thread`, this only attaches to **il2cpp**. A
-//! thread which calls into JNI has to be attached to the JVM as well, with
-//! [`attach_jvm`] and the `JavaVM` the mod loader provides.
+//! Unlike upstream's `attach_thread`, this only attaches to **il2cpp** -
+//! it doesn't also attach the thread to a JVM (`JNIEnv::AttachCurrentThread`
+//! on Android), since this crate has no JNI/JVM handle to do that with.
+//! Calling into JNI from a thread attached here still needs its own
+//! `AttachCurrentThread` call.
 //!
 //! See [`run_attached`] for an `.await`-able equivalent of [`spawn_attached`].
 
-use std::ffi::c_void;
 use std::future::Future;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::pin::Pin;
-use std::ptr::NonNull;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll, Waker};
 use std::thread::{self, JoinHandle};
@@ -63,82 +63,6 @@ pub unsafe fn attach() -> AttachedThread {
     }
 }
 
-/// The functions every `JavaVM` starts with a pointer to
-/// (`JNIInvokeInterface`)
-#[repr(C)]
-struct JniInvokeInterface {
-    reserved: [*mut c_void; 3],
-    destroy_java_vm: *const c_void,
-    attach_current_thread:
-        unsafe extern "system" fn(vm: *mut c_void, env: *mut *mut c_void, args: *mut c_void) -> i32,
-    detach_current_thread: unsafe extern "system" fn(vm: *mut c_void) -> i32,
-    get_env: unsafe extern "system" fn(vm: *mut c_void, env: *mut *mut c_void, version: i32) -> i32,
-}
-
-const JNI_VERSION_1_6: i32 = 0x0001_0006;
-
-/// RAII guard produced by [`attach_jvm`] - if `attach_jvm` is what attached the
-/// thread, detaches it when dropped (including when unwinding from a panic).
-pub struct JvmThread {
-    vm: *mut c_void,
-    env: NonNull<c_void>,
-    detach: bool,
-}
-
-impl JvmThread {
-    /// The thread's `JNIEnv *`. Only valid on this thread, and until this is
-    /// dropped
-    pub fn env(&self) -> *mut c_void {
-        self.env.as_ptr()
-    }
-}
-
-impl Drop for JvmThread {
-    fn drop(&mut self) {
-        if self.detach {
-            // SAFETY: `attach_jvm`'s caller made sure that the VM is valid, and
-            // this can't have left the thread it attached, as it isn't `Send`
-            unsafe { (jni_functions(self.vm).detach_current_thread)(self.vm) };
-        }
-    }
-}
-
-/// # Safety
-/// `vm` must point to a valid `JavaVM`
-unsafe fn jni_functions<'a>(vm: *mut c_void) -> &'a JniInvokeInterface {
-    unsafe { &**vm.cast::<*const JniInvokeInterface>() }
-}
-
-/// Attaches the current thread to a JVM, given its `JavaVM *`, returning a
-/// guard that detaches it again on drop. Returns the JNI error code if that
-/// fails. A thread which is already attached is left attached
-///
-/// This is independent of [`attach`]: a thread which uses both il2cpp and JNI
-/// needs both.
-///
-/// # Safety
-/// `vm` must point to a valid `JavaVM`, and guards for nested calls on one
-/// thread must be dropped in the reverse order of the calls, as only the first
-/// of them detaches.
-pub unsafe fn attach_jvm(vm: *mut c_void) -> Result<JvmThread, i32> {
-    let functions = unsafe { jni_functions(vm) };
-    let mut env = std::ptr::null_mut();
-    // This only succeeds if the thread is attached
-    let attached = unsafe { (functions.get_env)(vm, &mut env, JNI_VERSION_1_6) } == 0;
-    if !attached {
-        let status =
-            unsafe { (functions.attach_current_thread)(vm, &mut env, std::ptr::null_mut()) };
-        if status != 0 {
-            return Err(status);
-        }
-    }
-    Ok(JvmThread {
-        vm,
-        env: NonNull::new(env).expect("the JVM returned a null JNIEnv"),
-        detach: !attached,
-    })
-}
-
 /// Runs `f` with the current thread attached to il2cpp for the duration,
 /// detaching again once `f` returns (or panics) - see [`attach`].
 ///
@@ -160,7 +84,7 @@ where
 /// dropped when `f` is done).
 ///
 /// See [`run_attached`] for a version that returns an `.await`-able
-/// [`Future`] instead of a [`JoinHandle`].
+/// [`Future`](std::future::Future) instead of a [`JoinHandle`].
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L81-L101>
 pub fn spawn_attached<F, T>(f: F) -> JoinHandle<T>
@@ -177,7 +101,7 @@ where
 ///
 /// The future works with any async runtime. If `f` panics, so does awaiting it.
 ///
-/// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp>
+/// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L103-L115>
 pub fn run_attached<F, T>(f: F) -> AttachedTask<T>
 where
     F: FnOnce() -> T + Send + 'static,
@@ -250,68 +174,6 @@ mod tests {
     use std::task::Wake;
 
     use super::*;
-
-    #[test]
-    fn jvm_is_detached_only_by_what_attached_it() {
-        #[repr(C)]
-        struct FakeVm {
-            functions: *const JniInvokeInterface,
-            attached: bool,
-            error: i32,
-        }
-        const ENV: *mut c_void = NonNull::dangling().as_ptr();
-
-        unsafe extern "system" fn attach(
-            vm: *mut c_void,
-            env: *mut *mut c_void,
-            _: *mut c_void,
-        ) -> i32 {
-            let vm = unsafe { &mut *vm.cast::<FakeVm>() };
-            assert!(!vm.attached);
-            if vm.error == 0 {
-                vm.attached = true;
-                unsafe { *env = ENV };
-            }
-            vm.error
-        }
-        unsafe extern "system" fn detach(vm: *mut c_void) -> i32 {
-            unsafe { (*vm.cast::<FakeVm>()).attached = false };
-            0
-        }
-        unsafe extern "system" fn get_env(vm: *mut c_void, env: *mut *mut c_void, _: i32) -> i32 {
-            if !unsafe { &*vm.cast::<FakeVm>() }.attached {
-                return -2;
-            }
-            unsafe { *env = ENV };
-            0
-        }
-
-        let functions = JniInvokeInterface {
-            reserved: [std::ptr::null_mut(); 3],
-            destroy_java_vm: std::ptr::null(),
-            attach_current_thread: attach,
-            detach_current_thread: detach,
-            get_env,
-        };
-        let vm = &raw mut *Box::leak(Box::new(FakeVm {
-            functions: &functions,
-            attached: false,
-            error: 0,
-        }));
-        let attached = || unsafe { (*vm).attached };
-
-        unsafe {
-            let outer = attach_jvm(vm.cast()).unwrap();
-            assert_eq!(outer.env(), ENV);
-            drop(attach_jvm(vm.cast()).unwrap());
-            assert!(attached());
-            drop(outer);
-            assert!(!attached());
-
-            (*vm).error = -4;
-            assert_eq!(attach_jvm(vm.cast()).err(), Some(-4));
-        }
-    }
 
     struct Unpark(thread::Thread);
     impl Wake for Unpark {

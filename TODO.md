@@ -43,8 +43,8 @@ Feature gaps found by comparing against the current upstream
       caller must ensure the current thread isn't already attached) plus
       `spawn_attached` (safe: a freshly-spawned OS thread is never already
       attached, so it satisfies that invariant by construction). These only
-      attach to **il2cpp**; `attach_jvm` attaches to a JVM as upstream's
-      `attach_thread` does, given its `JavaVM`.
+      attach to **il2cpp**, not to a JVM as upstream's `attach_thread` does; see
+      [#28](https://github.com/QuestPackageManager/quest-hook-rs/issues/28).
       Turned out `il2cpp_thread_attach`/`_detach`/`_current` were only
       extern declarations in the bindgen struct files, not actually wired
       up for dynamic dispatch - had to add them to the `il2cpp_functions!`
