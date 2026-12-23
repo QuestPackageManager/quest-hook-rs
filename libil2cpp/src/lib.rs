@@ -116,6 +116,7 @@ pub use quest_hook_proc_macros::identity as instrument;
 
 mod array;
 mod byref;
+mod char;
 mod class;
 pub mod debug;
 mod exception;
@@ -152,6 +153,7 @@ pub use quest_hook_proc_macros::{unsafe_impl_reference_type, unsafe_impl_value_t
 
 pub use array::Il2CppArray;
 pub use byref::{ByRef, ByRefMut};
+pub use char::{Il2CppChar, SupplementaryCharError, SurrogateError};
 #[doc(hidden)]
 pub use class::GenericClassCache;
 pub use class::{FindMethodError, Il2CppClass};

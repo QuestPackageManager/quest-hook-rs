@@ -39,6 +39,7 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `Il2CppObject` | Base type for all managed (reference) il2cpp objects |
 | `Il2CppClass` | Represents a managed type; used for method/field lookup |
 | `Il2CppString` | Managed UTF-16 string |
+| `Il2CppChar` | A C# `char`: one UTF-16 code unit |
 | `Il2CppArray<T>` | Managed array |
 | `Il2CppException` | Managed exception returned from method invocations |
 | `MethodInfo` | Metadata for a single managed method |
