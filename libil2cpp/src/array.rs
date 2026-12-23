@@ -52,7 +52,7 @@ impl<T: Type> Il2CppArray<T> {
         let items = items.into_iter();
         let len = items.len();
         let (arr, data_ptr) = Self::allocate::<T::Held<'a>>(len);
-        unsafe { Self::fill(data_ptr, len, items) };
+        unsafe { Self::fill(data_ptr, len, items, T::class().holds_references()) };
         unsafe { Self::wrap_mut(arr).into() }
     }
 
@@ -80,7 +80,7 @@ impl<T: Type> Il2CppArray<T> {
         let items = items.into_iter();
         let len = items.len();
         let (arr, data_ptr) = Self::allocate::<&'a T>(len);
-        unsafe { Self::fill(data_ptr, len, items) };
+        unsafe { Self::fill(data_ptr, len, items, T::class().holds_references()) };
         unsafe { Self::wrap_mut(arr).into() }
     }
 
@@ -209,13 +209,22 @@ impl<T: Type> Il2CppArray<T> {
     ///
     /// # Safety
     ///
-    /// `data` must be aligned, and valid for writes of `len` values of `V`
-    unsafe fn fill<V>(data: *mut V, len: usize, mut items: impl Iterator<Item = V>) {
+    /// `data` must be aligned, and valid for writes of `len` values of `V`.
+    /// `references` must be set if they can contain references to objects
+    unsafe fn fill<V>(
+        data: *mut V,
+        len: usize,
+        mut items: impl Iterator<Item = V>,
+        references: bool,
+    ) {
         let slots = unsafe { slice::from_raw_parts_mut(data.cast::<MaybeUninit<V>>(), len) };
         // `slots` goes first, so that no item is taken without a slot for it
         for (slot, item) in slots.iter_mut().zip(items.by_ref()) {
-            // one at a time, as the next item may allocate
-            write_barrier(slot.write(item));
+            let item = slot.write(item);
+            if references {
+                // one at a time, as the next item may allocate
+                write_barrier(item);
+            }
         }
         assert!(
             items.next().is_none(),
@@ -331,6 +340,7 @@ mod serde {
             A: SeqAccess<'de>,
         {
             let (arr, data_ptr) = Il2CppArray::<T>::allocate::<T::Held<'de>>(len);
+            let references = T::class().holds_references();
             for i in 0..len {
                 unsafe {
                     let ptr = data_ptr.add(i);
@@ -338,7 +348,9 @@ mod serde {
                         .next_element()?
                         .ok_or_else(|| Error::invalid_length(i, &"a longer sequence"))?;
                     ptr::write_unaligned(ptr, element);
-                    write_barrier(&mut *ptr);
+                    if references {
+                        write_barrier(&mut *ptr);
+                    }
                 }
             }
             Ok(unsafe { Il2CppArray::wrap_mut(arr).into() })
@@ -467,7 +479,7 @@ mod tests {
     #[test]
     fn fill_stops_at_the_end_of_a_short_iterator() {
         let mut data = [0u8; 3];
-        unsafe { Il2CppArray::<u8>::fill(data.as_mut_ptr(), 3, [1, 2].into_iter()) };
+        unsafe { Il2CppArray::<u8>::fill(data.as_mut_ptr(), 3, [1, 2].into_iter(), false) };
         assert_eq!(data, [1, 2, 0]);
     }
 
@@ -476,7 +488,7 @@ mod tests {
         let mut data = [0u8; 3];
         let ptr = data.as_mut_ptr();
         let result = std::panic::catch_unwind(move || unsafe {
-            Il2CppArray::<u8>::fill(ptr, 2, [1, 2, 3].into_iter());
+            Il2CppArray::<u8>::fill(ptr, 2, [1, 2, 3].into_iter(), false);
         });
         assert!(result.is_err());
         assert_eq!(data, [1, 2, 0]);

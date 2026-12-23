@@ -717,6 +717,17 @@ impl Il2CppClass {
         unsafe { raw::class_value_size(self.raw(), &mut align) as usize }
     }
 
+    /// Whether variables of this class hold references the GC has to know
+    /// about: any of a reference type, and structs with a field which does
+    pub fn holds_references(&self) -> bool {
+        if !self.is_value_type() {
+            return true;
+        }
+        // It aborts if the fields aren't set up yet
+        self.ensure_initialized();
+        unsafe { raw::class_has_references(self.raw()) }
+    }
+
     /// Whether this class represents a C# interface
     pub fn is_interface(&self) -> bool {
         self.raw().flags & raw::TYPE_ATTRIBUTE_INTERFACE != 0

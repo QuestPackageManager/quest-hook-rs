@@ -39,6 +39,7 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn class_is_assignable_from(class: &Il2CppClass, other_class: &Il2CppClass) -> bool;
     pub fn class_get_method_from_name(class: &Il2CppClass, name: *const c_char, args_count: u32) -> Option<&'static MethodInfo>;
     pub fn class_is_valuetype(class: &Il2CppClass) -> bool;
+    pub fn class_has_references(class: &Il2CppClass) -> bool;
     pub fn class_value_size(class: &Il2CppClass, align: &mut u32) -> i32;
     pub fn runtime_class_init(class: &Il2CppClass);
     pub fn class_get_type(class: &Il2CppClass) -> &'static Il2CppType;
