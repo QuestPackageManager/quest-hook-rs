@@ -123,7 +123,7 @@ unsafe impl UnityObject for Transform {}
 
 Only a `#[hook]` has a C# caller to catch the exception. Anywhere else it terminates the process, so check `is_awake()` first.
 
-To use il2cpp from a thread you create, attach it with `thread::spawn_attached`, or `thread::run_attached` to `.await` the result.
+To use il2cpp from a thread you create, attach it with `thread::spawn_attached`.
 
 ```rust
 use quest_hook::libil2cpp::{Gc, Il2CppObject, SafePtr};

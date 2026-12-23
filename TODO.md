@@ -55,10 +55,11 @@ Feature gaps found by comparing against the current upstream
       `tests/gc_alloc.rs` and the overload-resolution work upstream of
       this both document hitting.
 
-- [x] **Async support.** `thread::run_attached(f) -> AttachedTask<T>` runs a
-      closure on a new thread attached to il2cpp, and is a `Future` for its
-      result which works with any executor. An earlier version
-      (`il2cpp_async`) was pulled back out as of `fc3a36b0`.
+- [ ] **Async support.** Awaiting a closure on an attached thread. Two versions
+      were taken back out, see
+      [#29](https://github.com/QuestPackageManager/quest-hook-rs/issues/29).
+      `thread::spawn_attached`'s plain `JoinHandle` covers the fire-and-forget
+      case in the meantime.
 
 - [x] **Bulk introspection/dump helpers.** Implemented in the new
       `libil2cpp/src/debug.rs` module, porting beatsaber-hook's `debug.hpp`:
