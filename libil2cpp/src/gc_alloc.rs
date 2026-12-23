@@ -7,11 +7,16 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-use crate::{CastError, Gc, NonNullGc, RefType};
+use crate::{CastError, Gc, NonNullGc, RefType, write_barrier};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
 /// objects that will be used in the Unity engine.
+///
+/// The GC finds references stored in this memory, but it isn't told when they
+/// are written. After storing any in a [`GcBox`], [`GcVec`] or [`GcHashMap`],
+/// call [`write_barrier`] on what was written, or an incremental collection can
+/// free the objects they refer to. [`SafePtr`] does so itself.
 #[derive(Clone, Copy)]
 pub struct GcAllocator {
     gc_alloc_fixed: GcAllocFixedFn,
@@ -101,7 +106,7 @@ pub type GcHashMap<K, V> = std::collections::HashMap<K, V, GcAllocator>;
 ///
 /// This is essentially an [`Arc<NonNullGc<T>>`] with GC-aware rooting baked
 /// in. Because the handle is strongly typed to `T` (not type-erased),
-/// [`up_cast`](SafePtr::up_cast)/[`down_cast`](SafePtr::down_cast) can't
+/// [`type_cast`](SafePtr::type_cast)/[`cast`](SafePtr::cast) can't
 /// reuse the same allocation across the type change the way a type-erased
 /// handle could - each produces a `SafePtr<U>` backed by its own fresh
 /// root, independently keeping the pointee alive rather than sharing a
@@ -132,9 +137,14 @@ where
         Ptr: Into<NonNullGc<T>>,
     {
         let allocator = GcAllocator::new().expect("GcAllocator not initialized");
-        let handle = Arc::new(Box::new_in(ptr.into(), allocator));
+        let mut root = Box::new_in(ptr.into(), allocator);
+        // An incremental collection which is already under way won't look at
+        // the new root again unless it is told about the write
+        write_barrier(&mut *root);
 
-        Self { handle }
+        Self {
+            handle: Arc::new(root),
+        }
     }
 
     /// Casts `T` to `U` using compiler-checked type conversion, which will fail
