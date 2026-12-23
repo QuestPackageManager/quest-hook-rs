@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Marks a type as a `UnityEngine.Object`, such as a component, a game object or an asset"><title>UnityObject in libil2cpp - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-650bd49d.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="libil2cpp" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (c98d0cb27 2026-08-12)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-d4bd101e.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc trait"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">UnityObject</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../libil2cpp/index.html">libil2cpp</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Unity<wbr>Object</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#safety" title="Safety">Safety</a></li></ul><h3><a href="#dyn-compatibility">Dyn Compatibility</a></h3><h3><a href="#implementors">Implementors</a></h3></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate libil2cpp</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">libil2cpp</a></div><h1>Trait <span class="trait">Unity<wbr>Object</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/libil2cpp/unity.rs.html#49">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe trait UnityObject: <a class="trait" href="trait.RefType.html" title="trait libil2cpp::RefType">RefType</a> { }</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Marks a type as a <code>UnityEngine.Object</code>, such as a component, a game object
+or an asset</p>
+<p>Unity frees the native half of these objects when they are destroyed, as by
+<code>Object.Destroy</code>, but the managed half stays valid for as long as something
+refers to it, so a pointer to one isn’t null.
+Implementing this makes the <a href="trait.GcTracked.html" title="trait libil2cpp::GcTracked"><code>GcTracked</code></a> pointers to the type check for
+that:</p>
+<ul>
+<li><a href="trait.GcTracked.html#method.is_awake" title="method libil2cpp::GcTracked::is_awake"><code>is_awake</code></a> tells whether the object can be used, as
+Unity’s <code>!= null</code> does.</li>
+<li>Dereferencing one which isn’t awake throws a <code>NullReferenceException</code> to
+C#, as using it there would.</li>
+</ul>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>libil2cpp::{Gc, GcTracked, Il2CppObject, UnityObject, unsafe_impl_reference_type};
+
+<span class="attr">#[repr(C)]
+</span><span class="kw">pub struct </span>Transform {
+    object: Il2CppObject,
+}
+<span class="macro">unsafe_impl_reference_type!</span>(<span class="kw">in </span>libil2cpp <span class="kw">for </span>Transform.object =&gt; UnityEngine.Transform);
+<span class="comment">// SAFETY: `UnityEngine.Transform` inherits from `UnityEngine.Object`
+</span><span class="kw">unsafe impl </span>UnityObject <span class="kw">for </span>Transform {}
+
+<span class="kw">fn </span>detach(<span class="kw-2">mut </span>transform: Gc&lt;Transform&gt;) {
+    <span class="kw">if </span>transform.is_awake() {
+        transform.object.invoke_void(<span class="string">"DetachChildren"</span>, ()).unwrap();
+    }
+}</code></pre></div>
+<p>The exception is thrown as by <a href="struct.Il2CppException.html#method.throw" title="method libil2cpp::Il2CppException::throw"><code>Il2CppException::throw</code></a>: inside a
+<code>#[hook]</code>, the C# code which called it can catch it. Anywhere else,
+including in a <a href="https://doc.rust-lang.org/nightly/std/panic/fn.catch_unwind.html" title="fn std::panic::catch_unwind"><code>catch_unwind</code></a> or on a thread
+started by Rust, the process terminates, so check <code>is_awake</code> first there.</p>
+<p>References which don’t go through such a pointer, such as a <code>&amp;mut T</code>
+parameter of a hook or the result of <a href="struct.Gc.html#method.as_ref" title="method libil2cpp::Gc::as_ref"><code>Gc::as_ref</code></a>, aren’t checked.</p>
+<h2 id="safety"><a class="doc-anchor" href="#safety">§</a>Safety</h2>
+<p>The C# class must be <code>UnityEngine.Object</code> or inherit from it, as the state
+of its native half is read without checking the class</p>
+</div></details><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"></div><script src="../trait.impl/libil2cpp/unity/trait.UnityObject.js" async></script></section></div></main></body></html>
