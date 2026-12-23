@@ -143,16 +143,33 @@ mod serde {
 
     use super::Il2CppString;
 
-    use serde::de::{Deserialize, Deserializer};
+    use std::fmt;
+
+    use serde::de::{Deserialize, Deserializer, Error, Visitor};
     use serde::ser::{Serialize, Serializer};
+
+    struct StringVisitor;
+
+    impl Visitor<'_> for StringVisitor {
+        type Value = Gc<Il2CppString>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("a string")
+        }
+
+        // Also called for borrowed and owned strings. The characters are copied
+        // either way, and only a `&str` can't hold ones which were escaped
+        fn visit_str<E: Error>(self, s: &str) -> Result<Self::Value, E> {
+            Ok(Il2CppString::new(s))
+        }
+    }
 
     impl<'de> Deserialize<'de> for Gc<Il2CppString> {
         fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
         where
             D: Deserializer<'de>,
         {
-            let s = <&'de str>::deserialize(deserializer)?;
-            Ok(Il2CppString::new(s))
+            deserializer.deserialize_str(StringVisitor)
         }
     }
 
