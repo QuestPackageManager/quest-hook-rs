@@ -24,6 +24,9 @@ impl Il2CppClass {
     /// [`find_in_assembly`](Self::find_in_assembly) if more than one assembly
     /// can define the name
     ///
+    /// Nested classes are named by the classes they are in, as in
+    /// `Outer/Inner`, with the namespace of the outermost one
+    ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L51-L102>
     #[crate::instrument(level = "debug")]
     pub fn find(namespace: &str, name: &str) -> Option<&'static Self> {
@@ -41,8 +44,9 @@ impl Il2CppClass {
             key
         };
 
+        let (outer, nested) = split_nested(name);
         let c_namespace = CString::new(namespace).unwrap();
-        let c_name = CString::new(name).unwrap();
+        let c_name = CString::new(outer).unwrap();
 
         let domain = unsafe { raw::domain_get() };
 
@@ -59,15 +63,11 @@ impl Il2CppClass {
                 None => continue,
             };
 
-            let class =
-                unsafe { raw::class_from_name(image, c_namespace.as_ptr(), c_name.as_ptr()) }
-                    .map(|class| unsafe { Self::wrap(class) });
+            let class = Self::find_in_image(image, &c_namespace, &c_name, nested);
 
             debug!("class: {class:?} in assembly image {image:?}",);
 
             if let Some(class) = class {
-                class.ensure_initialized();
-
                 debug!("class found: {class}", class = class);
 
                 #[cfg(feature = "cache")]
@@ -84,8 +84,9 @@ impl Il2CppClass {
     /// Find a class by namespace and name in one assembly, such as
     /// `Assembly-CSharp` (the `.dll` extension is optional)
     pub fn find_in_assembly(assembly: &str, namespace: &str, name: &str) -> Option<&'static Self> {
+        let (outer, nested) = split_nested(name);
         let c_namespace = CString::new(namespace).unwrap();
-        let c_name = CString::new(name).unwrap();
+        let c_name = CString::new(outer).unwrap();
         let wanted = assembly.strip_suffix(".dll").unwrap_or(assembly);
 
         let domain = unsafe { raw::domain_get() };
@@ -102,8 +103,24 @@ impl Il2CppClass {
                 image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
             })?;
 
-        let class = unsafe { raw::class_from_name(image, c_namespace.as_ptr(), c_name.as_ptr()) }?;
-        let class = unsafe { Self::wrap(class) };
+        Self::find_in_image(image, &c_namespace, &c_name, nested)
+    }
+
+    /// Finds the class called `name` in an image, then the ones nested in it by
+    /// the names in `nested`, separated by slashes
+    fn find_in_image(
+        image: &raw::Il2CppImage,
+        namespace: &CStr,
+        name: &CStr,
+        nested: Option<&str>,
+    ) -> Option<&'static Self> {
+        let class = unsafe { raw::class_from_name(image, namespace.as_ptr(), name.as_ptr()) }?;
+        let class = nested
+            .into_iter()
+            .flat_map(|names| names.split('/'))
+            .try_fold(unsafe { Self::wrap(class) }, |class, name| {
+                class.find_nested(name)
+            })?;
         class.ensure_initialized();
         Some(class)
     }
@@ -737,6 +754,14 @@ impl Il2CppClass {
     /// [`Il2CppType`] of the class
     pub fn ty(&self) -> &Il2CppType {
         unsafe { Il2CppType::wrap(raw::class_get_type(self.raw())) }
+    }
+}
+
+/// Splits `Outer/Inner/Innermost` into `Outer` and `Inner/Innermost`
+fn split_nested(name: &str) -> (&str, Option<&str>) {
+    match name.split_once('/') {
+        Some((outer, nested)) => (outer, Some(nested)),
+        None => (name, None),
     }
 }
 
@@ -1435,6 +1460,13 @@ mod tests {
         let class = fake_class(0);
         assert!(class.properties().is_empty());
         assert!(class.find_property("Missing").is_none());
+    }
+
+    #[test]
+    fn nested_names_are_split_at_the_first_slash() {
+        assert_eq!(split_nested("Outer"), ("Outer", None));
+        assert_eq!(split_nested("A/B"), ("A", Some("B")));
+        assert_eq!(split_nested("A/B/C"), ("A", Some("B/C")));
     }
 
     #[test]
