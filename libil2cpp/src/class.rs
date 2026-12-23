@@ -44,10 +44,6 @@ impl Il2CppClass {
             key
         };
 
-        let (outer, nested) = split_nested(name);
-        let c_namespace = CString::new(namespace).unwrap();
-        let c_name = CString::new(outer).unwrap();
-
         let domain = unsafe { raw::domain_get() };
 
         let mut assemblies_count = 0;
@@ -63,7 +59,7 @@ impl Il2CppClass {
                 None => continue,
             };
 
-            let class = Self::find_in_image(image, &c_namespace, &c_name, nested);
+            let class = Self::find_in_image_by_parts(image, namespace, name, &[]);
 
             debug!("class: {class:?} in assembly image {image:?}",);
 
@@ -87,9 +83,6 @@ impl Il2CppClass {
     /// Find a class by namespace and name in one assembly, such as
     /// `Assembly-CSharp` (the `.dll` extension is optional)
     pub fn find_in_assembly(assembly: &str, namespace: &str, name: &str) -> Option<&'static Self> {
-        let (outer, nested) = split_nested(name);
-        let c_namespace = CString::new(namespace).unwrap();
-        let c_name = CString::new(outer).unwrap();
         let wanted = assembly.strip_suffix(".dll").unwrap_or(assembly);
 
         let domain = unsafe { raw::domain_get() };
@@ -106,24 +99,40 @@ impl Il2CppClass {
                 image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
             })?;
 
-        Self::find_in_image(image, &c_namespace, &c_name, nested)
+        Self::find_in_image_by_parts(image, namespace, name, &[])
     }
 
-    /// Finds the class called `name` in an image, then the ones nested in it by
-    /// the names in `nested`, separated by slashes
-    fn find_in_image(
+    /// Find a class in an image by its full name in C#, as in
+    /// `Namespace.Outer+Inner`
+    ///
+    /// The name is read as `Assembly.GetType` does, up to the last dot of the
+    /// outermost class being the namespace. Generic arguments, arrays and
+    /// escaped characters aren't supported
+    pub fn find_in_image(image: &raw::Il2CppImage, name: &str) -> Option<&'static Self> {
+        let (namespace, class, nested) = parse_full_name(name);
+        Self::find_in_image_by_parts(image, namespace, class, &nested)
+    }
+
+    /// Find a class in an image by its namespace and name, or one nested in it
+    /// by the names of the classes on the way there, from the outside in
+    pub fn find_in_image_by_parts(
         image: &raw::Il2CppImage,
-        namespace: &CStr,
-        name: &CStr,
-        nested: Option<&str>,
+        namespace: &str,
+        class: &str,
+        nested: &[&str],
     ) -> Option<&'static Self> {
+        let namespace = CString::new(namespace).unwrap();
+        // il2cpp has nested classes as `Outer/Inner`, in the namespace of the
+        // outermost one
+        let mut name = class.to_owned();
+        for nested in nested {
+            name.push('/');
+            name.push_str(nested);
+        }
+        let name = CString::new(name).unwrap();
+
         let class = unsafe { raw::class_from_name(image, namespace.as_ptr(), name.as_ptr()) }?;
-        let class = nested
-            .into_iter()
-            .flat_map(|names| names.split('/'))
-            .try_fold(unsafe { Self::wrap(class) }, |class, name| {
-                class.find_nested(name)
-            })?;
+        let class = unsafe { Self::wrap(class) };
         class.ensure_initialized();
         Some(class)
     }
@@ -770,12 +779,14 @@ impl Il2CppClass {
     }
 }
 
-/// Splits `Outer/Inner/Innermost` into `Outer` and `Inner/Innermost`
-fn split_nested(name: &str) -> (&str, Option<&str>) {
-    match name.split_once('/') {
-        Some((outer, nested)) => (outer, Some(nested)),
-        None => (name, None),
-    }
+/// Splits `Namespace.Outer+Inner` into the namespace, the outermost class and
+/// the ones nested in it
+fn parse_full_name(name: &str) -> (&str, &str, Vec<&str>) {
+    let mut classes = name.split('+');
+    let outermost = classes.next().unwrap_or_default();
+    // only here, as the names of nested classes can contain dots
+    let (namespace, class) = outermost.rsplit_once('.').unwrap_or(("", outermost));
+    (namespace, class, classes.collect())
 }
 
 /// Compatibility name for class caches emitted by earlier type macros.
@@ -1534,10 +1545,13 @@ mod tests {
     }
 
     #[test]
-    fn nested_names_are_split_at_the_first_slash() {
-        assert_eq!(split_nested("Outer"), ("Outer", None));
-        assert_eq!(split_nested("A/B"), ("A", Some("B")));
-        assert_eq!(split_nested("A/B/C"), ("A", Some("B/C")));
+    fn full_names_are_parsed_like_in_csharp() {
+        assert_eq!(parse_full_name("Outer"), ("", "Outer", vec![]));
+        assert_eq!(parse_full_name("A.B.Outer"), ("A.B", "Outer", vec![]));
+        assert_eq!(
+            parse_full_name("A.B.Outer+Inner+<C.D.E>d__1"),
+            ("A.B", "Outer", vec!["Inner", "<C.D.E>d__1"])
+        );
     }
 
     #[test]
