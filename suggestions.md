@@ -1,5 +1,12 @@
 # `libil2cpp` Code Review — Suggestions
 
+> **Status:** everything below has been addressed except **13** (renaming
+> `get_pointer`). The impl **14** is about no longer exists.
+> For **5** and **17**, `ByRef` deliberately compares addresses and has no
+> lifetime, and documents both. **10** is intentional, and documented. For
+> **16** the commented-out code was removed. Line numbers and snippets are from
+> the time of the review.
+
 ---
 
 ## Logic Errors / Bugs

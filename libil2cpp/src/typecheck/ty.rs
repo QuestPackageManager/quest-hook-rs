@@ -1,7 +1,17 @@
+use std::convert::Infallible;
+
 use crate::{
-    Il2CppClass, Il2CppException, Il2CppObject, Il2CppReflectionMethod, Il2CppReflectionType,
-    Il2CppString, Il2CppType, MethodInfo,
+    Builtin, Il2CppClass, Il2CppException, Il2CppObject, Il2CppReflectionMethod,
+    Il2CppReflectionType, Il2CppString, Il2CppType, MethodInfo, RefType,
 };
+
+/// [`Type::Kind`] of types which are laid out as the C# type
+#[derive(Debug)]
+pub enum InstanceKind {}
+
+/// [`Type::Kind`] of types which are a pointer to an instance of the C# type
+#[derive(Debug)]
+pub enum PointerKind {}
 
 /// Trait implemented by Rust types that are also C# types
 ///
@@ -11,10 +21,16 @@ use crate::{
 pub unsafe trait Type: 'static {
     /// Type of the values held in variables of the type
     type Held<'a>;
-    /// Non-generic version of [`Held`].
+    /// Non-generic version of [`Held`](Self::Held).
     type HeldRaw;
+    /// [`InstanceKind`] if the type is laid out as the C# type, or
+    /// [`PointerKind`] if it is a pointer to that, such as [`Gc<T>`](crate::Gc)
+    ///
+    /// A reference to a pointer doesn't point to the instance, so it can't be
+    /// used as the `this` argument of a method.
+    type Kind = InstanceKind;
 
-    /// Namespace containingthe class the type represents
+    /// Namespace containing the class the type represents
     const NAMESPACE: &'static str;
     /// Name of the class the type represents
     const CLASS_NAME: &'static str;
@@ -25,6 +41,14 @@ pub unsafe trait Type: 'static {
     ///
     /// `Held` must be a single pointer if this is `true`.
     const HELD_NON_NULL: bool = false;
+
+    /// Whether values of the type are objects, which start with an
+    /// [`Il2CppObject`] header. This is what
+    /// [`unsafe_impl_reference_type!`](crate::unsafe_impl_reference_type) sets
+    ///
+    /// Without it, calling a method of a struct on a boxed instance of the
+    /// struct passes the header as the struct.
+    const HAS_HEADER: bool = false;
 
     /// [`Il2CppClass`] of the type
     fn class() -> &'static Il2CppClass {
@@ -148,10 +172,12 @@ pub(crate) unsafe fn is_invalid_null<T: Type>(held: *const T::Held<'_>) -> bool 
     T::HELD_NON_NULL && unsafe { held.cast::<*const ()>().read() }.is_null()
 }
 
-// implement type for pointers
-unsafe impl<T: Type> Type for *mut T {
+// Pointers to reference types are how variables of them are held. C# holds
+// value types themselves, so a pointer to one is not a value of any type here
+unsafe impl<T: RefType> Type for *mut T {
     type Held<'a> = Option<&'a mut T>;
     type HeldRaw = *mut T;
+    type Kind = PointerKind;
 
     const NAMESPACE: &'static str = T::NAMESPACE;
     const CLASS_NAME: &'static str = T::CLASS_NAME;
@@ -173,12 +199,13 @@ unsafe impl<T: Type> Type for *mut T {
     }
 
     fn matches_value_parameter(ty: &Il2CppType) -> bool {
-        T::matches_value_argument(ty)
+        T::matches_value_parameter(ty)
     }
 }
-unsafe impl<T: Type> Type for *const T {
+unsafe impl<T: RefType> Type for *const T {
     type Held<'a> = Option<&'a mut T>;
     type HeldRaw = *mut T;
+    type Kind = PointerKind;
 
     const NAMESPACE: &'static str = T::NAMESPACE;
     const CLASS_NAME: &'static str = T::CLASS_NAME;
@@ -200,7 +227,50 @@ unsafe impl<T: Type> Type for *const T {
     }
 
     fn matches_value_parameter(ty: &Il2CppType) -> bool {
-        T::matches_value_argument(ty)
+        T::matches_value_parameter(ty)
+    }
+}
+
+/// `System.Void`, which methods can return, but nothing can hold. So it isn't a
+/// [`ValueType`](crate::ValueType), although C# calls it a struct
+unsafe impl Type for () {
+    type Held<'a> = Infallible;
+    type HeldRaw = Infallible;
+
+    const NAMESPACE: &'static str = "System";
+    const CLASS_NAME: &'static str = "Void";
+
+    // There are no instances to call methods on
+    fn matches_this_argument(method: &MethodInfo) -> bool {
+        method.is_static()
+    }
+
+    fn matches_this_parameter(_: &MethodInfo) -> bool {
+        false
+    }
+
+    fn matches_reference_argument(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_value_argument(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_reference_parameter(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_value_parameter(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_returned(ty: &Il2CppType) -> bool {
+        ty.is_builtin(Builtin::Void)
+    }
+
+    fn matches_return(ty: &Il2CppType) -> bool {
+        ty.is_builtin(Builtin::Void)
     }
 }
 
@@ -217,7 +287,6 @@ crate::unsafe_impl_value_type!(in crate for isize => System.IntPtr);
 crate::unsafe_impl_value_type!(in crate for f32 => System.Single);
 crate::unsafe_impl_value_type!(in crate for f64 => System.Double);
 crate::unsafe_impl_value_type!(in crate for bool => System.Boolean);
-crate::unsafe_impl_value_type!(in crate for char => System.Char);
 
 crate::unsafe_impl_reference_type!(in crate for Il2CppException => System.Exception);
 crate::unsafe_impl_reference_type!(in crate for Il2CppObject => System.Object);

@@ -17,9 +17,6 @@
 //! on Android), since this crate has no JNI/JVM handle to do that with.
 //! Calling into JNI from a thread attached here still needs its own
 //! `AttachCurrentThread` call.
-//!
-//! See [`crate::r#async`] for an `.await`-able equivalent of
-//! [`spawn_attached`], built on top of [`attached_invoke`].
 
 use std::thread::{self, JoinHandle};
 
@@ -78,10 +75,6 @@ where
 /// `f` and detaches again before exiting - the safe, ergonomic entry point
 /// built on [`attached_invoke`] (safe because the one guard it creates is
 /// dropped when `f` is done).
-///
-/// See [`crate::r#async::il2cpp_async`] for a version that returns an
-/// `.await`-able [`Future`](std::future::Future) instead of a
-/// [`JoinHandle`].
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L81-L101>
 pub fn spawn_attached<F, T>(f: F) -> JoinHandle<T>

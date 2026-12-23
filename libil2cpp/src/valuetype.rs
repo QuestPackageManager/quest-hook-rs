@@ -1,10 +1,26 @@
 use std::fmt::{self, Debug, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{Arguments, Gc, Il2CppObject, RefType, Returned, Type};
+use crate::typecheck::ty::InstanceKind;
+use crate::{Argument, Arguments, Gc, Il2CppObject, RefType, Returned, Type};
 
-/// Extension trait for value types providing additional functionality
-pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
+/// C# structs and enums, which are held by value
+///
+/// This is implemented for every [`Type`] which is one. Pointers such as
+/// [`Gc<T>`] are held by value too, but aren't value types:
+///
+/// ```compile_fail,E0271
+/// fn assert_value_type<T: libil2cpp::ValueType>() {}
+/// assert_value_type::<libil2cpp::Gc<libil2cpp::Il2CppObject>>();
+/// ```
+///
+/// Neither is `()`, or `System.Void`, which has no values in C#:
+///
+/// ```compile_fail,E0271
+/// fn assert_value_type<T: libil2cpp::ValueType>() {}
+/// assert_value_type::<()>();
+/// ```
+pub trait ValueType: for<'a> Type<Held<'a> = Self, Kind = InstanceKind> + Sized {
     /// Invokes the method with the given name on `self` using the given
     /// arguments, with type checking
     ///
@@ -34,6 +50,40 @@ pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
         unsafe { method.invoke_unchecked(self, args) }
     }
 
+    /// Loads a value from the field of the struct with the given name, with
+    /// type checking
+    ///
+    /// # Panics
+    ///
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons [`FieldInfo::load_from_value`](crate::FieldInfo::load_from_value)
+    /// does
+    fn load_field<T>(&mut self, field: &str) -> T::Held<'_>
+    where
+        T: Type,
+    {
+        Self::class()
+            .expect_field(field)
+            .load_from_value::<Self, T>(self)
+    }
+
+    /// Stores a given value into the field of the struct with the given name,
+    /// with type checking
+    ///
+    /// # Panics
+    ///
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons
+    /// [`FieldInfo::store_into_value`](crate::FieldInfo::store_into_value) does
+    fn store_field<A>(&mut self, field: &str, value: A)
+    where
+        A: Argument,
+    {
+        Self::class()
+            .expect_field(field)
+            .store_into_value(self, value);
+    }
+
     /// Converts the value type into a boxed value type, which is a reference
     /// type.
     fn as_boxed(&mut self) -> Gc<BoxedValue<Self>> {
@@ -41,7 +91,7 @@ pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
     }
 }
 
-impl<T> ValueType for T where T: for<'a> Type<Held<'a> = T> {}
+impl<T> ValueType for T where T: for<'a> Type<Held<'a> = T, Kind = InstanceKind> {}
 
 /// A boxed C# value type sitting on the GC heap - the result of boxing a
 /// [`ValueType`] (see [`crate::raw::value_box_alloc`]).
@@ -116,6 +166,8 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
     const NAMESPACE: &'static str = T::NAMESPACE;
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
+
+    const HAS_HEADER: bool = true;
 
     fn class() -> &'static crate::Il2CppClass {
         T::class()

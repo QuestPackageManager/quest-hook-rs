@@ -1,10 +1,33 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{Argument, Returned, Type, write_barrier};
+use crate::typecheck::ty::PointerKind;
+use crate::{Argument, Type, write_barrier};
 
-/// TODO: Add lifetime param
-/// Wrapper type which implies the type is ``ByRef`` managed lifetime
+/// A C# `ref`, `out` or `in`: a pointer to a variable holding a `T`
+///
+/// This can be passed to methods, and received and returned by hooks. A method
+/// called from Rust can't return one, as il2cpp gives back a copy of what the
+/// `ref` it returned points to. Use `T` as the return type to receive that:
+///
+/// ```compile_fail,E0277
+/// # fn f(object: &mut libil2cpp::Il2CppObject) {
+/// let count: libil2cpp::ByRef<i32> = object.invoke("get_CountRef", ()).unwrap();
+/// # }
+/// ```
+///
+/// # Validity
+/// Like a [`Gc<T>`](crate::Gc), this doesn't track the lifetime of what it
+/// points to, even though no `unsafe` is needed to use it. The variable can be
+/// a local of the calling method, so one received by a hook must not be used
+/// after the hook returns, nor one made from a reference after the value is
+/// moved or dropped. Doing so is undefined behaviour.
+///
+/// It can be sent to and shared between threads if `T` can, for as long as the
+/// variable exists. As in C#, access to it isn't synchronized.
+///
+/// Two of these are equal if they point to the same variable. Dereference them
+/// to compare the values.
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/byref.hpp>
 #[repr(transparent)]
@@ -16,8 +39,8 @@ where
 pub type ByRefMut<T> = ByRef<T>;
 
 /// Trait alias for types that can be used with the `ByRef` wrapper.
-pub trait ReffableType: Type + Returned + Argument {}
-impl<T: Type + Returned + Argument> ReffableType for T {}
+pub trait ReffableType: Type + Argument {}
+impl<T: Type + Argument> ReffableType for T {}
 
 impl<'a, T> ByRef<T>
 where
@@ -48,6 +71,9 @@ where
     }
 
     /// Converts the current `ByRef` instance to a reference to the actual type.
+    ///
+    /// Its lifetime is up to the caller, and must not be longer than that of
+    /// the variable
     pub fn into_actual(self) -> &'a T {
         unsafe { &*self.0 }
     }
@@ -65,6 +91,8 @@ where
     type Held<'b> = Self;
 
     type HeldRaw = *mut T;
+
+    type Kind = PointerKind;
 
     const NAMESPACE: &'static str = T::NAMESPACE;
 
@@ -110,9 +138,11 @@ where
     }
 }
 
-// // Should I do this or force to implement these on a wrapper?
-unsafe impl<T> Send for ByRef<T> where T: ReffableType {}
-unsafe impl<T> Sync for ByRef<T> where T: ReffableType {}
+// SAFETY: this gives out both `&T` and `&mut T` like a `&mut T` would, except
+// that copies of it can be on several threads, which both need `T` to be `Send`
+// and `Sync`
+unsafe impl<T> Send for ByRef<T> where T: ReffableType + Send + Sync {}
+unsafe impl<T> Sync for ByRef<T> where T: ReffableType + Send + Sync {}
 
 impl<'a, T> From<&'a mut T> for ByRef<T>
 where
@@ -143,19 +173,13 @@ where
 }
 impl<T> PartialEq for ByRef<T>
 where
-    T: PartialEq,
     T: ReffableType,
 {
     fn eq(&self, other: &Self) -> bool {
         self.0.eq(&other.0)
     }
 }
-impl<T> Eq for ByRef<T>
-where
-    T: Eq,
-    T: ReffableType,
-{
-}
+impl<T> Eq for ByRef<T> where T: ReffableType {}
 
 impl<T> Debug for ByRef<T>
 where
@@ -191,5 +215,27 @@ where
 {
     fn as_mut(&mut self) -> &mut T {
         unsafe { &mut *self.0 }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn is_send_and_sync_if_the_value_is() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<ByRef<i32>>();
+        assert_send_sync::<ByRef<crate::Gc<crate::Il2CppObject>>>();
+    }
+
+    #[test]
+    fn equality_is_that_of_the_variable() {
+        let (mut a, mut b) = (1, 1);
+        let (a, b) = (ByRef::new(&mut a), ByRef::new(&mut b));
+        let copy = a;
+        assert_eq!(a, copy);
+        assert_ne!(a, b);
+        assert_eq!(*a, *b);
     }
 }

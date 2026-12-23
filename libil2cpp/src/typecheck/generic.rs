@@ -26,6 +26,8 @@ pub trait Generics {
     fn classes() -> Vec<&'static Il2CppClass>;
 }
 
+/// No generic arguments. `()` is also `System.Void`, but C# doesn't allow that
+/// as one
 impl Generics for () {
     const COUNT: usize = 0;
 
@@ -35,9 +37,22 @@ impl Generics for () {
 }
 
 impl<T: Type> Generics for T {
-    const COUNT: usize = 1;
+    default const COUNT: usize = 1;
 
-    fn classes() -> Vec<&'static Il2CppClass> {
+    default fn classes() -> Vec<&'static Il2CppClass> {
         vec![T::class()]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unit_is_no_arguments() {
+        // unlike every other `Type`, which is one argument
+        assert_eq!(<() as Generics>::COUNT, 0);
+        assert!(<() as Generics>::classes().is_empty());
+        assert_eq!(<i32 as Generics>::COUNT, 1);
     }
 }

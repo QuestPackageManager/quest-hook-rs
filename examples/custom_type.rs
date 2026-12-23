@@ -1,6 +1,8 @@
 use libil2cpp::{Gc, Il2CppArray, ObjectExt, RefType, Type};
 use quest_hook::hook;
-use quest_hook::libil2cpp::{unsafe_impl_reference_type, unsafe_impl_value_type, Il2CppObject};
+use quest_hook::libil2cpp::{
+    unsafe_impl_reference_type, unsafe_impl_value_type, Il2CppObject, UnityObject,
+};
 use tracing::debug;
 
 // A C# struct (UnityEngine.Vector3) - a plain, non-generic value type.
@@ -22,6 +24,10 @@ pub struct Transform {
     object: Il2CppObject,
 }
 unsafe_impl_reference_type!(in quest_hook::libil2cpp for Transform.object => UnityEngine.Transform);
+// Makes pointers such as `Gc<Transform>` check whether the object was destroyed
+// before it is used.
+// SAFETY: `UnityEngine.Transform` inherits from `UnityEngine.Object`
+unsafe impl UnityObject for Transform {}
 
 // A C# struct (System.Nullable<T>) - a generic value type. Its layout
 // mirrors the real Nullable<T>: a `bool` flag followed by the value itself.

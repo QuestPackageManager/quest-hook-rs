@@ -24,7 +24,7 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 |---------|-------------|
 | `il2cpp_v39` | il2cpp metadata v39 (Unity 6000.3). Enables `bindgen`. |
 | `il2cpp_v31` | il2cpp from Unity 2021+ |
-| `il2cpp_v29` | il2cpp from Unity 2019–2020 |
+| `il2cpp_v29` | il2cpp from Unity 2019–2020. Enables `bindgen`. |
 | `il2cpp_v24` | il2cpp from Unity 2018 |
 | `unity2018` | Unity 2018 (legacy alias for `il2cpp_v24`) |
 | `bindgen` | Generate bindings for v29, v31, or v39 from headers restored with QPM2 (recommended) |
@@ -39,11 +39,17 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `Il2CppObject` | Base type for all managed (reference) il2cpp objects |
 | `Il2CppClass` | Represents a managed type; used for method/field lookup |
 | `Il2CppString` | Managed UTF-16 string |
+| `Il2CppStr` | Contents of an `Il2CppString`, with methods such as `starts_with`, `split` and `replace` |
+| `Il2CppChar` | A C# `char`: one UTF-16 code unit |
 | `Il2CppArray<T>` | Managed array |
+| `Il2CppList<T>` | Managed `System.Collections.Generic.List<T>` |
 | `Il2CppException` | Managed exception returned from method invocations |
 | `MethodInfo` | Metadata for a single managed method |
 | `FieldInfo` | Metadata for a single managed field |
 | `Gc<T>` | Garbage-collected pointer wrapper |
+| `SafePtr<T>` | Keeps an object alive for as long as it exists |
+| `GcTracked` | Trait of the pointers above |
+| `UnityObject` | Marks a type as a `UnityEngine.Object`, so that the pointers check whether it was destroyed |
 | `ByRef<T>` / `ByRefMut<T>` | Pass managed values by reference across the FFI boundary |
 
 ## Usage
@@ -55,19 +61,21 @@ use libil2cpp::{Il2CppObject, Il2CppString};
 
 fn log_scene_name(scene: &mut Il2CppObject) {
     let name: &Il2CppString = scene.invoke("get_name", ()).unwrap();
-    println!("Scene: {}", name.as_str().unwrap());
+    println!("Scene: {name}");
 }
 ```
 
-### Looking up a class and calling a static method
+### Using the static methods and fields of a class
 
 ```rust
-use libil2cpp::Il2CppClass;
+use libil2cpp::{Il2CppClass, Il2CppString};
 
-let class = Il2CppClass::find("UnityEngine", "Debug").unwrap();
-let method = class.find_method::<(&Il2CppString,), (), 1>("Log").unwrap();
-// unsafe: you must ensure the method signature matches
-unsafe { method.invoke_unchecked(std::ptr::null_mut(), (msg,)) }.unwrap();
+let debug = Il2CppClass::find("UnityEngine", "Debug").unwrap();
+// The method is looked up by its name and the types of the arguments
+debug.invoke_void("Log", (Il2CppString::new("Hello!"),)).unwrap();
+
+let math = Il2CppClass::find("System", "Math").unwrap();
+let pi = math.load::<f64>("PI");
 ```
 
 ### Implementing custom il2cpp types
@@ -100,7 +108,7 @@ pub struct List<T: Type> {
 }
 
 // Maps to System.Collections.Generic.List<T>
-unsafe_impl_reference_type!(in libil2cpp for List<T> => System.Collections.Generic.List<T>);
+unsafe_impl_reference_type!(in libil2cpp for List<T>.object => System.Collections.Generic.List<T>);
 ```
 
 ## Module layout
@@ -110,14 +118,20 @@ libil2cpp/
 ├── src/
 │   ├── array.rs          # Il2CppArray<T>
 │   ├── byref.rs          # ByRef / ByRefMut wrappers
+│   ├── char.rs           # Il2CppChar
 │   ├── class.rs          # Il2CppClass — type/method/field lookup
 │   ├── exception.rs      # Il2CppException
 │   ├── field_info.rs     # FieldInfo
 │   ├── gc.rs             # Gc<T> garbage-collected pointer
+│   ├── gc_alloc.rs       # SafePtr<T>, GcAllocator
+│   ├── list.rs           # Il2CppList<T>
 │   ├── method_info.rs    # MethodInfo, Result, Void
 │   ├── object.rs         # Il2CppObject
+│   ├── str.rs            # Il2CppStr
 │   ├── string.rs         # Il2CppString
+│   ├── thread.rs         # Attaching threads to il2cpp
 │   ├── ty.rs             # Il2CppType / Il2CppReflectionType
+│   ├── unity.rs          # UnityObject, GcTracked
 │   ├── valuetype.rs      # ValueType helpers
 │   ├── typecheck/        # Argument/Parameter/Return type checking
 │   └── raw/              # Raw C types and dynamically loaded functions

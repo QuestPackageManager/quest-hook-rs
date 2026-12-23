@@ -15,10 +15,10 @@ Feature gaps found by comparing against the current upstream
       `MethodInfo` pointers plus `name`/`parent`, so this only needed a
       safe wrapper, not new `raw::functions` entries.
 
-- [ ] **`List<T>` wrapper.** Upstream's `listw.hpp` (`ListW<T>`) wraps
-      `System.Collections.Generic.List<T>` (`Add`, indexing, iteration,
-      etc). `libil2cpp/src/array.rs` only covers `T[]`; no generic-List
-      equivalent exists.
+- [x] **`List<T>` wrapper.** Implemented as `Il2CppList<T>` in
+      `libil2cpp/src/list.rs`, the counterpart of upstream's `listw.hpp`
+      (`ListW<T>`). It works on the list's fields directly rather than
+      invoking its methods, which may have been stripped from the game.
 
 - [x] **Vtable-slot method lookup.** Implemented in `class.rs`:
       `Il2CppClass::find_method_by_slot` (single-class, no hierarchy walk -
@@ -42,9 +42,9 @@ Feature gaps found by comparing against the current upstream
       `libil2cpp/src/thread.rs` module: `attach`/`attached_invoke` (unsafe -
       caller must ensure the current thread isn't already attached) plus
       `spawn_attached` (safe: a freshly-spawned OS thread is never already
-      attached, so it satisfies that invariant by construction). Only
-      attaches to **il2cpp**, not a JVM - unlike upstream's
-      `attach_thread`, this crate has no JNI/JVM handle to attach with.
+      attached, so it satisfies that invariant by construction). These only
+      attach to **il2cpp**, not to a JVM as upstream's `attach_thread` does; see
+      [#28](https://github.com/QuestPackageManager/quest-hook-rs/issues/28).
       Turned out `il2cpp_thread_attach`/`_detach`/`_current` were only
       extern declarations in the bindgen struct files, not actually wired
       up for dynamic dispatch - had to add them to the `il2cpp_functions!`
@@ -55,15 +55,11 @@ Feature gaps found by comparing against the current upstream
       `tests/gc_alloc.rs` and the overload-resolution work upstream of
       this both document hitting.
 
-- [ ] **Async support.** A runtime-agnostic `il2cpp_async(f) -> AttachedTask<T>`
-      (hand-rolled `Future`, bridging a background `attached_invoke` thread's
-      completion via a `Mutex<State<T>>` + `Waker`) was prototyped in
-      `libil2cpp/src/async.rs`, including 4 unit tests for the polling/waking
-      bridge, but was pulled back out - not part of the tree as of the
-      `fc3a36b0` ("thread attachment detachment") commit, which kept
-      `thread.rs` but not `async.rs`. Revisit if it turns out to be worth the
-      surface area; `thread::spawn_attached`'s plain `JoinHandle` covers the
-      fire-and-forget case in the meantime.
+- [ ] **Async support.** Awaiting a closure on an attached thread. Two versions
+      were taken back out, see
+      [#29](https://github.com/QuestPackageManager/quest-hook-rs/issues/29).
+      `thread::spawn_attached`'s plain `JoinHandle` covers the fire-and-forget
+      case in the meantime.
 
 - [x] **Bulk introspection/dump helpers.** Implemented in the new
       `libil2cpp/src/debug.rs` module, porting beatsaber-hook's `debug.hpp`:
@@ -130,11 +126,13 @@ Feature gaps found by comparing against the current upstream
       Needed a fair bit of supporting groundwork, in two passes:
         - `Il2CppType::generic_parameter_index()` - identifies an
           `IL2CPP_TYPE_VAR`/`_MVAR` placeholder type and reads its 0-based
-          position, version-conditionally: `il2cpp_v31`/`il2cpp_v29` store a
-          handle (a pointer straight into il2cpp's mmap'd global metadata
-          file, at the parameter's own metadata entry - see
-          `raw::Il2CppGenericParameter`'s `num` field), `il2cpp_v24`/
-          `unity2018` store the index directly, no indirection.
+          position from the handle `il2cpp_v29` and later store (a pointer
+          straight into il2cpp's mmap'd global metadata file, at the
+          parameter's own metadata entry - see
+          `raw::Il2CppGenericParameter`'s `num` field). `il2cpp_v24`/
+          `unity2018` store an index into the metadata of the whole game
+          instead, so there the position is found by comparing it with the
+          first parameter of the method's generic container.
         - `raw::Il2CppGenericParameter` - added
           `vm/GlobalMetadataFileInternals.h` to `wrapper.h` so this is
           bindgen-generated (confirmed exact field-for-field match against

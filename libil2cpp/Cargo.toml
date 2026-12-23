@@ -30,7 +30,7 @@ libc = { version = "0.2", optional = true }
 default = []
 il2cpp_v39 = ["bindgen"]
 il2cpp_v31 = []
-il2cpp_v29 = []
+il2cpp_v29 = ["bindgen"]
 il2cpp_v24 = []
 unity2018 = []
 # whether to use bindgen to generate bindings at build time

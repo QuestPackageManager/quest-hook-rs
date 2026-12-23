@@ -1,4 +1,10 @@
-use crate::{Il2CppArray, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw, raw};
+use std::mem::MaybeUninit;
+use std::ptr;
+
+use crate::array::element_class;
+use crate::{
+    Il2CppArray, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw, raw, write_barrier,
+};
 
 /// A rectangular managed array, e.g. `RankedArray<i32, 2>` for `int[,]`.
 /// Rank one represents a bounded `T[*]`. Use [`Il2CppArray`] for `T[]`.
@@ -47,6 +53,46 @@ impl<T: Type, const RANK: u32> RankedArray<T, RANK> {
         }
         (length == self.len()).then_some(offset)
     }
+
+    /// Element at the given managed indices, one for each dimension, or `None`
+    /// for an invalid shape or out-of-bounds indices
+    ///
+    /// # Panics
+    ///
+    /// Panics if `T` can't be null, as for [`NonNullGc`](crate::NonNullGc), but
+    /// the element is
+    pub fn get(&self, indices: &[i32]) -> Option<&T::Held<'_>> {
+        let offset = self.linear_index(indices)?;
+        // SAFETY: the offset is within the array, whose elements were checked
+        // to be stored as `T::Held` when its class was resolved
+        unsafe {
+            let element = self.0.data().add(offset);
+            Il2CppArray::<T>::assert_no_invalid_null(element, 1);
+            Some(&*element)
+        }
+    }
+
+    /// Stores `value` at the given managed indices, telling the GC about it
+    ///
+    /// # Panics
+    ///
+    /// Panics if the number of indices isn't the array's rank, or they are out
+    /// of bounds
+    pub fn set(&mut self, indices: &[i32], value: T::Held<'_>) {
+        let Some(offset) = self.linear_index(indices) else {
+            panic!(
+                "indices {indices:?} are out of bounds of an array with {:?}",
+                self.bounds()
+            );
+        };
+        // SAFETY: as in `get`. The lifetime of `T::Held` only describes the
+        // borrow of the value, which the array itself doesn't keep
+        unsafe {
+            let slot = self.0.data().cast_mut().add(offset);
+            ptr::write(slot.cast(), value);
+            write_barrier(&mut *slot.cast::<MaybeUninit<T::Held<'_>>>());
+        }
+    }
 }
 
 impl<T: Type, const RANK: u32> AsRef<Il2CppObject> for RankedArray<T, RANK> {
@@ -75,12 +121,14 @@ unsafe impl<T: Type, const RANK: u32> Type for RankedArray<T, RANK> {
     const NAMESPACE: &'static str = "System";
     const CLASS_NAME: &'static str = "Array";
 
+    const HAS_HEADER: bool = true;
+
     fn class() -> &'static Il2CppClass {
         assert!(
             (1..=255).contains(&RANK),
             "invalid IL2CPP array rank {RANK}"
         );
-        let element = T::class().raw();
+        let element = element_class::<T>().raw();
         let class = if RANK == 1 {
             unsafe { raw::bounded_array_class_get(element, RANK, true) }
         } else {
@@ -156,6 +204,41 @@ mod tests {
         header.max_length = 5;
         let inconsistent = unsafe { RankedArray::<i32, 2>::wrap(&header) };
         assert_eq!(inconsistent.linear_index(&[-1, 5]), None);
+    }
+
+    #[test]
+    fn elements_are_accessed_in_row_major_order() {
+        #[repr(C)]
+        struct FakeArray {
+            header: raw::Il2CppArray,
+            data: [u8; 6],
+        }
+
+        let bound = |length, lower_bound| raw::Il2CppArrayBounds {
+            length,
+            lower_bound,
+        };
+        let mut bounds = [bound(2, -1), bound(3, 5)];
+        let mut class: raw::Il2CppClass = unsafe { std::mem::zeroed() };
+        class.rank = 2;
+        let mut header: raw::Il2CppArray = unsafe { std::mem::zeroed() };
+        header.obj.__bindgen_anon_1.klass = &mut class;
+        header.bounds = bounds.as_mut_ptr();
+        header.max_length = 6;
+        let mut array = FakeArray {
+            header,
+            data: [0, 1, 2, 3, 4, 5],
+        };
+        // elements narrower than a pointer, so that no barrier needs a runtime
+        let array: &mut RankedArray<u8, 2> =
+            unsafe { WrapRaw::wrap_mut(&mut *(&raw mut array).cast()) };
+
+        assert_eq!(array.get(&[-1, 7]), Some(&2));
+        assert_eq!(array.get(&[0, 5]), Some(&3));
+        assert_eq!(array.get(&[1, 5]), None);
+        array.set(&[0, 5], 9);
+        assert_eq!(array.get(&[0, 5]), Some(&9));
+        assert_eq!(array.get(&[-1, 7]), Some(&2));
     }
 
     #[test]

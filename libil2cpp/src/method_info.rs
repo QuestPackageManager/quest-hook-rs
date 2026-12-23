@@ -7,18 +7,9 @@ use std::{fmt, slice};
 use crate::raw::{METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL};
 use crate::{
     Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
-    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw, raw,
+    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, Type,
+    WrapRaw, raw,
 };
-
-#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
-type ParameterInfoSlice<'a> = &'a [ParameterInfo];
-
-#[cfg(feature = "il2cpp_v29")]
-type ParameterInfoSlice<'a> = &'a [ParameterInfo];
-#[cfg(feature = "il2cpp_v24")]
-type ParameterInfoSlice<'a> = &'a [ParameterInfo];
-#[cfg(feature = "unity2018")]
-type ParameterInfoSlice<'a> = &'a [&'static ParameterInfo];
 
 /// Information about a C# method
 #[repr(transparent)]
@@ -67,11 +58,41 @@ impl MethodInfo {
         A: Arguments<N>,
         R: Returned,
     {
-        match unsafe { self.invoke_raw(this.invokable(), args.invokable().as_mut()) } {
+        // SAFETY: `invokable` returns null or a pointer to a `T::Type`, and the
+        // caller guarantees that the method can be called on it
+        let this = unsafe { self.this_pointer::<T::Type>(this.invokable()) };
+        match unsafe { self.invoke_raw(this, args.invokable().as_mut()) } {
             Ok(r) => Ok(R::from_object(unsafe {
                 transmute::<Option<&mut raw::Il2CppObject>, Option<&mut Il2CppObject>>(r)
             })),
             Err(e) => Err(unsafe { Il2CppException::wrap_mut(e) }.into()),
+        }
+    }
+
+    /// Turns a pointer to the instance into the one il2cpp expects as the
+    /// `this` argument of this method
+    ///
+    /// Methods of a value type take a pointer to the value, and all others a
+    /// pointer to an object, whichever of the two `this` points to
+    ///
+    /// # Safety
+    /// `this` must be null or point to a valid `T`, whose class has or inherits
+    /// this method
+    unsafe fn this_pointer<T: Type>(&self, this: *mut c_void) -> *mut c_void {
+        if this.is_null() || self.is_static() {
+            return this;
+        }
+        let takes_value = self.class().is_value_type();
+        if T::HAS_HEADER && takes_value {
+            // SAFETY: only a boxed value type is an instance of one, and the value
+            // follows the header
+            unsafe { this.byte_add(size_of::<raw::Il2CppObject>()) }
+        } else if !T::HAS_HEADER && !takes_value && T::class().is_value_type() {
+            // inherited from `System.Object`, `System.ValueType` or `System.Enum`
+            // SAFETY: `this` points to a value of the class
+            unsafe { raw::value_box(T::class().raw(), this).cast() }
+        } else {
+            this
         }
     }
 
@@ -80,7 +101,8 @@ impl MethodInfo {
     ///
     /// # Safety
     /// To be safe, the provided instance and arguments have to match the method
-    /// signature
+    /// signature. `this` has to point to the value itself if the method is
+    /// declared by a value type, and to an object otherwise
     pub unsafe fn invoke_raw<'ok, 'err>(
         &self,
         this: *mut c_void,
@@ -98,6 +120,12 @@ impl MethodInfo {
     /// [`Il2CppReflectionMethod`] which represents the method
     pub fn reflection_object(&self) -> &Il2CppReflectionMethod {
         unsafe { Il2CppReflectionMethod::wrap_mut(raw::method_get_object(self.raw(), None)) }
+    }
+
+    /// Whether [`name`](Self::name) is `name`, without converting it
+    pub(crate) fn has_name(&self, name: &str) -> bool {
+        // SAFETY: il2cpp's names are valid C strings
+        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
     }
 
     /// Name of the method
@@ -118,7 +146,7 @@ impl MethodInfo {
     }
 
     /// Parameters the method takes
-    pub fn parameters(&self) -> ParameterInfoSlice<'_> {
+    pub fn parameters(&self) -> &[ParameterInfo] {
         let parameters = self.raw().parameters;
         if !parameters.is_null() {
             unsafe { slice::from_raw_parts(parameters.cast(), self.raw().parameters_count as _) }
@@ -151,6 +179,34 @@ impl MethodInfo {
     /// non-generic method.
     pub fn generic_parameter_count(&self) -> u32 {
         self.generic_container().map_or(0, |c| c.type_argc as u32)
+    }
+
+    /// Position of `ty` in the method's own generic parameters, if it is one of
+    /// them
+    // Only versions which don't store the position in the type need `self`
+    #[cfg_attr(
+        any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"),
+        allow(clippy::unused_self)
+    )]
+    pub(crate) fn generic_parameter_position(&self, ty: &Il2CppType) -> Option<usize> {
+        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+        {
+            ty.generic_parameter_index().map(usize::from)
+        }
+
+        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+        {
+            if ty.raw().type_() != raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR {
+                return None;
+            }
+            // An index into the generic parameters of all types and methods,
+            // of which those of the method are next to each other
+            let index = unsafe { ty.raw().data.genericParameterIndex };
+            let container = self.generic_container()?;
+            usize::try_from(index - container.genericParameterStart)
+                .ok()
+                .filter(|&position| position < container.type_argc as usize)
+        }
     }
 
     fn generic_container(&self) -> Option<&raw::Il2CppGenericContainer> {
@@ -411,6 +467,7 @@ mod tests {
                     .as_mut_ptr();
             let method = Box::leak(Box::new(method));
             let mut class: raw::Il2CppClass = unsafe { std::mem::zeroed() };
+            class.set_initialized(1);
             class.name = c"RuntimeMethodInfo".as_ptr();
             class.namespaze = c"System.Reflection".as_ptr();
             class.methods = Box::leak(Box::new([std::ptr::from_ref(method)])).as_mut_ptr();
@@ -462,5 +519,34 @@ mod tests {
             unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
             2
         );
+    }
+}
+
+#[cfg(all(test, any(feature = "il2cpp_v24", feature = "unity2018")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generic_parameters_are_relative_to_the_methods_first() {
+        let mut container: raw::Il2CppGenericContainer = unsafe { std::mem::zeroed() };
+        container.type_argc = 2;
+        container.genericParameterStart = 70_000;
+        let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
+        method.set_is_generic(1);
+        method.__bindgen_anon_2.genericContainer = &container;
+        let method = unsafe { MethodInfo::wrap(&method) };
+
+        let position = |kind, index| {
+            let mut ty: raw::Il2CppType = unsafe { std::mem::zeroed() };
+            ty.set_type(kind);
+            ty.data.genericParameterIndex = index;
+            method.generic_parameter_position(unsafe { Il2CppType::wrap(&ty) })
+        };
+        let mvar = raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR;
+        assert_eq!(position(mvar, 70_000), Some(0));
+        assert_eq!(position(mvar, 70_001), Some(1));
+        assert_eq!(position(mvar, 70_002), None);
+        assert_eq!(position(mvar, 69_999), None);
+        assert_eq!(position(raw::Il2CppTypeEnum_IL2CPP_TYPE_I4, 70_000), None);
     }
 }

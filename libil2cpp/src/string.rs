@@ -1,12 +1,17 @@
 use std::convert::{Infallible, TryFrom};
 use std::fmt;
-use std::ops::{Deref, DerefMut};
+use std::hash::{Hash, Hasher};
+use std::ops::Deref;
 use std::str::FromStr;
 use std::string::FromUtf16Error;
 
-use crate::{Gc, Il2CppObject, WrapRaw, raw};
+use crate::{Arguments, Gc, Il2CppObject, Il2CppStr, RefType, Returned, WrapRaw, raw};
 
 /// An il2cpp string
+///
+/// This dereferences to [`Il2CppStr`], which has methods such as
+/// [`starts_with`](Il2CppStr::starts_with). It is also an [`Il2CppObject`], see
+/// [`as_object`](crate::RefType::as_object).
 #[repr(transparent)]
 pub struct Il2CppString(raw::Il2CppString);
 
@@ -18,6 +23,35 @@ impl Il2CppString {
         let b = s.as_ref().as_bytes();
         let s = unsafe { raw::string_new_len(b.as_ptr().cast(), b.len() as _) };
         unsafe { Self::wrap_mut(s).into() }
+    }
+
+    /// Creates a new string from UTF-16 data, which can contain anything
+    ///
+    /// # Panics
+    ///
+    /// Panics if there are more than [`i32::MAX`] code units
+    pub fn from_utf16(units: &[u16]) -> Gc<Self> {
+        let len = i32::try_from(units.len()).expect("string is too long");
+        // SAFETY: il2cpp copies the `len` code units
+        unsafe { Self::wrap_mut(raw::string_new_utf16(units.as_ptr(), len)).into() }
+    }
+
+    /// Invokes the method with the given name, see [`Il2CppObject::invoke`]
+    pub fn invoke<A, R, const N: usize>(&mut self, name: &str, args: A) -> crate::Result<R>
+    where
+        A: Arguments<N>,
+        R: Returned,
+    {
+        self.as_object_mut().invoke(name, args)
+    }
+
+    /// Invokes the `void` method with the given name, see
+    /// [`Il2CppObject::invoke_void`]
+    pub fn invoke_void<A, const N: usize>(&mut self, name: &str, args: A) -> crate::Result<()>
+    where
+        A: Arguments<N>,
+    {
+        self.as_object_mut().invoke_void(name, args)
     }
 
     /// Converts the string to a Rust string, returning an error if its utf-16
@@ -71,16 +105,10 @@ impl AsMut<Il2CppObject> for Il2CppString {
 }
 
 impl Deref for Il2CppString {
-    type Target = Il2CppObject;
+    type Target = Il2CppStr;
 
-    fn deref(&self) -> &Self::Target {
-        self.as_ref()
-    }
-}
-
-impl DerefMut for Il2CppString {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        self.as_mut()
+    fn deref(&self) -> &Il2CppStr {
+        Il2CppStr::new(self.as_utf16())
     }
 }
 
@@ -89,16 +117,6 @@ impl AsRef<[u16]> for Il2CppString {
         self.as_utf16()
     }
 }
-
-// TODO: Fix?
-// impl<T> From<T> for Gc<Il2CppString>
-// where
-//     T: AsRef<str>,
-// {
-//     fn from(s: T) -> Self {
-//         Il2CppString::new(s)
-//     }
-// }
 
 impl FromStr for Gc<Il2CppString> {
     type Err = Infallible;
@@ -121,7 +139,24 @@ where
     T: AsRef<str>,
 {
     fn eq(&self, other: &T) -> bool {
-        self.to_string().is_ok_and(|s| s == other.as_ref())
+        self.as_utf16()
+            .iter()
+            .copied()
+            .eq(other.as_ref().encode_utf16())
+    }
+}
+
+/// Compares the contents, as C#'s `==` does
+impl PartialEq for Il2CppString {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_utf16() == other.as_utf16()
+    }
+}
+impl Eq for Il2CppString {}
+
+impl Hash for Il2CppString {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.as_utf16().hash(state);
     }
 }
 
@@ -143,16 +178,33 @@ mod serde {
 
     use super::Il2CppString;
 
-    use serde::de::{Deserialize, Deserializer};
+    use std::fmt;
+
+    use serde::de::{Deserialize, Deserializer, Error, Visitor};
     use serde::ser::{Serialize, Serializer};
+
+    struct StringVisitor;
+
+    impl Visitor<'_> for StringVisitor {
+        type Value = Gc<Il2CppString>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("a string")
+        }
+
+        // Also called for borrowed and owned strings. The characters are copied
+        // either way, and only a `&str` can't hold ones which were escaped
+        fn visit_str<E: Error>(self, s: &str) -> Result<Self::Value, E> {
+            Ok(Il2CppString::new(s))
+        }
+    }
 
     impl<'de> Deserialize<'de> for Gc<Il2CppString> {
         fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
         where
             D: Deserializer<'de>,
         {
-            let s = <&'de str>::deserialize(deserializer)?;
-            Ok(Il2CppString::new(s))
+            deserializer.deserialize_str(StringVisitor)
         }
     }
 
@@ -164,5 +216,48 @@ mod serde {
             let s = self.to_string_lossy();
             <String as Serialize>::serialize(&s, serializer)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A string of up to 8 code units, as il2cpp lays it out
+    #[repr(C, align(8))]
+    struct FakeString([u8; 40]);
+
+    impl FakeString {
+        fn new(s: &str) -> Self {
+            let mut data = [0; 40];
+            let start = std::mem::offset_of!(raw::Il2CppString, chars);
+            for (i, unit) in s.encode_utf16().enumerate() {
+                data[start + 2 * i..][..2].copy_from_slice(&unit.to_ne_bytes());
+            }
+            let mut this = Self(data);
+            // SAFETY: the buffer is aligned and larger than the header
+            unsafe { &mut *this.0.as_mut_ptr().cast::<raw::Il2CppString>() }.length =
+                s.encode_utf16().count() as _;
+            this
+        }
+
+        fn get(&self) -> &Il2CppString {
+            unsafe { Il2CppString::wrap(&*self.0.as_ptr().cast()) }
+        }
+    }
+
+    #[test]
+    fn compares_contents() {
+        let (a, b, c) = (
+            FakeString::new("h\u{e9}\u{1f3b5}"),
+            FakeString::new("h\u{e9}\u{1f3b5}"),
+            FakeString::new("h\u{e9}"),
+        );
+        assert_eq!(a.get(), b.get());
+        assert_ne!(a.get(), c.get());
+        assert_eq!(*a.get(), "h\u{e9}\u{1f3b5}");
+        assert_ne!(*a.get(), "h\u{e9}");
+        assert_ne!(*c.get(), "h\u{e9}\u{1f3b5}");
+        assert_eq!(a.get().len(), 4);
     }
 }

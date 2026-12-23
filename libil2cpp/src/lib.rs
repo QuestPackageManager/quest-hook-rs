@@ -3,6 +3,11 @@
 #![feature(allocator_api)]
 // For `?` on `Gc`
 #![feature(try_trait_v2)]
+#![feature(associated_type_defaults)]
+// Only used by `unity::BeforeDeref` and `Generics`. The specialized types are
+// all `'static`, so it doesn't depend on lifetimes, which is what is unsound about it
+#![feature(specialization)]
+#![allow(incomplete_features)]
 #![doc(html_root_url = "https://stackdoubleflow.github.io/quest-hook-rs/libil2cpp")]
 #![warn(
     clippy::all,
@@ -116,12 +121,14 @@ pub use quest_hook_proc_macros::identity as instrument;
 
 mod array;
 mod byref;
+mod char;
 mod class;
 pub mod debug;
 mod exception;
 mod field_info;
 mod gc;
 mod generic_cache;
+mod list;
 mod method_info;
 mod object;
 mod property_info;
@@ -142,34 +149,40 @@ mod gc_alloc;
 )]
 mod parameter_info;
 pub mod raw;
+mod str;
 mod string;
 pub mod thread;
 mod ty;
 mod typecheck;
+mod unity;
 
 #[doc(inline)]
 pub use quest_hook_proc_macros::{unsafe_impl_reference_type, unsafe_impl_value_type};
 
 pub use array::Il2CppArray;
 pub use byref::{ByRef, ByRefMut};
+pub use char::{Il2CppChar, SupplementaryCharError, SurrogateError};
 #[doc(hidden)]
 pub use class::GenericClassCache;
 pub use class::{FindMethodError, Il2CppClass};
 pub use exception::Il2CppException;
 pub use field_info::FieldInfo;
 pub use generic_cache::GenericCache;
+pub use list::Il2CppList;
 pub use method_info::{Il2CppReflectionMethod, MethodInfo, Result, Void};
 pub use object::{Il2CppObject, ObjectExt, RefType};
 pub use parameter_info::ParameterInfo;
 pub use property_info::PropertyInfo;
 pub use ranked_array::RankedArray;
 pub use raw::{IL2CPP_BINARY, WrapRaw, unbox, value_box_alloc};
+pub use str::{Il2CppStr, Il2CppStrPattern};
 pub use string::Il2CppString;
 pub use ty::{Builtin, Il2CppReflectionType, Il2CppType};
 pub use typecheck::callee::{Parameter, Parameters, Return, ThisParameter};
 pub use typecheck::caller::{Argument, Arguments, Returned, ThisArgument};
 pub use typecheck::generic::Generics;
-pub use typecheck::ty::Type;
+pub use typecheck::ty::{InstanceKind, PointerKind, Type};
+pub use unity::{GcTracked, UnityObject};
 pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 
 #[cfg(feature = "xref")]

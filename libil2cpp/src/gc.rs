@@ -1,9 +1,12 @@
 use std::convert::Infallible;
 use std::fmt::{self, Debug, Formatter};
-use std::ops::{Deref, DerefMut, FromResidual, Not, Try};
+use std::hash::{Hash, Hasher};
+use std::ops::{ControlFlow, Deref, DerefMut, FromResidual, Not, Try};
 use std::ptr::NonNull;
 
-use crate::{Il2CppClass, RefType, SafePtr, Type};
+use crate::typecheck::ty::PointerKind;
+use crate::unity::BeforeDeref;
+use crate::{Il2CppClass, Il2CppObject, RefType, SafePtr, Type};
 
 /// Error returned by the runtime-checked casts, [`Gc::cast`],
 /// [`NonNullGc::cast`] and [`SafePtr::cast`], when the object is not an
@@ -76,6 +79,9 @@ unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
 ///   with a [`SafePtr<T>`], for as long as the `Gc<T>` is used.
 /// - A `Gc<T>` made from a `&T` must not be used to mutate the value, unless
 ///   something else allows it, such as the object being owned by the GC.
+///
+/// If `T` is a [`UnityObject`](crate::UnityObject), dereferencing null or a
+/// destroyed object throws a C# exception instead.
 ///
 /// # Thread safety
 /// A `Gc<T>` can be sent to and shared between threads only if `T` is an
@@ -244,6 +250,8 @@ where
 
     type HeldRaw = *mut T;
 
+    type Kind = PointerKind;
+
     const NAMESPACE: &'static str = T::NAMESPACE;
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
@@ -282,21 +290,20 @@ where
 }
 
 /// `?` on a null `Gc<T>` returns early, from functions returning either an
-/// `Option` (as `None`) or a `Gc` (as null).
+/// `Option` (as `None`) or a `Gc` (as null). Otherwise it gives the
+/// [`NonNullGc<T>`], which doesn't have to be checked again.
 impl<T> Try for Gc<T> {
-    type Output = Self;
+    type Output = NonNullGc<T>;
 
     type Residual = Option<Infallible>;
 
     fn from_output(output: Self::Output) -> Self {
-        output
+        output.into_gc()
     }
 
-    fn branch(self) -> std::ops::ControlFlow<Self::Residual, Self::Output> {
-        if self.is_null() {
-            return std::ops::ControlFlow::Break(None);
-        }
-        std::ops::ControlFlow::Continue(self)
+    fn branch(self) -> ControlFlow<Self::Residual, Self::Output> {
+        self.as_nonnull()
+            .map_or(ControlFlow::Break(None), ControlFlow::Continue)
     }
 }
 
@@ -329,6 +336,13 @@ impl<T> PartialEq for Gc<T> {
 }
 impl<T> Eq for Gc<T> {}
 
+/// Hashes the address, as equality compares it
+impl<T> Hash for Gc<T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.0.hash(state);
+    }
+}
+
 impl<T> Clone for Gc<T> {
     fn clone(&self) -> Self {
         *self
@@ -349,6 +363,7 @@ where
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
+        T::before_deref(*self);
         if self.is_null() {
             panic!(
                 "Attempted to dereference a null type {}::{}",
@@ -364,6 +379,7 @@ where
     T: for<'a> Type<Held<'a> = Option<&'a mut T>>,
 {
     fn deref_mut(&mut self) -> &mut Self::Target {
+        T::before_deref(*self);
         if self.is_null() {
             panic!(
                 "Attempted to dereference a null type {}::{}",
@@ -563,7 +579,9 @@ impl<T> NonNullGc<T> {
     where
         T: AsMut<U>, // ensures T is convertible to U
     {
-        NonNullGc::from_mut(T::as_mut(&mut self))
+        // SAFETY: the same as for dereferencing. This doesn't, as an object which
+        // was destroyed can still be cast
+        NonNullGc::from_mut(T::as_mut(unsafe { self.0.as_mut() }))
     }
 }
 
@@ -588,7 +606,7 @@ where
     where
         U: RefType,
     {
-        let actual = T::as_object(&self).class();
+        let actual = self.as_object_unchecked().class();
         let target = U::class();
 
         if !target.is_assignable_from(actual) {
@@ -597,6 +615,14 @@ where
 
         // we verified the type is correct, so we can safely cast the pointer
         Ok(NonNullGc(self.0.cast()))
+    }
+
+    /// The object's header, even if it is a destroyed
+    /// [`UnityObject`](crate::UnityObject), as the managed half stays valid
+    pub(crate) fn as_object_unchecked(&self) -> &Il2CppObject {
+        self.debug_assert_non_null();
+        // SAFETY: the same as for dereferencing
+        T::as_object(unsafe { self.0.as_ref() })
     }
 
     /// Converts this into a [`SafePtr`] of the same type, which keeps the
@@ -617,6 +643,30 @@ impl<T> Clone for NonNullGc<T> {
 }
 impl<T> Copy for NonNullGc<T> {}
 
+/// Whether both refer to the same object
+impl<T> PartialEq for NonNullGc<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+impl<T> Eq for NonNullGc<T> {}
+
+/// Hashes the address, as equality compares it
+impl<T> Hash for NonNullGc<T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.0.hash(state);
+    }
+}
+
+impl<T> Debug for NonNullGc<T>
+where
+    T: for<'a> Type<Held<'a> = Option<&'a mut T>>,
+{
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "NonNullGc<{}>({:p})", T::CLASS_NAME, self.0)
+    }
+}
+
 unsafe impl<T> Send for NonNullGc<T> where T: for<'a> Type<Held<'a> = Option<&'a mut T>> {}
 unsafe impl<T> Sync for NonNullGc<T> where T: for<'a> Type<Held<'a> = Option<&'a mut T>> {}
 
@@ -627,6 +677,8 @@ where
     type Held<'a> = Self;
 
     type HeldRaw = *mut T;
+
+    type Kind = PointerKind;
 
     const NAMESPACE: &'static str = T::NAMESPACE;
 
@@ -672,6 +724,7 @@ impl<T> Deref for NonNullGc<T> {
 
     fn deref(&self) -> &Self::Target {
         self.debug_assert_non_null();
+        T::before_deref(self.as_gc());
         unsafe { self.0.as_ref() }
     }
 }
@@ -679,6 +732,7 @@ impl<T> Deref for NonNullGc<T> {
 impl<T> DerefMut for NonNullGc<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.debug_assert_non_null();
+        T::before_deref(self.as_gc());
         unsafe { self.0.as_mut() }
     }
 }
@@ -1115,8 +1169,8 @@ mod tests {
     #[test]
     fn try_operator_short_circuits_on_null() {
         fn use_dummy(gc: Gc<Transform>) -> Gc<Transform> {
-            let non_null = gc?; // early-returns `Gc::null()` via `FromResidual` if `gc` is null
-            non_null
+            let non_null: NonNullGc<Transform> = gc?; // early-returns `Gc::null()` via `FromResidual` if `gc` is null
+            non_null.into()
         }
 
         let mut dummy = Transform::new(5);
@@ -1136,6 +1190,21 @@ mod tests {
         let mut dummy = Transform::new(5);
         assert_eq!(read_value(Gc::new(&mut dummy as *mut Transform)), Some(5));
         assert_eq!(read_value(Gc::null()), None);
+    }
+
+    #[test]
+    fn equal_pointers_hash_alike() {
+        let (mut a, mut b) = (Transform::new(1), Transform::new(1));
+        let (a, b) = (NonNullGc::from_mut(&mut a), NonNullGc::from_mut(&mut b));
+        assert_eq!(a, NonNullGc::from_ref(&*a));
+        assert_ne!(a, b);
+        assert!(format!("{a:?}").starts_with("NonNullGc<Transform>(0x"));
+
+        let objects = std::collections::HashSet::from([a, b, a]);
+        assert_eq!(objects.len(), 2);
+        let objects = std::collections::HashSet::from([a.into_gc(), b.into_gc(), Gc::null()]);
+        assert!(objects.contains(&a.as_gc()) && objects.contains(&Gc::null()));
+        assert_eq!(objects.len(), 3);
     }
 
     #[test]

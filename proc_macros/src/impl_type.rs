@@ -256,6 +256,8 @@ impl Input {
         // A value type is never a pointer, even where a base class such as
         // `Object` is assignable from it. `ref` parameters need `ByRef`
         quote! {
+            const HAS_HEADER: bool = true;
+
             fn matches_reference_argument(ty: &#type_ty) -> bool {
                 !ty.is_ref()
                     && !ty.class().is_value_type()

@@ -39,10 +39,16 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn class_is_assignable_from(class: &Il2CppClass, other_class: &Il2CppClass) -> bool;
     pub fn class_get_method_from_name(class: &Il2CppClass, name: *const c_char, args_count: u32) -> Option<&'static MethodInfo>;
     pub fn class_is_valuetype(class: &Il2CppClass) -> bool;
+    pub fn class_has_references(class: &Il2CppClass) -> bool;
     pub fn class_value_size(class: &Il2CppClass, align: &mut u32) -> i32;
+    pub fn runtime_class_init(class: &Il2CppClass);
     pub fn class_get_type(class: &Il2CppClass) -> &'static Il2CppType;
-    pub fn field_set_value(obj: &mut Il2CppObject, field: &FieldInfo, value: *const c_void);
-    pub fn field_get_value(obj: &mut Il2CppObject, field: &FieldInfo, value: *mut c_void);
+    // `obj` is only used to find the address of the field, so it may come from
+    // `fake_value_box`
+    pub fn field_set_value(obj: *mut Il2CppObject, field: &FieldInfo, value: *const c_void);
+    pub fn field_get_value(obj: *mut Il2CppObject, field: &FieldInfo, value: *mut c_void);
+    pub fn field_static_set_value(field: &FieldInfo, value: *const c_void);
+    pub fn field_static_get_value(field: &FieldInfo, value: *mut c_void);
     pub fn method_get_object(method: &MethodInfo, refclass: Option<&Il2CppClass>) -> &'static mut Il2CppReflectionMethod;
     pub fn method_get_from_reflection(method: &Il2CppReflectionMethod) -> &'static MethodInfo;
     pub fn method_is_generic(method: &MethodInfo) -> bool;
@@ -53,10 +59,12 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn type_get_object(ty: &Il2CppType) -> &'static mut Il2CppReflectionType;
     pub fn runtime_invoke(method: &MethodInfo, instance: *mut c_void, params: *mut *mut c_void, exception: &mut Option<&mut Il2CppException>) -> Option<&'static mut Il2CppObject>;
     pub fn string_new_len(s: *const c_char, len: u32) -> &'static mut Il2CppString;
+    pub fn string_new_utf16(s: *const u16, len: i32) -> &'static mut Il2CppString;
     pub fn raise_exception(exc: &Il2CppException) -> !;
     pub fn get_corlib() -> &'static Il2CppImage;
     pub fn exception_from_name_msg(image: &Il2CppImage, namespace: *const c_char, name: *const c_char, msg: *const c_char) -> &'static mut Il2CppException;
     pub fn format_exception(exc: &Il2CppException, message: *mut c_char, message_size: i32);
+    pub fn format_stack_trace(exc: &Il2CppException, output: *mut c_char, output_size: i32);
     pub fn resolve_icall(name: *const c_char) -> Il2CppMethodPointer;
     pub fn object_new(class: &Il2CppClass) -> &'static mut Il2CppObject;
 

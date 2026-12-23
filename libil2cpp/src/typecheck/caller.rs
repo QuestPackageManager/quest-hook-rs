@@ -4,11 +4,26 @@ use std::mem::transmute;
 use std::ptr::null_mut;
 
 use crate::byref::{ByRef, ReffableType};
+use crate::typecheck::ty::InstanceKind;
 use crate::{
     Builtin, Gc, Il2CppClass, Il2CppObject, Il2CppType, MethodInfo, NonNullGc, RefType, Type,
 };
 
 /// Trait implemented by types that can be used as a C# `this` arguments
+///
+/// A pointer such as [`Gc<T>`] is passed by value. A reference to one points to
+/// the pointer rather than to the object, and doesn't compile:
+///
+/// ```no_run
+/// # fn f(method: &libil2cpp::MethodInfo, object: libil2cpp::Gc<libil2cpp::Il2CppObject>) {
+/// let _ = method.invoke::<_, _, (), 0>(object, ());
+/// # }
+/// ```
+/// ```compile_fail,E0271
+/// # fn f(method: &libil2cpp::MethodInfo, mut object: libil2cpp::Gc<libil2cpp::Il2CppObject>) {
+/// let _ = method.invoke::<_, _, (), 0>(&mut object, ());
+/// # }
+/// ```
 ///
 /// # Note
 /// You should most likely not be implementing this trait yourself, but rather
@@ -17,15 +32,16 @@ use crate::{
 /// # Safety
 /// The implementation must be correct
 pub unsafe trait ThisArgument {
-    /// Normalized type of `this`, useful for caching
-    type Type: Any;
+    /// Type of the instance `this` points to
+    type Type: Type<Kind = InstanceKind>;
 
     /// Checks whether the type can be used as a C# `this` argument for the
     /// given [`MethodInfo`]
     fn matches_method(method: &MethodInfo) -> bool;
 
-    /// Returns an untyped pointer which can be used as a libill2cpp `this`
-    /// argument
+    /// Returns an untyped pointer to the instance: the object for reference
+    /// types, or the value for value types. Null, or valid for
+    /// [`Type`](Self::Type)
     fn invokable(&mut self) -> *mut c_void;
 }
 
@@ -123,7 +139,7 @@ pub unsafe trait Arguments<const N: usize> {
 
 unsafe impl<T> ThisArgument for Option<&mut T>
 where
-    T: Type,
+    T: Type<Kind = InstanceKind>,
 {
     type Type = T;
 
@@ -137,7 +153,7 @@ where
 }
 unsafe impl<T> ThisArgument for *mut T
 where
-    T: Type,
+    T: Type<Kind = InstanceKind>,
 {
     type Type = T;
 
@@ -179,7 +195,7 @@ where
 }
 unsafe impl<T> ThisArgument for ByRef<T>
 where
-    T: ReffableType,
+    T: ReffableType + Type<Kind = InstanceKind>,
 {
     type Type = T;
 
@@ -194,7 +210,7 @@ where
 
 unsafe impl<T> ThisArgument for &mut T
 where
-    T: Type,
+    T: Type<Kind = InstanceKind>,
 {
     type Type = T;
 
@@ -207,6 +223,7 @@ where
     }
 }
 
+/// No instance, for static methods
 unsafe impl ThisArgument for () {
     type Type = ();
 
@@ -395,21 +412,10 @@ where
         <&mut T as Returned>::from_object(object).into()
     }
 }
-// Can we even return refs?
-#[rustfmt::skip]
-unsafe impl<T> Returned for ByRef<T>
-where T: ReffableType,
-{
-    type Type = Self;
+// Not implemented for `ByRef<T>`: `runtime_invoke` follows a `ref` return
+// itself and gives back the value, boxed if it's a value type, so there is no
+// reference to return. `T` receives the value
 
-    fn matches(ty: &Il2CppType) -> bool {
-        T::matches_returned(ty)
-    }
-
-    fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
-    }
-}
 #[rustfmt::skip]
 unsafe impl<T> Returned for *mut T
 where

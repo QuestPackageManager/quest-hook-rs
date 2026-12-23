@@ -468,7 +468,7 @@ pub const ASSEMBLYREF_DISABLEJITCOMPILE_OPTIMIZER_FLAG: u32 = 16384;
 pub type va_list = *mut ::std::os::raw::c_char;
 pub type __vcrt_bool = bool;
 pub type wchar_t = ::std::os::raw::c_ushort;
-extern "C" {
+unsafe extern "C" {
     pub static mut __security_cookie: usize;
 }
 pub type __crt_bool = bool;
@@ -497,9 +497,7 @@ fn bindgen_test_layout___crt_locale_data_public() {
         concat!("Alignment of ", stringify!(__crt_locale_data_public))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<__crt_locale_data_public>()))._locale_pctype as *const _ as usize
-        },
+        ::std::mem::offset_of!(__crt_locale_data_public, _locale_pctype),
         0usize,
         concat!(
             "Offset of field: ",
@@ -509,10 +507,7 @@ fn bindgen_test_layout___crt_locale_data_public() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<__crt_locale_data_public>()))._locale_mb_cur_max as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(__crt_locale_data_public, _locale_mb_cur_max),
         8usize,
         concat!(
             "Offset of field: ",
@@ -522,10 +517,7 @@ fn bindgen_test_layout___crt_locale_data_public() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<__crt_locale_data_public>()))._locale_lc_codepage as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(__crt_locale_data_public, _locale_lc_codepage),
         12usize,
         concat!(
             "Offset of field: ",
@@ -554,7 +546,7 @@ fn bindgen_test_layout___crt_locale_pointers() {
         concat!("Alignment of ", stringify!(__crt_locale_pointers))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<__crt_locale_pointers>())).locinfo as *const _ as usize },
+        ::std::mem::offset_of!(__crt_locale_pointers, locinfo),
         0usize,
         concat!(
             "Offset of field: ",
@@ -564,7 +556,7 @@ fn bindgen_test_layout___crt_locale_pointers() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<__crt_locale_pointers>())).mbcinfo as *const _ as usize },
+        ::std::mem::offset_of!(__crt_locale_pointers, mbcinfo),
         8usize,
         concat!(
             "Offset of field: ",
@@ -582,6 +574,7 @@ pub struct _Mbstatet {
     pub _Byte: ::std::os::raw::c_ushort,
     pub _State: ::std::os::raw::c_ushort,
 }
+#[cfg(windows)] // `long` is larger elsewhere
 #[test]
 fn bindgen_test_layout__Mbstatet() {
     assert_eq!(
@@ -595,7 +588,7 @@ fn bindgen_test_layout__Mbstatet() {
         concat!("Alignment of ", stringify!(_Mbstatet))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_Mbstatet>()))._Wchar as *const _ as usize },
+        ::std::mem::offset_of!(_Mbstatet, _Wchar),
         0usize,
         concat!(
             "Offset of field: ",
@@ -605,7 +598,7 @@ fn bindgen_test_layout__Mbstatet() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_Mbstatet>()))._Byte as *const _ as usize },
+        ::std::mem::offset_of!(_Mbstatet, _Byte),
         4usize,
         concat!(
             "Offset of field: ",
@@ -615,7 +608,7 @@ fn bindgen_test_layout__Mbstatet() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_Mbstatet>()))._State as *const _ as usize },
+        ::std::mem::offset_of!(_Mbstatet, _State),
         6usize,
         concat!(
             "Offset of field: ",
@@ -647,9 +640,7 @@ fn bindgen_test_layout_max_align_t() {
         concat!("Alignment of ", stringify!(max_align_t))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<max_align_t>())).__clang_max_align_nonce1 as *const _ as usize
-        },
+        ::std::mem::offset_of!(max_align_t, __clang_max_align_nonce1),
         0usize,
         concat!(
             "Offset of field: ",
@@ -659,9 +650,7 @@ fn bindgen_test_layout_max_align_t() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<max_align_t>())).__clang_max_align_nonce2 as *const _ as usize
-        },
+        ::std::mem::offset_of!(max_align_t, __clang_max_align_nonce2),
         8usize,
         concat!(
             "Offset of field: ",
@@ -714,7 +703,7 @@ fn bindgen_test_layout__div_t() {
         concat!("Alignment of ", stringify!(_div_t))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_div_t>())).quot as *const _ as usize },
+        ::std::mem::offset_of!(_div_t, quot),
         0usize,
         concat!(
             "Offset of field: ",
@@ -724,7 +713,7 @@ fn bindgen_test_layout__div_t() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_div_t>())).rem as *const _ as usize },
+        ::std::mem::offset_of!(_div_t, rem),
         4usize,
         concat!(
             "Offset of field: ",
@@ -741,6 +730,7 @@ pub struct _ldiv_t {
     pub quot: ::std::os::raw::c_long,
     pub rem: ::std::os::raw::c_long,
 }
+#[cfg(windows)] // `long` is larger elsewhere
 #[test]
 fn bindgen_test_layout__ldiv_t() {
     assert_eq!(
@@ -754,7 +744,7 @@ fn bindgen_test_layout__ldiv_t() {
         concat!("Alignment of ", stringify!(_ldiv_t))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_ldiv_t>())).quot as *const _ as usize },
+        ::std::mem::offset_of!(_ldiv_t, quot),
         0usize,
         concat!(
             "Offset of field: ",
@@ -764,7 +754,7 @@ fn bindgen_test_layout__ldiv_t() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_ldiv_t>())).rem as *const _ as usize },
+        ::std::mem::offset_of!(_ldiv_t, rem),
         4usize,
         concat!(
             "Offset of field: ",
@@ -794,7 +784,7 @@ fn bindgen_test_layout__lldiv_t() {
         concat!("Alignment of ", stringify!(_lldiv_t))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_lldiv_t>())).quot as *const _ as usize },
+        ::std::mem::offset_of!(_lldiv_t, quot),
         0usize,
         concat!(
             "Offset of field: ",
@@ -804,7 +794,7 @@ fn bindgen_test_layout__lldiv_t() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_lldiv_t>())).rem as *const _ as usize },
+        ::std::mem::offset_of!(_lldiv_t, rem),
         8usize,
         concat!(
             "Offset of field: ",
@@ -833,7 +823,7 @@ fn bindgen_test_layout__LDOUBLE() {
         concat!("Alignment of ", stringify!(_LDOUBLE))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_LDOUBLE>())).ld as *const _ as usize },
+        ::std::mem::offset_of!(_LDOUBLE, ld),
         0usize,
         concat!(
             "Offset of field: ",
@@ -861,7 +851,7 @@ fn bindgen_test_layout__CRT_DOUBLE() {
         concat!("Alignment of ", stringify!(_CRT_DOUBLE))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_CRT_DOUBLE>())).x as *const _ as usize },
+        ::std::mem::offset_of!(_CRT_DOUBLE, x),
         0usize,
         concat!(
             "Offset of field: ",
@@ -889,7 +879,7 @@ fn bindgen_test_layout__CRT_FLOAT() {
         concat!("Alignment of ", stringify!(_CRT_FLOAT))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_CRT_FLOAT>())).f as *const _ as usize },
+        ::std::mem::offset_of!(_CRT_FLOAT, f),
         0usize,
         concat!(
             "Offset of field: ",
@@ -917,7 +907,7 @@ fn bindgen_test_layout__LONGDOUBLE() {
         concat!("Alignment of ", stringify!(_LONGDOUBLE))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_LONGDOUBLE>())).x as *const _ as usize },
+        ::std::mem::offset_of!(_LONGDOUBLE, x),
         0usize,
         concat!(
             "Offset of field: ",
@@ -945,7 +935,7 @@ fn bindgen_test_layout__LDBL12() {
         concat!("Alignment of ", stringify!(_LDBL12))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_LDBL12>())).ld12 as *const _ as usize },
+        ::std::mem::offset_of!(_LDBL12, ld12),
         0usize,
         concat!(
             "Offset of field: ",
@@ -973,7 +963,7 @@ fn bindgen_test_layout__iobuf() {
         concat!("Alignment of ", stringify!(_iobuf))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<_iobuf>()))._Placeholder as *const _ as usize },
+        ::std::mem::offset_of!(_iobuf, _Placeholder),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1087,7 +1077,7 @@ fn bindgen_test_layout_Il2CppStackFrameInfo() {
         concat!("Alignment of ", stringify!(Il2CppStackFrameInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrameInfo>())).method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrameInfo, method),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1138,9 +1128,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         concat!("Alignment of ", stringify!(Il2CppMemoryCallbacks))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).malloc_func as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, malloc_func),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1150,10 +1138,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).aligned_malloc_func as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, aligned_malloc_func),
         8usize,
         concat!(
             "Offset of field: ",
@@ -1163,7 +1148,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).free_func as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, free_func),
         16usize,
         concat!(
             "Offset of field: ",
@@ -1173,9 +1158,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).aligned_free_func as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, aligned_free_func),
         24usize,
         concat!(
             "Offset of field: ",
@@ -1185,9 +1168,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).calloc_func as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, calloc_func),
         32usize,
         concat!(
             "Offset of field: ",
@@ -1197,9 +1178,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).realloc_func as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, realloc_func),
         40usize,
         concat!(
             "Offset of field: ",
@@ -1209,10 +1188,7 @@ fn bindgen_test_layout_Il2CppMemoryCallbacks() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMemoryCallbacks>())).aligned_realloc_func as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMemoryCallbacks, aligned_realloc_func),
         48usize,
         concat!(
             "Offset of field: ",
@@ -1279,15 +1255,15 @@ pub const kIl2CppInt32Max: i32 = 2147483647;
 pub const kIl2CppUInt32Max: u32 = 4294967295;
 pub const kIl2CppInt64Min: i64 = -9223372036854775808;
 pub const kIl2CppInt64Max: i64 = 9223372036854775807;
-extern "C" {
+unsafe extern "C" {
     pub static kIl2CppUInt64Max: u64;
 }
-extern "C" {
+unsafe extern "C" {
     pub static kIl2CppUIntPtrMax: usize;
 }
 pub const ipv6AddressSize: ::std::os::raw::c_int = 16;
 pub type il2cpp_hresult_t = i32;
-extern "C" {
+unsafe extern "C" {
     pub static mut kIl2CppNewLine: [Il2CppChar; 2usize];
 }
 pub const Il2CppTypeEnum_IL2CPP_TYPE_END: Il2CppTypeEnum = 0;
@@ -1400,10 +1376,7 @@ fn bindgen_test_layout_Il2CppRGCTXDefinitionData() {
         concat!("Alignment of ", stringify!(Il2CppRGCTXDefinitionData))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRGCTXDefinitionData>())).rgctxDataDummy as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppRGCTXDefinitionData, rgctxDataDummy),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1413,9 +1386,7 @@ fn bindgen_test_layout_Il2CppRGCTXDefinitionData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRGCTXDefinitionData>())).methodIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRGCTXDefinitionData, methodIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1425,9 +1396,7 @@ fn bindgen_test_layout_Il2CppRGCTXDefinitionData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRGCTXDefinitionData>())).typeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRGCTXDefinitionData, typeIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1462,7 +1431,7 @@ fn bindgen_test_layout_Il2CppRGCTXDefinition() {
         concat!("Alignment of ", stringify!(Il2CppRGCTXDefinition))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRGCTXDefinition>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRGCTXDefinition, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1472,7 +1441,7 @@ fn bindgen_test_layout_Il2CppRGCTXDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRGCTXDefinition>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRGCTXDefinition, data),
         4usize,
         concat!(
             "Offset of field: ",
@@ -1501,10 +1470,7 @@ fn bindgen_test_layout_Il2CppInterfaceOffsetPair() {
         concat!("Alignment of ", stringify!(Il2CppInterfaceOffsetPair))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInterfaceOffsetPair>())).interfaceTypeIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInterfaceOffsetPair, interfaceTypeIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1514,9 +1480,7 @@ fn bindgen_test_layout_Il2CppInterfaceOffsetPair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInterfaceOffsetPair>())).offset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInterfaceOffsetPair, offset),
         4usize,
         concat!(
             "Offset of field: ",
@@ -1572,7 +1536,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         concat!("Alignment of ", stringify!(Il2CppTypeDefinition))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).nameIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1582,9 +1546,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).namespaceIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, namespaceIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -1594,9 +1556,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).byvalTypeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, byvalTypeIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -1606,9 +1566,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).byrefTypeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, byrefTypeIndex),
         12usize,
         concat!(
             "Offset of field: ",
@@ -1618,9 +1576,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).declaringTypeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, declaringTypeIndex),
         16usize,
         concat!(
             "Offset of field: ",
@@ -1630,9 +1586,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).parentIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, parentIndex),
         20usize,
         concat!(
             "Offset of field: ",
@@ -1642,9 +1596,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).elementTypeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, elementTypeIndex),
         24usize,
         concat!(
             "Offset of field: ",
@@ -1654,9 +1606,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).rgctxStartIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, rgctxStartIndex),
         28usize,
         concat!(
             "Offset of field: ",
@@ -1666,7 +1616,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).rgctxCount as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, rgctxCount),
         32usize,
         concat!(
             "Offset of field: ",
@@ -1676,10 +1626,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).genericContainerIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, genericContainerIndex),
         36usize,
         concat!(
             "Offset of field: ",
@@ -1689,7 +1636,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, flags),
         40usize,
         concat!(
             "Offset of field: ",
@@ -1699,7 +1646,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).fieldStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, fieldStart),
         44usize,
         concat!(
             "Offset of field: ",
@@ -1709,9 +1656,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).methodStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, methodStart),
         48usize,
         concat!(
             "Offset of field: ",
@@ -1721,7 +1666,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).eventStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, eventStart),
         52usize,
         concat!(
             "Offset of field: ",
@@ -1731,9 +1676,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).propertyStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, propertyStart),
         56usize,
         concat!(
             "Offset of field: ",
@@ -1743,9 +1686,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).nestedTypesStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, nestedTypesStart),
         60usize,
         concat!(
             "Offset of field: ",
@@ -1755,9 +1696,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).interfacesStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, interfacesStart),
         64usize,
         concat!(
             "Offset of field: ",
@@ -1767,9 +1706,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).vtableStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, vtableStart),
         68usize,
         concat!(
             "Offset of field: ",
@@ -1779,10 +1716,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).interfaceOffsetsStart as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, interfaceOffsetsStart),
         72usize,
         concat!(
             "Offset of field: ",
@@ -1792,9 +1726,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).method_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, method_count),
         76usize,
         concat!(
             "Offset of field: ",
@@ -1804,9 +1736,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).property_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, property_count),
         78usize,
         concat!(
             "Offset of field: ",
@@ -1816,9 +1746,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).field_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, field_count),
         80usize,
         concat!(
             "Offset of field: ",
@@ -1828,9 +1756,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).event_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, event_count),
         82usize,
         concat!(
             "Offset of field: ",
@@ -1840,9 +1766,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).nested_type_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, nested_type_count),
         84usize,
         concat!(
             "Offset of field: ",
@@ -1852,9 +1776,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).vtable_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, vtable_count),
         86usize,
         concat!(
             "Offset of field: ",
@@ -1864,9 +1786,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).interfaces_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, interfaces_count),
         88usize,
         concat!(
             "Offset of field: ",
@@ -1876,10 +1796,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinition>())).interface_offsets_count as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, interface_offsets_count),
         90usize,
         concat!(
             "Offset of field: ",
@@ -1889,7 +1806,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).bitfield as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, bitfield),
         92usize,
         concat!(
             "Offset of field: ",
@@ -1899,7 +1816,7 @@ fn bindgen_test_layout_Il2CppTypeDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypeDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypeDefinition, token),
         96usize,
         concat!(
             "Offset of field: ",
@@ -1929,7 +1846,7 @@ fn bindgen_test_layout_Il2CppFieldDefinition() {
         concat!("Alignment of ", stringify!(Il2CppFieldDefinition))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFieldDefinition>())).nameIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFieldDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1939,7 +1856,7 @@ fn bindgen_test_layout_Il2CppFieldDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFieldDefinition>())).typeIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFieldDefinition, typeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -1949,7 +1866,7 @@ fn bindgen_test_layout_Il2CppFieldDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFieldDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFieldDefinition, token),
         8usize,
         concat!(
             "Offset of field: ",
@@ -1979,9 +1896,7 @@ fn bindgen_test_layout_Il2CppFieldDefaultValue() {
         concat!("Alignment of ", stringify!(Il2CppFieldDefaultValue))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppFieldDefaultValue>())).fieldIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppFieldDefaultValue, fieldIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -1991,9 +1906,7 @@ fn bindgen_test_layout_Il2CppFieldDefaultValue() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppFieldDefaultValue>())).typeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppFieldDefaultValue, typeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2003,9 +1916,7 @@ fn bindgen_test_layout_Il2CppFieldDefaultValue() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppFieldDefaultValue>())).dataIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppFieldDefaultValue, dataIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2035,9 +1946,7 @@ fn bindgen_test_layout_Il2CppFieldMarshaledSize() {
         concat!("Alignment of ", stringify!(Il2CppFieldMarshaledSize))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppFieldMarshaledSize>())).fieldIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppFieldMarshaledSize, fieldIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2047,9 +1956,7 @@ fn bindgen_test_layout_Il2CppFieldMarshaledSize() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppFieldMarshaledSize>())).typeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppFieldMarshaledSize, typeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2059,7 +1966,7 @@ fn bindgen_test_layout_Il2CppFieldMarshaledSize() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFieldMarshaledSize>())).size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFieldMarshaledSize, size),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2088,7 +1995,7 @@ fn bindgen_test_layout_Il2CppFieldRef() {
         concat!("Alignment of ", stringify!(Il2CppFieldRef))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFieldRef>())).typeIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFieldRef, typeIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2098,7 +2005,7 @@ fn bindgen_test_layout_Il2CppFieldRef() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFieldRef>())).fieldIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFieldRef, fieldIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2128,9 +2035,7 @@ fn bindgen_test_layout_Il2CppParameterDefinition() {
         concat!("Alignment of ", stringify!(Il2CppParameterDefinition))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppParameterDefinition>())).nameIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppParameterDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2140,7 +2045,7 @@ fn bindgen_test_layout_Il2CppParameterDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppParameterDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppParameterDefinition, token),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2150,9 +2055,7 @@ fn bindgen_test_layout_Il2CppParameterDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppParameterDefinition>())).typeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppParameterDefinition, typeIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2182,10 +2085,7 @@ fn bindgen_test_layout_Il2CppParameterDefaultValue() {
         concat!("Alignment of ", stringify!(Il2CppParameterDefaultValue))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppParameterDefaultValue>())).parameterIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppParameterDefaultValue, parameterIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2195,9 +2095,7 @@ fn bindgen_test_layout_Il2CppParameterDefaultValue() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppParameterDefaultValue>())).typeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppParameterDefaultValue, typeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2207,9 +2105,7 @@ fn bindgen_test_layout_Il2CppParameterDefaultValue() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppParameterDefaultValue>())).dataIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppParameterDefaultValue, dataIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2251,9 +2147,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         concat!("Alignment of ", stringify!(Il2CppMethodDefinition))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).nameIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2263,9 +2157,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).declaringType as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, declaringType),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2275,9 +2167,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).returnType as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, returnType),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2287,9 +2177,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).parameterStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, parameterStart),
         12usize,
         concat!(
             "Offset of field: ",
@@ -2299,10 +2187,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).genericContainerIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, genericContainerIndex),
         16usize,
         concat!(
             "Offset of field: ",
@@ -2312,9 +2197,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).methodIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, methodIndex),
         20usize,
         concat!(
             "Offset of field: ",
@@ -2324,9 +2207,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).invokerIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, invokerIndex),
         24usize,
         concat!(
             "Offset of field: ",
@@ -2336,10 +2217,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).reversePInvokeWrapperIndex
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, reversePInvokeWrapperIndex),
         28usize,
         concat!(
             "Offset of field: ",
@@ -2349,9 +2227,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).rgctxStartIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, rgctxStartIndex),
         32usize,
         concat!(
             "Offset of field: ",
@@ -2361,9 +2237,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).rgctxCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, rgctxCount),
         36usize,
         concat!(
             "Offset of field: ",
@@ -2373,7 +2247,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, token),
         40usize,
         concat!(
             "Offset of field: ",
@@ -2383,7 +2257,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodDefinition>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, flags),
         44usize,
         concat!(
             "Offset of field: ",
@@ -2393,7 +2267,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodDefinition>())).iflags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, iflags),
         46usize,
         concat!(
             "Offset of field: ",
@@ -2403,7 +2277,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodDefinition>())).slot as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, slot),
         48usize,
         concat!(
             "Offset of field: ",
@@ -2413,9 +2287,7 @@ fn bindgen_test_layout_Il2CppMethodDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodDefinition>())).parameterCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodDefinition, parameterCount),
         50usize,
         concat!(
             "Offset of field: ",
@@ -2448,7 +2320,7 @@ fn bindgen_test_layout_Il2CppEventDefinition() {
         concat!("Alignment of ", stringify!(Il2CppEventDefinition))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppEventDefinition>())).nameIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppEventDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2458,7 +2330,7 @@ fn bindgen_test_layout_Il2CppEventDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppEventDefinition>())).typeIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppEventDefinition, typeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2468,7 +2340,7 @@ fn bindgen_test_layout_Il2CppEventDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppEventDefinition>())).add as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppEventDefinition, add),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2478,7 +2350,7 @@ fn bindgen_test_layout_Il2CppEventDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppEventDefinition>())).remove as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppEventDefinition, remove),
         12usize,
         concat!(
             "Offset of field: ",
@@ -2488,7 +2360,7 @@ fn bindgen_test_layout_Il2CppEventDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppEventDefinition>())).raise as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppEventDefinition, raise),
         16usize,
         concat!(
             "Offset of field: ",
@@ -2498,7 +2370,7 @@ fn bindgen_test_layout_Il2CppEventDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppEventDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppEventDefinition, token),
         20usize,
         concat!(
             "Offset of field: ",
@@ -2530,9 +2402,7 @@ fn bindgen_test_layout_Il2CppPropertyDefinition() {
         concat!("Alignment of ", stringify!(Il2CppPropertyDefinition))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPropertyDefinition>())).nameIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPropertyDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2542,7 +2412,7 @@ fn bindgen_test_layout_Il2CppPropertyDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyDefinition>())).get as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyDefinition, get),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2552,7 +2422,7 @@ fn bindgen_test_layout_Il2CppPropertyDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyDefinition>())).set as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyDefinition, set),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2562,7 +2432,7 @@ fn bindgen_test_layout_Il2CppPropertyDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyDefinition>())).attrs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyDefinition, attrs),
         12usize,
         concat!(
             "Offset of field: ",
@@ -2572,7 +2442,7 @@ fn bindgen_test_layout_Il2CppPropertyDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyDefinition, token),
         16usize,
         concat!(
             "Offset of field: ",
@@ -2602,9 +2472,7 @@ fn bindgen_test_layout_Il2CppMethodSpec() {
         concat!("Alignment of ", stringify!(Il2CppMethodSpec))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodSpec>())).methodDefinitionIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodSpec, methodDefinitionIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2614,9 +2482,7 @@ fn bindgen_test_layout_Il2CppMethodSpec() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodSpec>())).classIndexIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodSpec, classIndexIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2626,9 +2492,7 @@ fn bindgen_test_layout_Il2CppMethodSpec() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodSpec>())).methodIndexIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodSpec, methodIndexIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2657,7 +2521,7 @@ fn bindgen_test_layout_Il2CppStringLiteral() {
         concat!("Alignment of ", stringify!(Il2CppStringLiteral))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringLiteral>())).length as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringLiteral, length),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2667,7 +2531,7 @@ fn bindgen_test_layout_Il2CppStringLiteral() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringLiteral>())).dataIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringLiteral, dataIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2696,9 +2560,7 @@ fn bindgen_test_layout_Il2CppGenericMethodIndices() {
         concat!("Alignment of ", stringify!(Il2CppGenericMethodIndices))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericMethodIndices>())).methodIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericMethodIndices, methodIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2708,9 +2570,7 @@ fn bindgen_test_layout_Il2CppGenericMethodIndices() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericMethodIndices>())).invokerIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericMethodIndices, invokerIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2745,10 +2605,7 @@ fn bindgen_test_layout_Il2CppGenericMethodFunctionsDefinitions() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericMethodFunctionsDefinitions>())).genericMethodIndex
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericMethodFunctionsDefinitions, genericMethodIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2758,10 +2615,7 @@ fn bindgen_test_layout_Il2CppGenericMethodFunctionsDefinitions() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericMethodFunctionsDefinitions>())).indices as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericMethodFunctionsDefinitions, indices),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2801,9 +2655,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         concat!("Alignment of ", stringify!(Il2CppAssemblyNameDefinition))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).nameIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2813,10 +2665,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).cultureIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, cultureIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2826,10 +2675,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).hashValueIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, hashValueIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -2839,10 +2685,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).publicKeyIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, publicKeyIndex),
         12usize,
         concat!(
             "Offset of field: ",
@@ -2852,9 +2695,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).hash_alg as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, hash_alg),
         16usize,
         concat!(
             "Offset of field: ",
@@ -2864,9 +2705,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).hash_len as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, hash_len),
         20usize,
         concat!(
             "Offset of field: ",
@@ -2876,9 +2715,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).flags as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, flags),
         24usize,
         concat!(
             "Offset of field: ",
@@ -2888,9 +2725,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).major as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, major),
         28usize,
         concat!(
             "Offset of field: ",
@@ -2900,9 +2735,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).minor as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, minor),
         32usize,
         concat!(
             "Offset of field: ",
@@ -2912,9 +2745,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).build as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, build),
         36usize,
         concat!(
             "Offset of field: ",
@@ -2924,9 +2755,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).revision as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, revision),
         40usize,
         concat!(
             "Offset of field: ",
@@ -2936,10 +2765,7 @@ fn bindgen_test_layout_Il2CppAssemblyNameDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyNameDefinition>())).public_key_token as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyNameDefinition, public_key_token),
         44usize,
         concat!(
             "Offset of field: ",
@@ -2976,7 +2802,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         concat!("Alignment of ", stringify!(Il2CppImageDefinition))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImageDefinition>())).nameIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImageDefinition, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -2986,9 +2812,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImageDefinition>())).assemblyIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImageDefinition, assemblyIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -2998,7 +2822,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImageDefinition>())).typeStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImageDefinition, typeStart),
         8usize,
         concat!(
             "Offset of field: ",
@@ -3008,7 +2832,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImageDefinition>())).typeCount as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImageDefinition, typeCount),
         12usize,
         concat!(
             "Offset of field: ",
@@ -3018,9 +2842,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImageDefinition>())).exportedTypeStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImageDefinition, exportedTypeStart),
         16usize,
         concat!(
             "Offset of field: ",
@@ -3030,9 +2852,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImageDefinition>())).exportedTypeCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImageDefinition, exportedTypeCount),
         20usize,
         concat!(
             "Offset of field: ",
@@ -3042,9 +2862,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImageDefinition>())).entryPointIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImageDefinition, entryPointIndex),
         24usize,
         concat!(
             "Offset of field: ",
@@ -3054,7 +2872,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImageDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImageDefinition, token),
         28usize,
         concat!(
             "Offset of field: ",
@@ -3064,10 +2882,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImageDefinition>())).customAttributeStart as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppImageDefinition, customAttributeStart),
         32usize,
         concat!(
             "Offset of field: ",
@@ -3077,10 +2892,7 @@ fn bindgen_test_layout_Il2CppImageDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImageDefinition>())).customAttributeCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppImageDefinition, customAttributeCount),
         36usize,
         concat!(
             "Offset of field: ",
@@ -3112,9 +2924,7 @@ fn bindgen_test_layout_Il2CppAssemblyDefinition() {
         concat!("Alignment of ", stringify!(Il2CppAssemblyDefinition))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyDefinition>())).imageIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyDefinition, imageIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3124,7 +2934,7 @@ fn bindgen_test_layout_Il2CppAssemblyDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyDefinition>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyDefinition, token),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3134,10 +2944,7 @@ fn bindgen_test_layout_Il2CppAssemblyDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyDefinition>())).referencedAssemblyStart as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyDefinition, referencedAssemblyStart),
         8usize,
         concat!(
             "Offset of field: ",
@@ -3147,10 +2954,7 @@ fn bindgen_test_layout_Il2CppAssemblyDefinition() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyDefinition>())).referencedAssemblyCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyDefinition, referencedAssemblyCount),
         12usize,
         concat!(
             "Offset of field: ",
@@ -3160,7 +2964,7 @@ fn bindgen_test_layout_Il2CppAssemblyDefinition() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyDefinition>())).aname as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyDefinition, aname),
         16usize,
         concat!(
             "Offset of field: ",
@@ -3189,7 +2993,7 @@ fn bindgen_test_layout_Il2CppMetadataUsageList() {
         concat!("Alignment of ", stringify!(Il2CppMetadataUsageList))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMetadataUsageList>())).start as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMetadataUsageList, start),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3199,7 +3003,7 @@ fn bindgen_test_layout_Il2CppMetadataUsageList() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMetadataUsageList>())).count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMetadataUsageList, count),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3228,10 +3032,7 @@ fn bindgen_test_layout_Il2CppMetadataUsagePair() {
         concat!("Alignment of ", stringify!(Il2CppMetadataUsagePair))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataUsagePair>())).destinationIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataUsagePair, destinationIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3241,10 +3042,7 @@ fn bindgen_test_layout_Il2CppMetadataUsagePair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataUsagePair>())).encodedSourceIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataUsagePair, encodedSourceIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3274,9 +3072,7 @@ fn bindgen_test_layout_Il2CppCustomAttributeTypeRange() {
         concat!("Alignment of ", stringify!(Il2CppCustomAttributeTypeRange))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCustomAttributeTypeRange>())).token as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCustomAttributeTypeRange, token),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3286,9 +3082,7 @@ fn bindgen_test_layout_Il2CppCustomAttributeTypeRange() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCustomAttributeTypeRange>())).start as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCustomAttributeTypeRange, start),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3298,9 +3092,7 @@ fn bindgen_test_layout_Il2CppCustomAttributeTypeRange() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCustomAttributeTypeRange>())).count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCustomAttributeTypeRange, count),
         8usize,
         concat!(
             "Offset of field: ",
@@ -3329,7 +3121,7 @@ fn bindgen_test_layout_Il2CppRange() {
         concat!("Alignment of ", stringify!(Il2CppRange))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRange>())).start as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRange, start),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3339,7 +3131,7 @@ fn bindgen_test_layout_Il2CppRange() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRange>())).length as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRange, length),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3371,10 +3163,7 @@ fn bindgen_test_layout_Il2CppWindowsRuntimeTypeNamePair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWindowsRuntimeTypeNamePair>())).nameIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppWindowsRuntimeTypeNamePair, nameIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3384,10 +3173,7 @@ fn bindgen_test_layout_Il2CppWindowsRuntimeTypeNamePair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWindowsRuntimeTypeNamePair>())).typeIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppWindowsRuntimeTypeNamePair, typeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3482,9 +3268,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         concat!("Alignment of ", stringify!(Il2CppGlobalMetadataHeader))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).sanity as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, sanity),
         0usize,
         concat!(
             "Offset of field: ",
@@ -3494,9 +3278,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).version as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, version),
         4usize,
         concat!(
             "Offset of field: ",
@@ -3506,10 +3288,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).stringLiteralOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, stringLiteralOffset),
         8usize,
         concat!(
             "Offset of field: ",
@@ -3519,10 +3298,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).stringLiteralCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, stringLiteralCount),
         12usize,
         concat!(
             "Offset of field: ",
@@ -3532,10 +3308,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).stringLiteralDataOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, stringLiteralDataOffset),
         16usize,
         concat!(
             "Offset of field: ",
@@ -3545,10 +3318,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).stringLiteralDataCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, stringLiteralDataCount),
         20usize,
         concat!(
             "Offset of field: ",
@@ -3558,9 +3328,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).stringOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, stringOffset),
         24usize,
         concat!(
             "Offset of field: ",
@@ -3570,9 +3338,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).stringCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, stringCount),
         28usize,
         concat!(
             "Offset of field: ",
@@ -3582,9 +3348,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).eventsOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, eventsOffset),
         32usize,
         concat!(
             "Offset of field: ",
@@ -3594,9 +3358,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).eventsCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, eventsCount),
         36usize,
         concat!(
             "Offset of field: ",
@@ -3606,10 +3368,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).propertiesOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, propertiesOffset),
         40usize,
         concat!(
             "Offset of field: ",
@@ -3619,10 +3378,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).propertiesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, propertiesCount),
         44usize,
         concat!(
             "Offset of field: ",
@@ -3632,10 +3388,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).methodsOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, methodsOffset),
         48usize,
         concat!(
             "Offset of field: ",
@@ -3645,9 +3398,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).methodsCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, methodsCount),
         52usize,
         concat!(
             "Offset of field: ",
@@ -3657,10 +3408,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).parameterDefaultValuesOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, parameterDefaultValuesOffset),
         56usize,
         concat!(
             "Offset of field: ",
@@ -3670,10 +3418,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).parameterDefaultValuesCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, parameterDefaultValuesCount),
         60usize,
         concat!(
             "Offset of field: ",
@@ -3683,10 +3428,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldDefaultValuesOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldDefaultValuesOffset),
         64usize,
         concat!(
             "Offset of field: ",
@@ -3696,10 +3438,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldDefaultValuesCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldDefaultValuesCount),
         68usize,
         concat!(
             "Offset of field: ",
@@ -3709,10 +3448,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>()))
-                .fieldAndParameterDefaultValueDataOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            fieldAndParameterDefaultValueDataOffset
+        ),
         72usize,
         concat!(
             "Offset of field: ",
@@ -3722,10 +3461,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>()))
-                .fieldAndParameterDefaultValueDataCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            fieldAndParameterDefaultValueDataCount
+        ),
         76usize,
         concat!(
             "Offset of field: ",
@@ -3735,10 +3474,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldMarshaledSizesOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldMarshaledSizesOffset),
         80usize,
         concat!(
             "Offset of field: ",
@@ -3748,10 +3484,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldMarshaledSizesCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldMarshaledSizesCount),
         84usize,
         concat!(
             "Offset of field: ",
@@ -3761,10 +3494,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).parametersOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, parametersOffset),
         88usize,
         concat!(
             "Offset of field: ",
@@ -3774,10 +3504,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).parametersCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, parametersCount),
         92usize,
         concat!(
             "Offset of field: ",
@@ -3787,9 +3514,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldsOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldsOffset),
         96usize,
         concat!(
             "Offset of field: ",
@@ -3799,9 +3524,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldsCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldsCount),
         100usize,
         concat!(
             "Offset of field: ",
@@ -3811,10 +3534,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).genericParametersOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, genericParametersOffset),
         104usize,
         concat!(
             "Offset of field: ",
@@ -3824,10 +3544,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).genericParametersCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, genericParametersCount),
         108usize,
         concat!(
             "Offset of field: ",
@@ -3837,10 +3554,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).genericParameterConstraintsOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            genericParameterConstraintsOffset
+        ),
         112usize,
         concat!(
             "Offset of field: ",
@@ -3850,10 +3567,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).genericParameterConstraintsCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, genericParameterConstraintsCount),
         116usize,
         concat!(
             "Offset of field: ",
@@ -3863,10 +3577,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).genericContainersOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, genericContainersOffset),
         120usize,
         concat!(
             "Offset of field: ",
@@ -3876,10 +3587,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).genericContainersCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, genericContainersCount),
         124usize,
         concat!(
             "Offset of field: ",
@@ -3889,10 +3597,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).nestedTypesOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, nestedTypesOffset),
         128usize,
         concat!(
             "Offset of field: ",
@@ -3902,10 +3607,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).nestedTypesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, nestedTypesCount),
         132usize,
         concat!(
             "Offset of field: ",
@@ -3915,10 +3617,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).interfacesOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, interfacesOffset),
         136usize,
         concat!(
             "Offset of field: ",
@@ -3928,10 +3627,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).interfacesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, interfacesCount),
         140usize,
         concat!(
             "Offset of field: ",
@@ -3941,10 +3637,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).vtableMethodsOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, vtableMethodsOffset),
         144usize,
         concat!(
             "Offset of field: ",
@@ -3954,10 +3647,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).vtableMethodsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, vtableMethodsCount),
         148usize,
         concat!(
             "Offset of field: ",
@@ -3967,10 +3657,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).interfaceOffsetsOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, interfaceOffsetsOffset),
         152usize,
         concat!(
             "Offset of field: ",
@@ -3980,10 +3667,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).interfaceOffsetsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, interfaceOffsetsCount),
         156usize,
         concat!(
             "Offset of field: ",
@@ -3993,10 +3677,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).typeDefinitionsOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, typeDefinitionsOffset),
         160usize,
         concat!(
             "Offset of field: ",
@@ -4006,10 +3687,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).typeDefinitionsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, typeDefinitionsCount),
         164usize,
         concat!(
             "Offset of field: ",
@@ -4019,10 +3697,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).rgctxEntriesOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, rgctxEntriesOffset),
         168usize,
         concat!(
             "Offset of field: ",
@@ -4032,10 +3707,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).rgctxEntriesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, rgctxEntriesCount),
         172usize,
         concat!(
             "Offset of field: ",
@@ -4045,9 +3717,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).imagesOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, imagesOffset),
         176usize,
         concat!(
             "Offset of field: ",
@@ -4057,9 +3727,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).imagesCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, imagesCount),
         180usize,
         concat!(
             "Offset of field: ",
@@ -4069,10 +3737,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).assembliesOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, assembliesOffset),
         184usize,
         concat!(
             "Offset of field: ",
@@ -4082,10 +3747,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).assembliesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, assembliesCount),
         188usize,
         concat!(
             "Offset of field: ",
@@ -4095,10 +3757,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).metadataUsageListsOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, metadataUsageListsOffset),
         192usize,
         concat!(
             "Offset of field: ",
@@ -4108,10 +3767,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).metadataUsageListsCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, metadataUsageListsCount),
         196usize,
         concat!(
             "Offset of field: ",
@@ -4121,10 +3777,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).metadataUsagePairsOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, metadataUsagePairsOffset),
         200usize,
         concat!(
             "Offset of field: ",
@@ -4134,10 +3787,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).metadataUsagePairsCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, metadataUsagePairsCount),
         204usize,
         concat!(
             "Offset of field: ",
@@ -4147,10 +3797,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldRefsOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldRefsOffset),
         208usize,
         concat!(
             "Offset of field: ",
@@ -4160,10 +3807,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).fieldRefsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, fieldRefsCount),
         212usize,
         concat!(
             "Offset of field: ",
@@ -4173,10 +3817,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).referencedAssembliesOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, referencedAssembliesOffset),
         216usize,
         concat!(
             "Offset of field: ",
@@ -4186,10 +3827,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).referencedAssembliesCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, referencedAssembliesCount),
         220usize,
         concat!(
             "Offset of field: ",
@@ -4199,10 +3837,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).attributesInfoOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, attributesInfoOffset),
         224usize,
         concat!(
             "Offset of field: ",
@@ -4212,10 +3847,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).attributesInfoCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, attributesInfoCount),
         228usize,
         concat!(
             "Offset of field: ",
@@ -4225,10 +3857,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).attributeTypesOffset as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, attributeTypesOffset),
         232usize,
         concat!(
             "Offset of field: ",
@@ -4238,10 +3867,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).attributeTypesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, attributeTypesCount),
         236usize,
         concat!(
             "Offset of field: ",
@@ -4251,10 +3877,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>()))
-                .unresolvedVirtualCallParameterTypesOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            unresolvedVirtualCallParameterTypesOffset
+        ),
         240usize,
         concat!(
             "Offset of field: ",
@@ -4264,10 +3890,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>()))
-                .unresolvedVirtualCallParameterTypesCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            unresolvedVirtualCallParameterTypesCount
+        ),
         244usize,
         concat!(
             "Offset of field: ",
@@ -4277,10 +3903,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>()))
-                .unresolvedVirtualCallParameterRangesOffset as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            unresolvedVirtualCallParameterRangesOffset
+        ),
         248usize,
         concat!(
             "Offset of field: ",
@@ -4290,10 +3916,10 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>()))
-                .unresolvedVirtualCallParameterRangesCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppGlobalMetadataHeader,
+            unresolvedVirtualCallParameterRangesCount
+        ),
         252usize,
         concat!(
             "Offset of field: ",
@@ -4303,10 +3929,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).windowsRuntimeTypeNamesOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, windowsRuntimeTypeNamesOffset),
         256usize,
         concat!(
             "Offset of field: ",
@@ -4316,10 +3939,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).windowsRuntimeTypeNamesSize
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, windowsRuntimeTypeNamesSize),
         260usize,
         concat!(
             "Offset of field: ",
@@ -4329,10 +3949,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).exportedTypeDefinitionsOffset
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, exportedTypeDefinitionsOffset),
         264usize,
         concat!(
             "Offset of field: ",
@@ -4342,10 +3959,7 @@ fn bindgen_test_layout_Il2CppGlobalMetadataHeader() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGlobalMetadataHeader>())).exportedTypeDefinitionsCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGlobalMetadataHeader, exportedTypeDefinitionsCount),
         268usize,
         concat!(
             "Offset of field: ",
@@ -4378,7 +3992,7 @@ fn bindgen_test_layout_Il2CppArrayType() {
         concat!("Alignment of ", stringify!(Il2CppArrayType))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayType>())).etype as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayType, etype),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4388,7 +4002,7 @@ fn bindgen_test_layout_Il2CppArrayType() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayType>())).rank as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayType, rank),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4398,7 +4012,7 @@ fn bindgen_test_layout_Il2CppArrayType() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayType>())).numsizes as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayType, numsizes),
         9usize,
         concat!(
             "Offset of field: ",
@@ -4408,7 +4022,7 @@ fn bindgen_test_layout_Il2CppArrayType() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayType>())).numlobounds as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayType, numlobounds),
         10usize,
         concat!(
             "Offset of field: ",
@@ -4418,7 +4032,7 @@ fn bindgen_test_layout_Il2CppArrayType() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayType>())).sizes as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayType, sizes),
         16usize,
         concat!(
             "Offset of field: ",
@@ -4428,7 +4042,7 @@ fn bindgen_test_layout_Il2CppArrayType() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayType>())).lobounds as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayType, lobounds),
         24usize,
         concat!(
             "Offset of field: ",
@@ -4457,7 +4071,7 @@ fn bindgen_test_layout_Il2CppGenericInst() {
         concat!("Alignment of ", stringify!(Il2CppGenericInst))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericInst>())).type_argc as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericInst, type_argc),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4467,7 +4081,7 @@ fn bindgen_test_layout_Il2CppGenericInst() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericInst>())).type_argv as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericInst, type_argv),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4496,7 +4110,7 @@ fn bindgen_test_layout_Il2CppGenericContext() {
         concat!("Alignment of ", stringify!(Il2CppGenericContext))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericContext>())).class_inst as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericContext, class_inst),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4506,9 +4120,7 @@ fn bindgen_test_layout_Il2CppGenericContext() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericContext>())).method_inst as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericContext, method_inst),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4541,9 +4153,7 @@ fn bindgen_test_layout_Il2CppGenericParameter() {
         concat!("Alignment of ", stringify!(Il2CppGenericParameter))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericParameter>())).ownerIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericParameter, ownerIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4553,9 +4163,7 @@ fn bindgen_test_layout_Il2CppGenericParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericParameter>())).nameIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericParameter, nameIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -4565,9 +4173,7 @@ fn bindgen_test_layout_Il2CppGenericParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericParameter>())).constraintsStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericParameter, constraintsStart),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4577,9 +4183,7 @@ fn bindgen_test_layout_Il2CppGenericParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericParameter>())).constraintsCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericParameter, constraintsCount),
         10usize,
         concat!(
             "Offset of field: ",
@@ -4589,7 +4193,7 @@ fn bindgen_test_layout_Il2CppGenericParameter() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericParameter>())).num as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericParameter, num),
         12usize,
         concat!(
             "Offset of field: ",
@@ -4599,7 +4203,7 @@ fn bindgen_test_layout_Il2CppGenericParameter() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericParameter>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericParameter, flags),
         14usize,
         concat!(
             "Offset of field: ",
@@ -4630,9 +4234,7 @@ fn bindgen_test_layout_Il2CppGenericContainer() {
         concat!("Alignment of ", stringify!(Il2CppGenericContainer))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericContainer>())).ownerIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericContainer, ownerIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4642,9 +4244,7 @@ fn bindgen_test_layout_Il2CppGenericContainer() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericContainer>())).type_argc as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericContainer, type_argc),
         4usize,
         concat!(
             "Offset of field: ",
@@ -4654,9 +4254,7 @@ fn bindgen_test_layout_Il2CppGenericContainer() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericContainer>())).is_method as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericContainer, is_method),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4666,10 +4264,7 @@ fn bindgen_test_layout_Il2CppGenericContainer() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericContainer>())).genericParameterStart as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericContainer, genericParameterStart),
         12usize,
         concat!(
             "Offset of field: ",
@@ -4699,9 +4294,7 @@ fn bindgen_test_layout_Il2CppGenericClass() {
         concat!("Alignment of ", stringify!(Il2CppGenericClass))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericClass>())).typeDefinitionIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericClass, typeDefinitionIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4711,7 +4304,7 @@ fn bindgen_test_layout_Il2CppGenericClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericClass>())).context as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericClass, context),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4721,7 +4314,7 @@ fn bindgen_test_layout_Il2CppGenericClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericClass>())).cached_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericClass, cached_class),
         24usize,
         concat!(
             "Offset of field: ",
@@ -4750,9 +4343,7 @@ fn bindgen_test_layout_Il2CppGenericMethod() {
         concat!("Alignment of ", stringify!(Il2CppGenericMethod))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppGenericMethod>())).methodDefinition as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppGenericMethod, methodDefinition),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4762,7 +4353,7 @@ fn bindgen_test_layout_Il2CppGenericMethod() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGenericMethod>())).context as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGenericMethod, context),
         8usize,
         concat!(
             "Offset of field: ",
@@ -4803,7 +4394,7 @@ fn bindgen_test_layout_Il2CppType__bindgen_ty_1() {
         concat!("Alignment of ", stringify!(Il2CppType__bindgen_ty_1))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppType__bindgen_ty_1>())).dummy as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppType__bindgen_ty_1, dummy),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4813,9 +4404,7 @@ fn bindgen_test_layout_Il2CppType__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppType__bindgen_ty_1>())).klassIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppType__bindgen_ty_1, klassIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4825,7 +4414,7 @@ fn bindgen_test_layout_Il2CppType__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppType__bindgen_ty_1>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppType__bindgen_ty_1, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4835,7 +4424,7 @@ fn bindgen_test_layout_Il2CppType__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppType__bindgen_ty_1>())).array as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppType__bindgen_ty_1, array),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4845,10 +4434,7 @@ fn bindgen_test_layout_Il2CppType__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppType__bindgen_ty_1>())).genericParameterIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppType__bindgen_ty_1, genericParameterIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4858,9 +4444,7 @@ fn bindgen_test_layout_Il2CppType__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppType__bindgen_ty_1>())).generic_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppType__bindgen_ty_1, generic_class),
         0usize,
         concat!(
             "Offset of field: ",
@@ -4883,7 +4467,7 @@ fn bindgen_test_layout_Il2CppType() {
         concat!("Alignment of ", stringify!(Il2CppType))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppType>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppType, data),
         0usize,
         concat!(
             "Offset of field: ",
@@ -5017,7 +4601,7 @@ fn bindgen_test_layout_VirtualInvokeData() {
         concat!("Alignment of ", stringify!(VirtualInvokeData))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<VirtualInvokeData>())).methodPtr as *const _ as usize },
+        ::std::mem::offset_of!(VirtualInvokeData, methodPtr),
         0usize,
         concat!(
             "Offset of field: ",
@@ -5027,7 +4611,7 @@ fn bindgen_test_layout_VirtualInvokeData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<VirtualInvokeData>())).method as *const _ as usize },
+        ::std::mem::offset_of!(VirtualInvokeData, method),
         8usize,
         concat!(
             "Offset of field: ",
@@ -5157,7 +4741,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         concat!("Alignment of ", stringify!(Il2CppDefaults))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).corlib as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, corlib),
         0usize,
         concat!(
             "Offset of field: ",
@@ -5167,7 +4751,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).object_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, object_class),
         8usize,
         concat!(
             "Offset of field: ",
@@ -5177,7 +4761,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).byte_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, byte_class),
         16usize,
         concat!(
             "Offset of field: ",
@@ -5187,7 +4771,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).void_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, void_class),
         24usize,
         concat!(
             "Offset of field: ",
@@ -5197,7 +4781,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).boolean_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, boolean_class),
         32usize,
         concat!(
             "Offset of field: ",
@@ -5207,7 +4791,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).sbyte_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, sbyte_class),
         40usize,
         concat!(
             "Offset of field: ",
@@ -5217,7 +4801,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).int16_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, int16_class),
         48usize,
         concat!(
             "Offset of field: ",
@@ -5227,7 +4811,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).uint16_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, uint16_class),
         56usize,
         concat!(
             "Offset of field: ",
@@ -5237,7 +4821,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).int32_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, int32_class),
         64usize,
         concat!(
             "Offset of field: ",
@@ -5247,7 +4831,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).uint32_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, uint32_class),
         72usize,
         concat!(
             "Offset of field: ",
@@ -5257,7 +4841,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).int_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, int_class),
         80usize,
         concat!(
             "Offset of field: ",
@@ -5267,7 +4851,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).uint_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, uint_class),
         88usize,
         concat!(
             "Offset of field: ",
@@ -5277,7 +4861,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).int64_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, int64_class),
         96usize,
         concat!(
             "Offset of field: ",
@@ -5287,7 +4871,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).uint64_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, uint64_class),
         104usize,
         concat!(
             "Offset of field: ",
@@ -5297,7 +4881,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).single_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, single_class),
         112usize,
         concat!(
             "Offset of field: ",
@@ -5307,7 +4891,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).double_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, double_class),
         120usize,
         concat!(
             "Offset of field: ",
@@ -5317,7 +4901,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).char_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, char_class),
         128usize,
         concat!(
             "Offset of field: ",
@@ -5327,7 +4911,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).string_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, string_class),
         136usize,
         concat!(
             "Offset of field: ",
@@ -5337,7 +4921,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).enum_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, enum_class),
         144usize,
         concat!(
             "Offset of field: ",
@@ -5347,7 +4931,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).array_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, array_class),
         152usize,
         concat!(
             "Offset of field: ",
@@ -5357,7 +4941,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).delegate_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, delegate_class),
         160usize,
         concat!(
             "Offset of field: ",
@@ -5367,9 +4951,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).multicastdelegate_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, multicastdelegate_class),
         168usize,
         concat!(
             "Offset of field: ",
@@ -5379,9 +4961,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).asyncresult_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, asyncresult_class),
         176usize,
         concat!(
             "Offset of field: ",
@@ -5391,9 +4971,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).manualresetevent_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, manualresetevent_class),
         184usize,
         concat!(
             "Offset of field: ",
@@ -5403,7 +4981,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).typehandle_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, typehandle_class),
         192usize,
         concat!(
             "Offset of field: ",
@@ -5413,9 +4991,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).fieldhandle_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, fieldhandle_class),
         200usize,
         concat!(
             "Offset of field: ",
@@ -5425,9 +5001,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).methodhandle_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, methodhandle_class),
         208usize,
         concat!(
             "Offset of field: ",
@@ -5437,7 +5011,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).systemtype_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, systemtype_class),
         216usize,
         concat!(
             "Offset of field: ",
@@ -5447,7 +5021,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).monotype_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, monotype_class),
         224usize,
         concat!(
             "Offset of field: ",
@@ -5457,7 +5031,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).exception_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, exception_class),
         232usize,
         concat!(
             "Offset of field: ",
@@ -5467,10 +5041,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).threadabortexception_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, threadabortexception_class),
         240usize,
         concat!(
             "Offset of field: ",
@@ -5480,7 +5051,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).thread_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, thread_class),
         248usize,
         concat!(
             "Offset of field: ",
@@ -5490,9 +5061,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).internal_thread_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, internal_thread_class),
         256usize,
         concat!(
             "Offset of field: ",
@@ -5502,7 +5071,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).appdomain_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, appdomain_class),
         264usize,
         concat!(
             "Offset of field: ",
@@ -5512,9 +5081,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).appdomain_setup_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, appdomain_setup_class),
         272usize,
         concat!(
             "Offset of field: ",
@@ -5524,7 +5091,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).field_info_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, field_info_class),
         280usize,
         concat!(
             "Offset of field: ",
@@ -5534,9 +5101,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).method_info_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, method_info_class),
         288usize,
         concat!(
             "Offset of field: ",
@@ -5546,9 +5111,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).property_info_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, property_info_class),
         296usize,
         concat!(
             "Offset of field: ",
@@ -5558,7 +5121,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).event_info_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, event_info_class),
         304usize,
         concat!(
             "Offset of field: ",
@@ -5568,9 +5131,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_event_info_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_event_info_class),
         312usize,
         concat!(
             "Offset of field: ",
@@ -5580,9 +5141,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).stringbuilder_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, stringbuilder_class),
         320usize,
         concat!(
             "Offset of field: ",
@@ -5592,9 +5151,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).stack_frame_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, stack_frame_class),
         328usize,
         concat!(
             "Offset of field: ",
@@ -5604,9 +5161,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).stack_trace_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, stack_trace_class),
         336usize,
         concat!(
             "Offset of field: ",
@@ -5616,7 +5171,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).marshal_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, marshal_class),
         344usize,
         concat!(
             "Offset of field: ",
@@ -5626,9 +5181,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).typed_reference_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, typed_reference_class),
         352usize,
         concat!(
             "Offset of field: ",
@@ -5638,9 +5191,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).marshalbyrefobject_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, marshalbyrefobject_class),
         360usize,
         concat!(
             "Offset of field: ",
@@ -5650,9 +5201,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).generic_ilist_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, generic_ilist_class),
         368usize,
         concat!(
             "Offset of field: ",
@@ -5662,10 +5211,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).generic_icollection_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, generic_icollection_class),
         376usize,
         concat!(
             "Offset of field: ",
@@ -5675,10 +5221,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).generic_ienumerable_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, generic_ienumerable_class),
         384usize,
         concat!(
             "Offset of field: ",
@@ -5688,10 +5231,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).generic_ireadonlylist_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, generic_ireadonlylist_class),
         392usize,
         concat!(
             "Offset of field: ",
@@ -5701,10 +5241,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).generic_ireadonlycollection_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, generic_ireadonlycollection_class),
         400usize,
         concat!(
             "Offset of field: ",
@@ -5714,9 +5251,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).runtimetype_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, runtimetype_class),
         408usize,
         concat!(
             "Offset of field: ",
@@ -5726,9 +5261,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).generic_nullable_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, generic_nullable_class),
         416usize,
         concat!(
             "Offset of field: ",
@@ -5738,9 +5271,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).il2cpp_com_object_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, il2cpp_com_object_class),
         424usize,
         concat!(
             "Offset of field: ",
@@ -5750,7 +5281,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).attribute_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, attribute_class),
         432usize,
         concat!(
             "Offset of field: ",
@@ -5760,10 +5291,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).customattribute_data_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, customattribute_data_class),
         440usize,
         concat!(
             "Offset of field: ",
@@ -5773,7 +5301,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).version as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, version),
         448usize,
         concat!(
             "Offset of field: ",
@@ -5783,7 +5311,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).culture_info as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, culture_info),
         456usize,
         concat!(
             "Offset of field: ",
@@ -5793,7 +5321,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).async_call_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, async_call_class),
         464usize,
         concat!(
             "Offset of field: ",
@@ -5803,7 +5331,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).assembly_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, assembly_class),
         472usize,
         concat!(
             "Offset of field: ",
@@ -5813,9 +5341,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_assembly_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_assembly_class),
         480usize,
         concat!(
             "Offset of field: ",
@@ -5825,9 +5351,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).assembly_name_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, assembly_name_class),
         488usize,
         concat!(
             "Offset of field: ",
@@ -5837,7 +5361,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).mono_field_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_field_class),
         496usize,
         concat!(
             "Offset of field: ",
@@ -5847,9 +5371,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_method_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_method_class),
         504usize,
         concat!(
             "Offset of field: ",
@@ -5859,9 +5381,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_method_info_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_method_info_class),
         512usize,
         concat!(
             "Offset of field: ",
@@ -5871,9 +5391,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_property_info_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_property_info_class),
         520usize,
         concat!(
             "Offset of field: ",
@@ -5883,9 +5401,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).parameter_info_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, parameter_info_class),
         528usize,
         concat!(
             "Offset of field: ",
@@ -5895,10 +5411,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_parameter_info_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_parameter_info_class),
         536usize,
         concat!(
             "Offset of field: ",
@@ -5908,7 +5421,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).module_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, module_class),
         544usize,
         concat!(
             "Offset of field: ",
@@ -5918,7 +5431,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).pointer_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, pointer_class),
         552usize,
         concat!(
             "Offset of field: ",
@@ -5928,9 +5441,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).system_exception_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, system_exception_class),
         560usize,
         concat!(
             "Offset of field: ",
@@ -5940,9 +5451,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).argument_exception_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, argument_exception_class),
         568usize,
         concat!(
             "Offset of field: ",
@@ -5952,9 +5461,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).wait_handle_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, wait_handle_class),
         576usize,
         concat!(
             "Offset of field: ",
@@ -5964,9 +5471,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).safe_handle_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, safe_handle_class),
         584usize,
         concat!(
             "Offset of field: ",
@@ -5976,7 +5481,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).sort_key_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, sort_key_class),
         592usize,
         concat!(
             "Offset of field: ",
@@ -5986,7 +5491,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).dbnull_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, dbnull_class),
         600usize,
         concat!(
             "Offset of field: ",
@@ -5996,9 +5501,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).error_wrapper_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, error_wrapper_class),
         608usize,
         concat!(
             "Offset of field: ",
@@ -6008,7 +5511,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).missing_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, missing_class),
         616usize,
         concat!(
             "Offset of field: ",
@@ -6018,7 +5521,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).value_type_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, value_type_class),
         624usize,
         concat!(
             "Offset of field: ",
@@ -6028,10 +5531,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).threadpool_wait_callback_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, threadpool_wait_callback_class),
         632usize,
         concat!(
             "Offset of field: ",
@@ -6041,10 +5541,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).threadpool_perform_wait_callback_method
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, threadpool_perform_wait_callback_method),
         640usize,
         concat!(
             "Offset of field: ",
@@ -6054,10 +5551,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).mono_method_message_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, mono_method_message_class),
         648usize,
         concat!(
             "Offset of field: ",
@@ -6067,7 +5561,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).ireference_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, ireference_class),
         656usize,
         concat!(
             "Offset of field: ",
@@ -6077,9 +5571,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).ireferencearray_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, ireferencearray_class),
         664usize,
         concat!(
             "Offset of field: ",
@@ -6089,9 +5581,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).ikey_value_pair_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, ikey_value_pair_class),
         672usize,
         concat!(
             "Offset of field: ",
@@ -6101,9 +5591,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).key_value_pair_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, key_value_pair_class),
         680usize,
         concat!(
             "Offset of field: ",
@@ -6113,10 +5601,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).windows_foundation_uri_class as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, windows_foundation_uri_class),
         688usize,
         concat!(
             "Offset of field: ",
@@ -6126,10 +5611,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).windows_foundation_iuri_runtime_class_class
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, windows_foundation_iuri_runtime_class_class),
         696usize,
         concat!(
             "Offset of field: ",
@@ -6139,7 +5621,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).system_uri_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, system_uri_class),
         704usize,
         concat!(
             "Offset of field: ",
@@ -6149,9 +5631,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).system_guid_class as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, system_guid_class),
         712usize,
         concat!(
             "Offset of field: ",
@@ -6161,9 +5641,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).sbyte_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, sbyte_shared_enum),
         720usize,
         concat!(
             "Offset of field: ",
@@ -6173,9 +5651,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).int16_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, int16_shared_enum),
         728usize,
         concat!(
             "Offset of field: ",
@@ -6185,9 +5661,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).int32_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, int32_shared_enum),
         736usize,
         concat!(
             "Offset of field: ",
@@ -6197,9 +5671,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).int64_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, int64_shared_enum),
         744usize,
         concat!(
             "Offset of field: ",
@@ -6209,7 +5681,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDefaults>())).byte_shared_enum as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDefaults, byte_shared_enum),
         752usize,
         concat!(
             "Offset of field: ",
@@ -6219,9 +5691,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).uint16_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, uint16_shared_enum),
         760usize,
         concat!(
             "Offset of field: ",
@@ -6231,9 +5701,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).uint32_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, uint32_shared_enum),
         768usize,
         concat!(
             "Offset of field: ",
@@ -6243,9 +5711,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDefaults>())).uint64_shared_enum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDefaults, uint64_shared_enum),
         776usize,
         concat!(
             "Offset of field: ",
@@ -6255,7 +5721,7 @@ fn bindgen_test_layout_Il2CppDefaults() {
         )
     );
 }
-extern "C" {
+unsafe extern "C" {
     pub static mut il2cpp_defaults: Il2CppDefaults;
 }
 #[repr(C)]
@@ -6282,7 +5748,7 @@ fn bindgen_test_layout_CustomAttributesCache() {
         concat!("Alignment of ", stringify!(CustomAttributesCache))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<CustomAttributesCache>())).count as *const _ as usize },
+        ::std::mem::offset_of!(CustomAttributesCache, count),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6292,9 +5758,7 @@ fn bindgen_test_layout_CustomAttributesCache() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<CustomAttributesCache>())).attributes as *const _ as usize
-        },
+        ::std::mem::offset_of!(CustomAttributesCache, attributes),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6329,7 +5793,7 @@ fn bindgen_test_layout_FieldInfo() {
         concat!("Alignment of ", stringify!(FieldInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<FieldInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(FieldInfo, name),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6339,7 +5803,7 @@ fn bindgen_test_layout_FieldInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<FieldInfo>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(FieldInfo, type_),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6349,7 +5813,7 @@ fn bindgen_test_layout_FieldInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<FieldInfo>())).parent as *const _ as usize },
+        ::std::mem::offset_of!(FieldInfo, parent),
         16usize,
         concat!(
             "Offset of field: ",
@@ -6359,7 +5823,7 @@ fn bindgen_test_layout_FieldInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<FieldInfo>())).offset as *const _ as usize },
+        ::std::mem::offset_of!(FieldInfo, offset),
         24usize,
         concat!(
             "Offset of field: ",
@@ -6369,7 +5833,7 @@ fn bindgen_test_layout_FieldInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<FieldInfo>())).token as *const _ as usize },
+        ::std::mem::offset_of!(FieldInfo, token),
         28usize,
         concat!(
             "Offset of field: ",
@@ -6402,7 +5866,7 @@ fn bindgen_test_layout_PropertyInfo() {
         concat!("Alignment of ", stringify!(PropertyInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<PropertyInfo>())).parent as *const _ as usize },
+        ::std::mem::offset_of!(PropertyInfo, parent),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6412,7 +5876,7 @@ fn bindgen_test_layout_PropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<PropertyInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(PropertyInfo, name),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6422,7 +5886,7 @@ fn bindgen_test_layout_PropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<PropertyInfo>())).get as *const _ as usize },
+        ::std::mem::offset_of!(PropertyInfo, get),
         16usize,
         concat!(
             "Offset of field: ",
@@ -6432,7 +5896,7 @@ fn bindgen_test_layout_PropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<PropertyInfo>())).set as *const _ as usize },
+        ::std::mem::offset_of!(PropertyInfo, set),
         24usize,
         concat!(
             "Offset of field: ",
@@ -6442,7 +5906,7 @@ fn bindgen_test_layout_PropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<PropertyInfo>())).attrs as *const _ as usize },
+        ::std::mem::offset_of!(PropertyInfo, attrs),
         32usize,
         concat!(
             "Offset of field: ",
@@ -6452,7 +5916,7 @@ fn bindgen_test_layout_PropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<PropertyInfo>())).token as *const _ as usize },
+        ::std::mem::offset_of!(PropertyInfo, token),
         36usize,
         concat!(
             "Offset of field: ",
@@ -6486,7 +5950,7 @@ fn bindgen_test_layout_EventInfo() {
         concat!("Alignment of ", stringify!(EventInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, name),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6496,7 +5960,7 @@ fn bindgen_test_layout_EventInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).eventType as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, eventType),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6506,7 +5970,7 @@ fn bindgen_test_layout_EventInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).parent as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, parent),
         16usize,
         concat!(
             "Offset of field: ",
@@ -6516,7 +5980,7 @@ fn bindgen_test_layout_EventInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).add as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, add),
         24usize,
         concat!(
             "Offset of field: ",
@@ -6526,7 +5990,7 @@ fn bindgen_test_layout_EventInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).remove as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, remove),
         32usize,
         concat!(
             "Offset of field: ",
@@ -6536,7 +6000,7 @@ fn bindgen_test_layout_EventInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).raise as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, raise),
         40usize,
         concat!(
             "Offset of field: ",
@@ -6546,7 +6010,7 @@ fn bindgen_test_layout_EventInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<EventInfo>())).token as *const _ as usize },
+        ::std::mem::offset_of!(EventInfo, token),
         48usize,
         concat!(
             "Offset of field: ",
@@ -6577,7 +6041,7 @@ fn bindgen_test_layout_ParameterInfo() {
         concat!("Alignment of ", stringify!(ParameterInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<ParameterInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(ParameterInfo, name),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6587,7 +6051,7 @@ fn bindgen_test_layout_ParameterInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<ParameterInfo>())).position as *const _ as usize },
+        ::std::mem::offset_of!(ParameterInfo, position),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6597,7 +6061,7 @@ fn bindgen_test_layout_ParameterInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<ParameterInfo>())).token as *const _ as usize },
+        ::std::mem::offset_of!(ParameterInfo, token),
         12usize,
         concat!(
             "Offset of field: ",
@@ -6607,7 +6071,7 @@ fn bindgen_test_layout_ParameterInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<ParameterInfo>())).parameter_type as *const _ as usize },
+        ::std::mem::offset_of!(ParameterInfo, parameter_type),
         16usize,
         concat!(
             "Offset of field: ",
@@ -6655,10 +6119,7 @@ fn bindgen_test_layout_Il2CppMethodExecutionContextInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodExecutionContextInfo>())).typeIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodExecutionContextInfo, typeIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6668,10 +6129,7 @@ fn bindgen_test_layout_Il2CppMethodExecutionContextInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodExecutionContextInfo>())).nameIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodExecutionContextInfo, nameIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -6681,10 +6139,7 @@ fn bindgen_test_layout_Il2CppMethodExecutionContextInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodExecutionContextInfo>())).scopeIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodExecutionContextInfo, scopeIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6720,10 +6175,7 @@ fn bindgen_test_layout_Il2CppMethodExecutionContextInfoIndex() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodExecutionContextInfoIndex>())).tableIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodExecutionContextInfoIndex, tableIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6733,10 +6185,7 @@ fn bindgen_test_layout_Il2CppMethodExecutionContextInfoIndex() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodExecutionContextInfoIndex>())).startIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodExecutionContextInfoIndex, startIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -6746,10 +6195,7 @@ fn bindgen_test_layout_Il2CppMethodExecutionContextInfoIndex() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodExecutionContextInfoIndex>())).count as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodExecutionContextInfoIndex, count),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6778,7 +6224,7 @@ fn bindgen_test_layout_Il2CppMethodScope() {
         concat!("Alignment of ", stringify!(Il2CppMethodScope))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodScope>())).startOffset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodScope, startOffset),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6788,7 +6234,7 @@ fn bindgen_test_layout_Il2CppMethodScope() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodScope>())).endOffset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodScope, endOffset),
         4usize,
         concat!(
             "Offset of field: ",
@@ -6818,7 +6264,7 @@ fn bindgen_test_layout_Il2CppMethodHeaderInfo() {
         concat!("Alignment of ", stringify!(Il2CppMethodHeaderInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodHeaderInfo>())).codeSize as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodHeaderInfo, codeSize),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6828,9 +6274,7 @@ fn bindgen_test_layout_Il2CppMethodHeaderInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodHeaderInfo>())).startScope as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodHeaderInfo, startScope),
         4usize,
         concat!(
             "Offset of field: ",
@@ -6840,9 +6284,7 @@ fn bindgen_test_layout_Il2CppMethodHeaderInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodHeaderInfo>())).numScopes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodHeaderInfo, numScopes),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6871,9 +6313,7 @@ fn bindgen_test_layout_Il2CppSequencePointIndex() {
         concat!("Alignment of ", stringify!(Il2CppSequencePointIndex))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSequencePointIndex>())).tableIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSequencePointIndex, tableIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6883,7 +6323,7 @@ fn bindgen_test_layout_Il2CppSequencePointIndex() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePointIndex>())).index as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePointIndex, index),
         4usize,
         concat!(
             "Offset of field: ",
@@ -6912,9 +6352,7 @@ fn bindgen_test_layout_Il2CppSequencePointSourceFile() {
         concat!("Alignment of ", stringify!(Il2CppSequencePointSourceFile))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSequencePointSourceFile>())).file as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSequencePointSourceFile, file),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6924,9 +6362,7 @@ fn bindgen_test_layout_Il2CppSequencePointSourceFile() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSequencePointSourceFile>())).hash as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSequencePointSourceFile, hash),
         8usize,
         concat!(
             "Offset of field: ",
@@ -6955,9 +6391,7 @@ fn bindgen_test_layout_Il2CppTypeSourceFilePair() {
         concat!("Alignment of ", stringify!(Il2CppTypeSourceFilePair))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeSourceFilePair>())).klassIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeSourceFilePair, klassIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -6967,10 +6401,7 @@ fn bindgen_test_layout_Il2CppTypeSourceFilePair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeSourceFilePair>())).sourceFileIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeSourceFilePair, sourceFileIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -7009,10 +6440,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         concat!("Alignment of ", stringify!(Il2CppSequencePoint))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSequencePoint>())).methodDefinitionIndex as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppSequencePoint, methodDefinitionIndex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7022,9 +6450,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSequencePoint>())).catchTypeIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSequencePoint, catchTypeIndex),
         4usize,
         concat!(
             "Offset of field: ",
@@ -7034,9 +6460,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSequencePoint>())).sourceFileIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSequencePoint, sourceFileIndex),
         8usize,
         concat!(
             "Offset of field: ",
@@ -7046,7 +6470,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).lineStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, lineStart),
         12usize,
         concat!(
             "Offset of field: ",
@@ -7056,7 +6480,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).lineEnd as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, lineEnd),
         16usize,
         concat!(
             "Offset of field: ",
@@ -7066,7 +6490,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).columnStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, columnStart),
         20usize,
         concat!(
             "Offset of field: ",
@@ -7076,7 +6500,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).columnEnd as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, columnEnd),
         24usize,
         concat!(
             "Offset of field: ",
@@ -7086,7 +6510,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).ilOffset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, ilOffset),
         28usize,
         concat!(
             "Offset of field: ",
@@ -7096,7 +6520,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).kind as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, kind),
         32usize,
         concat!(
             "Offset of field: ",
@@ -7106,7 +6530,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).isActive as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, isActive),
         36usize,
         concat!(
             "Offset of field: ",
@@ -7116,7 +6540,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, id),
         40usize,
         concat!(
             "Offset of field: ",
@@ -7126,7 +6550,7 @@ fn bindgen_test_layout_Il2CppSequencePoint() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSequencePoint>())).tryDepth as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSequencePoint, tryDepth),
         44usize,
         concat!(
             "Offset of field: ",
@@ -7167,10 +6591,10 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>()))
-                .methodExecutionContextInfos as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppDebuggerMetadataRegistration,
+            methodExecutionContextInfos
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7180,10 +6604,10 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>()))
-                .methodExecutionContextInfoIndexes as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppDebuggerMetadataRegistration,
+            methodExecutionContextInfoIndexes
+        ),
         8usize,
         concat!(
             "Offset of field: ",
@@ -7193,10 +6617,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).methodScopes as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, methodScopes),
         16usize,
         concat!(
             "Offset of field: ",
@@ -7206,10 +6627,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).methodHeaderInfos
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, methodHeaderInfos),
         24usize,
         concat!(
             "Offset of field: ",
@@ -7219,10 +6637,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).sequencePointSourceFiles
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, sequencePointSourceFiles),
         32usize,
         concat!(
             "Offset of field: ",
@@ -7232,10 +6647,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).numSequencePoints
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, numSequencePoints),
         40usize,
         concat!(
             "Offset of field: ",
@@ -7245,10 +6657,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).sequencePointIndexes
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, sequencePointIndexes),
         48usize,
         concat!(
             "Offset of field: ",
@@ -7258,10 +6667,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).sequencePoints
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, sequencePoints),
         56usize,
         concat!(
             "Offset of field: ",
@@ -7271,10 +6677,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).numTypeSourceFileEntries
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, numTypeSourceFileEntries),
         64usize,
         concat!(
             "Offset of field: ",
@@ -7284,10 +6687,7 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>())).typeSourceFiles
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDebuggerMetadataRegistration, typeSourceFiles),
         72usize,
         concat!(
             "Offset of field: ",
@@ -7297,10 +6697,10 @@ fn bindgen_test_layout_Il2CppDebuggerMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDebuggerMetadataRegistration>()))
-                .methodExecutionContextInfoStrings as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppDebuggerMetadataRegistration,
+            methodExecutionContextInfoStrings
+        ),
         80usize,
         concat!(
             "Offset of field: ",
@@ -7332,7 +6732,7 @@ fn bindgen_test_layout_Il2CppRGCTXData() {
         concat!("Alignment of ", stringify!(Il2CppRGCTXData))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRGCTXData>())).rgctxDataDummy as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRGCTXData, rgctxDataDummy),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7342,7 +6742,7 @@ fn bindgen_test_layout_Il2CppRGCTXData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRGCTXData>())).method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRGCTXData, method),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7352,7 +6752,7 @@ fn bindgen_test_layout_Il2CppRGCTXData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRGCTXData>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRGCTXData, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7362,7 +6762,7 @@ fn bindgen_test_layout_Il2CppRGCTXData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRGCTXData>())).klass as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRGCTXData, klass),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7411,9 +6811,7 @@ fn bindgen_test_layout_MethodInfo__bindgen_ty_1() {
         concat!("Alignment of ", stringify!(MethodInfo__bindgen_ty_1))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<MethodInfo__bindgen_ty_1>())).rgctx_data as *const _ as usize
-        },
+        ::std::mem::offset_of!(MethodInfo__bindgen_ty_1, rgctx_data),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7423,10 +6821,7 @@ fn bindgen_test_layout_MethodInfo__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<MethodInfo__bindgen_ty_1>())).methodDefinition as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(MethodInfo__bindgen_ty_1, methodDefinition),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7456,9 +6851,7 @@ fn bindgen_test_layout_MethodInfo__bindgen_ty_2() {
         concat!("Alignment of ", stringify!(MethodInfo__bindgen_ty_2))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<MethodInfo__bindgen_ty_2>())).genericMethod as *const _ as usize
-        },
+        ::std::mem::offset_of!(MethodInfo__bindgen_ty_2, genericMethod),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7468,10 +6861,7 @@ fn bindgen_test_layout_MethodInfo__bindgen_ty_2() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<MethodInfo__bindgen_ty_2>())).genericContainer as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(MethodInfo__bindgen_ty_2, genericContainer),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7494,7 +6884,7 @@ fn bindgen_test_layout_MethodInfo() {
         concat!("Alignment of ", stringify!(MethodInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).methodPointer as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, methodPointer),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7504,7 +6894,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).invoker_method as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, invoker_method),
         8usize,
         concat!(
             "Offset of field: ",
@@ -7514,7 +6904,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, name),
         16usize,
         concat!(
             "Offset of field: ",
@@ -7524,7 +6914,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).klass as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, klass),
         24usize,
         concat!(
             "Offset of field: ",
@@ -7534,7 +6924,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).return_type as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, return_type),
         32usize,
         concat!(
             "Offset of field: ",
@@ -7544,7 +6934,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).parameters as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, parameters),
         40usize,
         concat!(
             "Offset of field: ",
@@ -7554,7 +6944,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).token as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, token),
         64usize,
         concat!(
             "Offset of field: ",
@@ -7564,7 +6954,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, flags),
         68usize,
         concat!(
             "Offset of field: ",
@@ -7574,7 +6964,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).iflags as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, iflags),
         70usize,
         concat!(
             "Offset of field: ",
@@ -7584,7 +6974,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).slot as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, slot),
         72usize,
         concat!(
             "Offset of field: ",
@@ -7594,7 +6984,7 @@ fn bindgen_test_layout_MethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<MethodInfo>())).parameters_count as *const _ as usize },
+        ::std::mem::offset_of!(MethodInfo, parameters_count),
         74usize,
         concat!(
             "Offset of field: ",
@@ -7700,10 +7090,7 @@ fn bindgen_test_layout_Il2CppRuntimeInterfaceOffsetPair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeInterfaceOffsetPair>())).interfaceType as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeInterfaceOffsetPair, interfaceType),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7713,9 +7100,7 @@ fn bindgen_test_layout_Il2CppRuntimeInterfaceOffsetPair() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeInterfaceOffsetPair>())).offset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeInterfaceOffsetPair, offset),
         8usize,
         concat!(
             "Offset of field: ",
@@ -7770,10 +7155,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         concat!("Alignment of ", stringify!(Il2CppInteropData))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInteropData>())).delegatePInvokeWrapperFunction as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInteropData, delegatePInvokeWrapperFunction),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7783,10 +7165,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInteropData>())).pinvokeMarshalToNativeFunction as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInteropData, pinvokeMarshalToNativeFunction),
         8usize,
         concat!(
             "Offset of field: ",
@@ -7796,10 +7175,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInteropData>())).pinvokeMarshalFromNativeFunction
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInteropData, pinvokeMarshalFromNativeFunction),
         16usize,
         concat!(
             "Offset of field: ",
@@ -7809,10 +7185,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInteropData>())).pinvokeMarshalCleanupFunction as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInteropData, pinvokeMarshalCleanupFunction),
         24usize,
         concat!(
             "Offset of field: ",
@@ -7822,9 +7195,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInteropData>())).createCCWFunction as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInteropData, createCCWFunction),
         32usize,
         concat!(
             "Offset of field: ",
@@ -7834,7 +7205,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInteropData>())).guid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInteropData, guid),
         40usize,
         concat!(
             "Offset of field: ",
@@ -7844,7 +7215,7 @@ fn bindgen_test_layout_Il2CppInteropData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInteropData>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInteropData, type_),
         48usize,
         concat!(
             "Offset of field: ",
@@ -7923,7 +7294,7 @@ fn bindgen_test_layout_Il2CppClass() {
         concat!("Alignment of ", stringify!(Il2CppClass))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).image as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, image),
         0usize,
         concat!(
             "Offset of field: ",
@@ -7933,7 +7304,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).gc_desc as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, gc_desc),
         8usize,
         concat!(
             "Offset of field: ",
@@ -7943,7 +7314,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, name),
         16usize,
         concat!(
             "Offset of field: ",
@@ -7953,7 +7324,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).namespaze as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, namespaze),
         24usize,
         concat!(
             "Offset of field: ",
@@ -7963,7 +7334,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).byval_arg as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, byval_arg),
         32usize,
         concat!(
             "Offset of field: ",
@@ -7973,7 +7344,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).this_arg as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, this_arg),
         48usize,
         concat!(
             "Offset of field: ",
@@ -7983,7 +7354,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).element_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, element_class),
         64usize,
         concat!(
             "Offset of field: ",
@@ -7993,7 +7364,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).castClass as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, castClass),
         72usize,
         concat!(
             "Offset of field: ",
@@ -8003,7 +7374,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).declaringType as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, declaringType),
         80usize,
         concat!(
             "Offset of field: ",
@@ -8013,7 +7384,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).parent as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, parent),
         88usize,
         concat!(
             "Offset of field: ",
@@ -8023,7 +7394,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).generic_class as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, generic_class),
         96usize,
         concat!(
             "Offset of field: ",
@@ -8033,7 +7404,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).typeDefinition as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, typeDefinition),
         104usize,
         concat!(
             "Offset of field: ",
@@ -8043,7 +7414,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).interopData as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, interopData),
         112usize,
         concat!(
             "Offset of field: ",
@@ -8053,7 +7424,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).klass as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, klass),
         120usize,
         concat!(
             "Offset of field: ",
@@ -8063,7 +7434,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).fields as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, fields),
         128usize,
         concat!(
             "Offset of field: ",
@@ -8073,7 +7444,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).events as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, events),
         136usize,
         concat!(
             "Offset of field: ",
@@ -8083,7 +7454,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).properties as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, properties),
         144usize,
         concat!(
             "Offset of field: ",
@@ -8093,7 +7464,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).methods as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, methods),
         152usize,
         concat!(
             "Offset of field: ",
@@ -8103,7 +7474,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).nestedTypes as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, nestedTypes),
         160usize,
         concat!(
             "Offset of field: ",
@@ -8113,9 +7484,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).implementedInterfaces as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, implementedInterfaces),
         168usize,
         concat!(
             "Offset of field: ",
@@ -8125,7 +7494,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).interfaceOffsets as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, interfaceOffsets),
         176usize,
         concat!(
             "Offset of field: ",
@@ -8135,7 +7504,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).static_fields as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, static_fields),
         184usize,
         concat!(
             "Offset of field: ",
@@ -8145,7 +7514,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).rgctx_data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, rgctx_data),
         192usize,
         concat!(
             "Offset of field: ",
@@ -8155,7 +7524,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).typeHierarchy as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, typeHierarchy),
         200usize,
         concat!(
             "Offset of field: ",
@@ -8165,10 +7534,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).initializationExceptionGCHandle as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, initializationExceptionGCHandle),
         208usize,
         concat!(
             "Offset of field: ",
@@ -8178,7 +7544,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).cctor_started as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, cctor_started),
         212usize,
         concat!(
             "Offset of field: ",
@@ -8188,7 +7554,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).cctor_finished as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, cctor_finished),
         216usize,
         concat!(
             "Offset of field: ",
@@ -8198,7 +7564,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).cctor_thread as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, cctor_thread),
         224usize,
         concat!(
             "Offset of field: ",
@@ -8208,9 +7574,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).genericContainerIndex as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, genericContainerIndex),
         232usize,
         concat!(
             "Offset of field: ",
@@ -8220,7 +7584,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).instance_size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, instance_size),
         236usize,
         concat!(
             "Offset of field: ",
@@ -8230,7 +7594,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).actualSize as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, actualSize),
         240usize,
         concat!(
             "Offset of field: ",
@@ -8240,7 +7604,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).element_size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, element_size),
         244usize,
         concat!(
             "Offset of field: ",
@@ -8250,7 +7614,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).native_size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, native_size),
         248usize,
         concat!(
             "Offset of field: ",
@@ -8260,7 +7624,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).static_fields_size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, static_fields_size),
         252usize,
         concat!(
             "Offset of field: ",
@@ -8270,9 +7634,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).thread_static_fields_size as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, thread_static_fields_size),
         256usize,
         concat!(
             "Offset of field: ",
@@ -8282,9 +7644,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).thread_static_fields_offset as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, thread_static_fields_offset),
         260usize,
         concat!(
             "Offset of field: ",
@@ -8294,7 +7654,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, flags),
         264usize,
         concat!(
             "Offset of field: ",
@@ -8304,7 +7664,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, token),
         268usize,
         concat!(
             "Offset of field: ",
@@ -8314,7 +7674,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).method_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, method_count),
         272usize,
         concat!(
             "Offset of field: ",
@@ -8324,7 +7684,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).property_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, property_count),
         274usize,
         concat!(
             "Offset of field: ",
@@ -8334,7 +7694,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).field_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, field_count),
         276usize,
         concat!(
             "Offset of field: ",
@@ -8344,7 +7704,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).event_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, event_count),
         278usize,
         concat!(
             "Offset of field: ",
@@ -8354,7 +7714,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).nested_type_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, nested_type_count),
         280usize,
         concat!(
             "Offset of field: ",
@@ -8364,7 +7724,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).vtable_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, vtable_count),
         282usize,
         concat!(
             "Offset of field: ",
@@ -8374,7 +7734,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).interfaces_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, interfaces_count),
         284usize,
         concat!(
             "Offset of field: ",
@@ -8384,9 +7744,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).interface_offsets_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, interface_offsets_count),
         286usize,
         concat!(
             "Offset of field: ",
@@ -8396,7 +7754,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).typeHierarchyDepth as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, typeHierarchyDepth),
         288usize,
         concat!(
             "Offset of field: ",
@@ -8406,9 +7764,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppClass>())).genericRecursionDepth as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppClass, genericRecursionDepth),
         289usize,
         concat!(
             "Offset of field: ",
@@ -8418,7 +7774,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).rank as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, rank),
         290usize,
         concat!(
             "Offset of field: ",
@@ -8428,7 +7784,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).minimumAlignment as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, minimumAlignment),
         291usize,
         concat!(
             "Offset of field: ",
@@ -8438,7 +7794,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).packingSize as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, packingSize),
         292usize,
         concat!(
             "Offset of field: ",
@@ -8448,7 +7804,7 @@ fn bindgen_test_layout_Il2CppClass() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppClass>())).vtable as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppClass, vtable),
         296usize,
         concat!(
             "Offset of field: ",
@@ -8715,9 +8071,7 @@ fn bindgen_test_layout_Il2CppTypeDefinitionSizes() {
         concat!("Alignment of ", stringify!(Il2CppTypeDefinitionSizes))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinitionSizes>())).instance_size as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinitionSizes, instance_size),
         0usize,
         concat!(
             "Offset of field: ",
@@ -8727,9 +8081,7 @@ fn bindgen_test_layout_Il2CppTypeDefinitionSizes() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinitionSizes>())).native_size as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinitionSizes, native_size),
         4usize,
         concat!(
             "Offset of field: ",
@@ -8739,10 +8091,7 @@ fn bindgen_test_layout_Il2CppTypeDefinitionSizes() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinitionSizes>())).static_fields_size as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinitionSizes, static_fields_size),
         8usize,
         concat!(
             "Offset of field: ",
@@ -8752,10 +8101,7 @@ fn bindgen_test_layout_Il2CppTypeDefinitionSizes() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppTypeDefinitionSizes>())).thread_static_fields_size
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppTypeDefinitionSizes, thread_static_fields_size),
         12usize,
         concat!(
             "Offset of field: ",
@@ -8789,7 +8135,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         concat!("Alignment of ", stringify!(Il2CppDomain))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).domain as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, domain),
         0usize,
         concat!(
             "Offset of field: ",
@@ -8799,7 +8145,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).setup as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, setup),
         8usize,
         concat!(
             "Offset of field: ",
@@ -8809,7 +8155,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).default_context as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, default_context),
         16usize,
         concat!(
             "Offset of field: ",
@@ -8819,7 +8165,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).friendly_name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, friendly_name),
         24usize,
         concat!(
             "Offset of field: ",
@@ -8829,7 +8175,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).domain_id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, domain_id),
         32usize,
         concat!(
             "Offset of field: ",
@@ -8839,7 +8185,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).threadpool_jobs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, threadpool_jobs),
         36usize,
         concat!(
             "Offset of field: ",
@@ -8849,7 +8195,7 @@ fn bindgen_test_layout_Il2CppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDomain>())).agent_info as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDomain, agent_info),
         40usize,
         concat!(
             "Offset of field: ",
@@ -8888,7 +8234,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         concat!("Alignment of ", stringify!(Il2CppAssemblyName))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, name),
         0usize,
         concat!(
             "Offset of field: ",
@@ -8898,7 +8244,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).culture as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, culture),
         8usize,
         concat!(
             "Offset of field: ",
@@ -8908,7 +8254,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).hash_value as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, hash_value),
         16usize,
         concat!(
             "Offset of field: ",
@@ -8918,7 +8264,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).public_key as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, public_key),
         24usize,
         concat!(
             "Offset of field: ",
@@ -8928,7 +8274,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).hash_alg as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, hash_alg),
         32usize,
         concat!(
             "Offset of field: ",
@@ -8938,7 +8284,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).hash_len as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, hash_len),
         36usize,
         concat!(
             "Offset of field: ",
@@ -8948,7 +8294,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, flags),
         40usize,
         concat!(
             "Offset of field: ",
@@ -8958,7 +8304,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).major as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, major),
         44usize,
         concat!(
             "Offset of field: ",
@@ -8968,7 +8314,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).minor as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, minor),
         48usize,
         concat!(
             "Offset of field: ",
@@ -8978,7 +8324,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).build as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, build),
         52usize,
         concat!(
             "Offset of field: ",
@@ -8988,7 +8334,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssemblyName>())).revision as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssemblyName, revision),
         56usize,
         concat!(
             "Offset of field: ",
@@ -8998,9 +8344,7 @@ fn bindgen_test_layout_Il2CppAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssemblyName>())).public_key_token as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssemblyName, public_key_token),
         60usize,
         concat!(
             "Offset of field: ",
@@ -9040,7 +8384,7 @@ fn bindgen_test_layout_Il2CppImage() {
         concat!("Alignment of ", stringify!(Il2CppImage))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, name),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9050,7 +8394,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).nameNoExt as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, nameNoExt),
         8usize,
         concat!(
             "Offset of field: ",
@@ -9060,7 +8404,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).assembly as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, assembly),
         16usize,
         concat!(
             "Offset of field: ",
@@ -9070,7 +8414,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).typeStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, typeStart),
         24usize,
         concat!(
             "Offset of field: ",
@@ -9080,7 +8424,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).typeCount as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, typeCount),
         28usize,
         concat!(
             "Offset of field: ",
@@ -9090,7 +8434,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).exportedTypeStart as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, exportedTypeStart),
         32usize,
         concat!(
             "Offset of field: ",
@@ -9100,7 +8444,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).exportedTypeCount as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, exportedTypeCount),
         36usize,
         concat!(
             "Offset of field: ",
@@ -9110,9 +8454,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImage>())).customAttributeStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImage, customAttributeStart),
         40usize,
         concat!(
             "Offset of field: ",
@@ -9122,9 +8464,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImage>())).customAttributeCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImage, customAttributeCount),
         44usize,
         concat!(
             "Offset of field: ",
@@ -9134,7 +8474,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).entryPointIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, entryPointIndex),
         48usize,
         concat!(
             "Offset of field: ",
@@ -9144,9 +8484,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppImage>())).nameToClassHashTable as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppImage, nameToClassHashTable),
         56usize,
         concat!(
             "Offset of field: ",
@@ -9156,7 +8494,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, token),
         64usize,
         concat!(
             "Offset of field: ",
@@ -9166,7 +8504,7 @@ fn bindgen_test_layout_Il2CppImage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppImage>())).dynamic as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppImage, dynamic),
         68usize,
         concat!(
             "Offset of field: ",
@@ -9198,7 +8536,7 @@ fn bindgen_test_layout_Il2CppAssembly() {
         concat!("Alignment of ", stringify!(Il2CppAssembly))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssembly>())).image as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssembly, image),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9208,7 +8546,7 @@ fn bindgen_test_layout_Il2CppAssembly() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssembly>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssembly, token),
         8usize,
         concat!(
             "Offset of field: ",
@@ -9218,9 +8556,7 @@ fn bindgen_test_layout_Il2CppAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssembly>())).referencedAssemblyStart as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssembly, referencedAssemblyStart),
         12usize,
         concat!(
             "Offset of field: ",
@@ -9230,9 +8566,7 @@ fn bindgen_test_layout_Il2CppAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAssembly>())).referencedAssemblyCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAssembly, referencedAssemblyCount),
         16usize,
         concat!(
             "Offset of field: ",
@@ -9242,7 +8576,7 @@ fn bindgen_test_layout_Il2CppAssembly() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAssembly>())).aname as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAssembly, aname),
         24usize,
         concat!(
             "Offset of field: ",
@@ -9270,10 +8604,7 @@ fn bindgen_test_layout_Il2CppCodeGenOptions() {
         concat!("Alignment of ", stringify!(Il2CppCodeGenOptions))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeGenOptions>())).enablePrimitiveValueTypeGenericSharing
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeGenOptions, enablePrimitiveValueTypeGenericSharing),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9314,10 +8645,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         concat!("Alignment of ", stringify!(Il2CppCodeRegistration))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).methodPointersCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, methodPointersCount),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9327,9 +8655,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).methodPointers as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, methodPointers),
         8usize,
         concat!(
             "Offset of field: ",
@@ -9339,10 +8665,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).reversePInvokeWrapperCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, reversePInvokeWrapperCount),
         16usize,
         concat!(
             "Offset of field: ",
@@ -9352,10 +8675,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).reversePInvokeWrappers as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, reversePInvokeWrappers),
         24usize,
         concat!(
             "Offset of field: ",
@@ -9365,10 +8685,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).genericMethodPointersCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, genericMethodPointersCount),
         32usize,
         concat!(
             "Offset of field: ",
@@ -9378,10 +8695,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).genericMethodPointers as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, genericMethodPointers),
         40usize,
         concat!(
             "Offset of field: ",
@@ -9391,10 +8705,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).invokerPointersCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, invokerPointersCount),
         48usize,
         concat!(
             "Offset of field: ",
@@ -9404,9 +8715,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).invokerPointers as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, invokerPointers),
         56usize,
         concat!(
             "Offset of field: ",
@@ -9416,10 +8725,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).customAttributeCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, customAttributeCount),
         64usize,
         concat!(
             "Offset of field: ",
@@ -9429,10 +8735,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).customAttributeGenerators as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, customAttributeGenerators),
         72usize,
         concat!(
             "Offset of field: ",
@@ -9442,10 +8745,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).unresolvedVirtualCallCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, unresolvedVirtualCallCount),
         80usize,
         concat!(
             "Offset of field: ",
@@ -9455,10 +8755,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).unresolvedVirtualCallPointers
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, unresolvedVirtualCallPointers),
         88usize,
         concat!(
             "Offset of field: ",
@@ -9468,9 +8765,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).interopDataCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, interopDataCount),
         96usize,
         concat!(
             "Offset of field: ",
@@ -9480,9 +8775,7 @@ fn bindgen_test_layout_Il2CppCodeRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCodeRegistration>())).interopData as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCodeRegistration, interopData),
         104usize,
         concat!(
             "Offset of field: ",
@@ -9525,10 +8818,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         concat!("Alignment of ", stringify!(Il2CppMetadataRegistration))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).genericClassesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, genericClassesCount),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9538,10 +8828,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).genericClasses as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, genericClasses),
         8usize,
         concat!(
             "Offset of field: ",
@@ -9551,10 +8838,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).genericInstsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, genericInstsCount),
         16usize,
         concat!(
             "Offset of field: ",
@@ -9564,9 +8848,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).genericInsts as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, genericInsts),
         24usize,
         concat!(
             "Offset of field: ",
@@ -9576,10 +8858,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).genericMethodTableCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, genericMethodTableCount),
         32usize,
         concat!(
             "Offset of field: ",
@@ -9589,10 +8868,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).genericMethodTable as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, genericMethodTable),
         40usize,
         concat!(
             "Offset of field: ",
@@ -9602,9 +8878,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).typesCount as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, typesCount),
         48usize,
         concat!(
             "Offset of field: ",
@@ -9614,9 +8888,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).types as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, types),
         56usize,
         concat!(
             "Offset of field: ",
@@ -9626,10 +8898,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).methodSpecsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, methodSpecsCount),
         64usize,
         concat!(
             "Offset of field: ",
@@ -9639,9 +8908,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).methodSpecs as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, methodSpecs),
         72usize,
         concat!(
             "Offset of field: ",
@@ -9651,10 +8918,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).fieldOffsetsCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, fieldOffsetsCount),
         80usize,
         concat!(
             "Offset of field: ",
@@ -9664,9 +8928,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).fieldOffsets as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, fieldOffsets),
         88usize,
         concat!(
             "Offset of field: ",
@@ -9676,10 +8938,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).typeDefinitionsSizesCount
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, typeDefinitionsSizesCount),
         96usize,
         concat!(
             "Offset of field: ",
@@ -9689,10 +8948,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).typeDefinitionsSizes as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, typeDefinitionsSizes),
         104usize,
         concat!(
             "Offset of field: ",
@@ -9702,10 +8958,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).metadataUsagesCount as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, metadataUsagesCount),
         112usize,
         concat!(
             "Offset of field: ",
@@ -9715,10 +8968,7 @@ fn bindgen_test_layout_Il2CppMetadataRegistration() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMetadataRegistration>())).metadataUsages as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppMetadataRegistration, metadataUsages),
         120usize,
         concat!(
             "Offset of field: ",
@@ -9754,9 +9004,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         concat!("Alignment of ", stringify!(Il2CppRuntimeStats))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).new_object_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, new_object_count),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9766,10 +9014,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).initialized_class_count as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, initialized_class_count),
         8usize,
         concat!(
             "Offset of field: ",
@@ -9779,7 +9024,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRuntimeStats>())).method_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, method_count),
         16usize,
         concat!(
             "Offset of field: ",
@@ -9789,10 +9034,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).class_static_data_size as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, class_static_data_size),
         24usize,
         concat!(
             "Offset of field: ",
@@ -9802,10 +9044,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).generic_instance_count as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, generic_instance_count),
         32usize,
         concat!(
             "Offset of field: ",
@@ -9815,9 +9054,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).generic_class_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, generic_class_count),
         40usize,
         concat!(
             "Offset of field: ",
@@ -9827,10 +9064,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).inflated_method_count as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, inflated_method_count),
         48usize,
         concat!(
             "Offset of field: ",
@@ -9840,9 +9074,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRuntimeStats>())).inflated_type_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, inflated_type_count),
         56usize,
         concat!(
             "Offset of field: ",
@@ -9852,7 +9084,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRuntimeStats>())).enabled as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRuntimeStats, enabled),
         64usize,
         concat!(
             "Offset of field: ",
@@ -9862,7 +9094,7 @@ fn bindgen_test_layout_Il2CppRuntimeStats() {
         )
     );
 }
-extern "C" {
+unsafe extern "C" {
     pub static mut il2cpp_runtime_stats: Il2CppRuntimeStats;
 }
 #[repr(C)]
@@ -9946,7 +9178,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         concat!("Alignment of ", stringify!(Il2CppPerfCounters))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).jit_methods as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, jit_methods),
         0usize,
         concat!(
             "Offset of field: ",
@@ -9956,7 +9188,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).jit_bytes as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, jit_bytes),
         4usize,
         concat!(
             "Offset of field: ",
@@ -9966,7 +9198,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).jit_time as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, jit_time),
         8usize,
         concat!(
             "Offset of field: ",
@@ -9976,7 +9208,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).jit_failures as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, jit_failures),
         12usize,
         concat!(
             "Offset of field: ",
@@ -9986,9 +9218,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).exceptions_thrown as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, exceptions_thrown),
         16usize,
         concat!(
             "Offset of field: ",
@@ -9998,9 +9228,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).exceptions_filters as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, exceptions_filters),
         20usize,
         concat!(
             "Offset of field: ",
@@ -10010,9 +9238,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).exceptions_finallys as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, exceptions_finallys),
         24usize,
         concat!(
             "Offset of field: ",
@@ -10022,9 +9248,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).exceptions_depth as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, exceptions_depth),
         28usize,
         concat!(
             "Offset of field: ",
@@ -10034,10 +9258,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).aspnet_requests_queued as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, aspnet_requests_queued),
         32usize,
         concat!(
             "Offset of field: ",
@@ -10047,9 +9268,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).aspnet_requests as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, aspnet_requests),
         36usize,
         concat!(
             "Offset of field: ",
@@ -10059,9 +9278,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_collections0 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_collections0),
         40usize,
         concat!(
             "Offset of field: ",
@@ -10071,9 +9288,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_collections1 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_collections1),
         44usize,
         concat!(
             "Offset of field: ",
@@ -10083,9 +9298,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_collections2 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_collections2),
         48usize,
         concat!(
             "Offset of field: ",
@@ -10095,9 +9308,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_promotions0 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_promotions0),
         52usize,
         concat!(
             "Offset of field: ",
@@ -10107,9 +9318,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_promotions1 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_promotions1),
         56usize,
         concat!(
             "Offset of field: ",
@@ -10119,10 +9328,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_promotion_finalizers as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_promotion_finalizers),
         60usize,
         concat!(
             "Offset of field: ",
@@ -10132,7 +9338,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_gen0size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_gen0size),
         64usize,
         concat!(
             "Offset of field: ",
@@ -10142,7 +9348,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_gen1size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_gen1size),
         68usize,
         concat!(
             "Offset of field: ",
@@ -10152,7 +9358,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_gen2size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_gen2size),
         72usize,
         concat!(
             "Offset of field: ",
@@ -10162,7 +9368,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_lossize as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_lossize),
         76usize,
         concat!(
             "Offset of field: ",
@@ -10172,9 +9378,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_fin_survivors as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_fin_survivors),
         80usize,
         concat!(
             "Offset of field: ",
@@ -10184,9 +9388,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_num_handles as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_num_handles),
         84usize,
         concat!(
             "Offset of field: ",
@@ -10196,7 +9398,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_allocated as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_allocated),
         88usize,
         concat!(
             "Offset of field: ",
@@ -10206,7 +9408,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_induced as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_induced),
         92usize,
         concat!(
             "Offset of field: ",
@@ -10216,7 +9418,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_time as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_time),
         96usize,
         concat!(
             "Offset of field: ",
@@ -10226,9 +9428,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_total_bytes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_total_bytes),
         100usize,
         concat!(
             "Offset of field: ",
@@ -10238,9 +9438,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_committed_bytes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_committed_bytes),
         104usize,
         concat!(
             "Offset of field: ",
@@ -10250,9 +9448,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_reserved_bytes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_reserved_bytes),
         108usize,
         concat!(
             "Offset of field: ",
@@ -10262,9 +9458,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_num_pinned as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_num_pinned),
         112usize,
         concat!(
             "Offset of field: ",
@@ -10274,9 +9468,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).gc_sync_blocks as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, gc_sync_blocks),
         116usize,
         concat!(
             "Offset of field: ",
@@ -10286,9 +9478,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).remoting_calls as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, remoting_calls),
         120usize,
         concat!(
             "Offset of field: ",
@@ -10298,9 +9488,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).remoting_channels as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, remoting_channels),
         124usize,
         concat!(
             "Offset of field: ",
@@ -10310,9 +9498,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).remoting_proxies as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, remoting_proxies),
         128usize,
         concat!(
             "Offset of field: ",
@@ -10322,9 +9508,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).remoting_classes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, remoting_classes),
         132usize,
         concat!(
             "Offset of field: ",
@@ -10334,9 +9518,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).remoting_objects as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, remoting_objects),
         136usize,
         concat!(
             "Offset of field: ",
@@ -10346,9 +9528,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).remoting_contexts as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, remoting_contexts),
         140usize,
         concat!(
             "Offset of field: ",
@@ -10358,9 +9538,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_classes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_classes),
         144usize,
         concat!(
             "Offset of field: ",
@@ -10370,9 +9548,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_total_classes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_total_classes),
         148usize,
         concat!(
             "Offset of field: ",
@@ -10382,9 +9558,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_appdomains as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_appdomains),
         152usize,
         concat!(
             "Offset of field: ",
@@ -10394,10 +9568,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_total_appdomains as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_total_appdomains),
         156usize,
         concat!(
             "Offset of field: ",
@@ -10407,9 +9578,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_assemblies as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_assemblies),
         160usize,
         concat!(
             "Offset of field: ",
@@ -10419,10 +9588,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_total_assemblies as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_total_assemblies),
         164usize,
         concat!(
             "Offset of field: ",
@@ -10432,9 +9598,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_failures as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_failures),
         168usize,
         concat!(
             "Offset of field: ",
@@ -10444,7 +9608,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_bytes as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_bytes),
         172usize,
         concat!(
             "Offset of field: ",
@@ -10454,10 +9618,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).loader_appdomains_uloaded as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, loader_appdomains_uloaded),
         176usize,
         concat!(
             "Offset of field: ",
@@ -10467,9 +9628,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_contentions as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_contentions),
         180usize,
         concat!(
             "Offset of field: ",
@@ -10479,9 +9638,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_queue_len as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_queue_len),
         184usize,
         concat!(
             "Offset of field: ",
@@ -10491,9 +9648,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_queue_max as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_queue_max),
         188usize,
         concat!(
             "Offset of field: ",
@@ -10503,9 +9658,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_num_logical as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_num_logical),
         192usize,
         concat!(
             "Offset of field: ",
@@ -10515,9 +9668,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_num_physical as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_num_physical),
         196usize,
         concat!(
             "Offset of field: ",
@@ -10527,10 +9678,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_cur_recognized as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_cur_recognized),
         200usize,
         concat!(
             "Offset of field: ",
@@ -10540,10 +9688,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).thread_num_recognized as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, thread_num_recognized),
         204usize,
         concat!(
             "Offset of field: ",
@@ -10553,9 +9698,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).interop_num_ccw as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, interop_num_ccw),
         208usize,
         concat!(
             "Offset of field: ",
@@ -10565,9 +9708,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).interop_num_stubs as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, interop_num_stubs),
         212usize,
         concat!(
             "Offset of field: ",
@@ -10577,9 +9718,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).interop_num_marshals as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, interop_num_marshals),
         216usize,
         concat!(
             "Offset of field: ",
@@ -10589,9 +9728,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).security_num_checks as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, security_num_checks),
         220usize,
         concat!(
             "Offset of field: ",
@@ -10601,10 +9738,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).security_num_link_checks as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, security_num_link_checks),
         224usize,
         concat!(
             "Offset of field: ",
@@ -10614,9 +9748,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).security_time as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, security_time),
         228usize,
         concat!(
             "Offset of field: ",
@@ -10626,9 +9758,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).security_depth as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, security_depth),
         232usize,
         concat!(
             "Offset of field: ",
@@ -10638,7 +9768,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPerfCounters>())).unused as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPerfCounters, unused),
         236usize,
         concat!(
             "Offset of field: ",
@@ -10648,9 +9778,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).threadpool_workitems as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, threadpool_workitems),
         240usize,
         concat!(
             "Offset of field: ",
@@ -10660,10 +9788,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).threadpool_ioworkitems as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, threadpool_ioworkitems),
         248usize,
         concat!(
             "Offset of field: ",
@@ -10673,9 +9798,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).threadpool_threads as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, threadpool_threads),
         256usize,
         concat!(
             "Offset of field: ",
@@ -10685,9 +9808,7 @@ fn bindgen_test_layout_Il2CppPerfCounters() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPerfCounters>())).threadpool_iothreads as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPerfCounters, threadpool_iothreads),
         260usize,
         concat!(
             "Offset of field: ",
@@ -10734,9 +9855,7 @@ fn bindgen_test_layout_Il2CppObject__bindgen_ty_1() {
         concat!("Alignment of ", stringify!(Il2CppObject__bindgen_ty_1))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppObject__bindgen_ty_1>())).klass as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppObject__bindgen_ty_1, klass),
         0usize,
         concat!(
             "Offset of field: ",
@@ -10746,9 +9865,7 @@ fn bindgen_test_layout_Il2CppObject__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppObject__bindgen_ty_1>())).vtable as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppObject__bindgen_ty_1, vtable),
         0usize,
         concat!(
             "Offset of field: ",
@@ -10771,7 +9888,7 @@ fn bindgen_test_layout_Il2CppObject() {
         concat!("Alignment of ", stringify!(Il2CppObject))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppObject>())).monitor as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppObject, monitor),
         8usize,
         concat!(
             "Offset of field: ",
@@ -10801,7 +9918,7 @@ fn bindgen_test_layout_Il2CppArrayBounds() {
         concat!("Alignment of ", stringify!(Il2CppArrayBounds))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayBounds>())).length as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayBounds, length),
         0usize,
         concat!(
             "Offset of field: ",
@@ -10811,7 +9928,7 @@ fn bindgen_test_layout_Il2CppArrayBounds() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArrayBounds>())).lower_bound as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArrayBounds, lower_bound),
         8usize,
         concat!(
             "Offset of field: ",
@@ -10841,7 +9958,7 @@ fn bindgen_test_layout_Il2CppArray() {
         concat!("Alignment of ", stringify!(Il2CppArray))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArray>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArray, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -10851,7 +9968,7 @@ fn bindgen_test_layout_Il2CppArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArray>())).bounds as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArray, bounds),
         16usize,
         concat!(
             "Offset of field: ",
@@ -10861,7 +9978,7 @@ fn bindgen_test_layout_Il2CppArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArray>())).max_length as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArray, max_length),
         24usize,
         concat!(
             "Offset of field: ",
@@ -10891,7 +10008,7 @@ fn bindgen_test_layout_Il2CppArraySize() {
         concat!("Alignment of ", stringify!(Il2CppArraySize))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArraySize>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArraySize, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -10901,7 +10018,7 @@ fn bindgen_test_layout_Il2CppArraySize() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArraySize>())).bounds as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArraySize, bounds),
         16usize,
         concat!(
             "Offset of field: ",
@@ -10911,7 +10028,7 @@ fn bindgen_test_layout_Il2CppArraySize() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArraySize>())).max_length as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArraySize, max_length),
         24usize,
         concat!(
             "Offset of field: ",
@@ -10921,7 +10038,7 @@ fn bindgen_test_layout_Il2CppArraySize() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArraySize>())).vector as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArraySize, vector),
         32usize,
         concat!(
             "Offset of field: ",
@@ -10954,7 +10071,7 @@ fn bindgen_test_layout_Il2CppString() {
         concat!("Alignment of ", stringify!(Il2CppString))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppString>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppString, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -10964,7 +10081,7 @@ fn bindgen_test_layout_Il2CppString() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppString>())).length as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppString, length),
         16usize,
         concat!(
             "Offset of field: ",
@@ -10974,7 +10091,7 @@ fn bindgen_test_layout_Il2CppString() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppString>())).chars as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppString, chars),
         20usize,
         concat!(
             "Offset of field: ",
@@ -11003,7 +10120,7 @@ fn bindgen_test_layout_Il2CppReflectionType() {
         concat!("Alignment of ", stringify!(Il2CppReflectionType))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionType>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionType, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11013,7 +10130,7 @@ fn bindgen_test_layout_Il2CppReflectionType() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionType>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionType, type_),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11044,9 +10161,7 @@ fn bindgen_test_layout_Il2CppReflectionRuntimeType() {
         concat!("Alignment of ", stringify!(Il2CppReflectionRuntimeType))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionRuntimeType>())).type_ as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionRuntimeType, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11056,9 +10171,7 @@ fn bindgen_test_layout_Il2CppReflectionRuntimeType() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionRuntimeType>())).type_info as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionRuntimeType, type_info),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11068,10 +10181,7 @@ fn bindgen_test_layout_Il2CppReflectionRuntimeType() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionRuntimeType>())).genericCache as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionRuntimeType, genericCache),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11081,10 +10191,7 @@ fn bindgen_test_layout_Il2CppReflectionRuntimeType() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionRuntimeType>())).serializationCtor as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionRuntimeType, serializationCtor),
         40usize,
         concat!(
             "Offset of field: ",
@@ -11112,7 +10219,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoType() {
         concat!("Alignment of ", stringify!(Il2CppReflectionMonoType))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMonoType>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMonoType, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11141,7 +10248,7 @@ fn bindgen_test_layout_Il2CppReflectionEvent() {
         concat!("Alignment of ", stringify!(Il2CppReflectionEvent))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionEvent>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionEvent, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11151,9 +10258,7 @@ fn bindgen_test_layout_Il2CppReflectionEvent() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionEvent>())).cached_add_event as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionEvent, cached_add_event),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11183,7 +10288,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEvent() {
         concat!("Alignment of ", stringify!(Il2CppReflectionMonoEvent))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMonoEvent>())).event as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEvent, event),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11193,9 +10298,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEvent() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEvent>())).reflectedType as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEvent, reflectedType),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11205,9 +10308,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEvent() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEvent>())).eventInfo as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEvent, eventInfo),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11242,10 +10343,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         concat!("Alignment of ", stringify!(Il2CppReflectionMonoEventInfo))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).declaringType as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, declaringType),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11255,10 +10353,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).reflectedType as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, reflectedType),
         8usize,
         concat!(
             "Offset of field: ",
@@ -11268,9 +10363,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).name as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, name),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11280,9 +10373,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).addMethod as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, addMethod),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11292,10 +10383,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).removeMethod as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, removeMethod),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11305,10 +10393,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).raiseMethod as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, raiseMethod),
         40usize,
         concat!(
             "Offset of field: ",
@@ -11318,10 +10403,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).eventAttributes as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, eventAttributes),
         48usize,
         concat!(
             "Offset of field: ",
@@ -11331,10 +10413,7 @@ fn bindgen_test_layout_Il2CppReflectionMonoEventInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMonoEventInfo>())).otherMethods as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMonoEventInfo, otherMethods),
         56usize,
         concat!(
             "Offset of field: ",
@@ -11367,7 +10446,7 @@ fn bindgen_test_layout_Il2CppReflectionField() {
         concat!("Alignment of ", stringify!(Il2CppReflectionField))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionField>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionField, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11377,7 +10456,7 @@ fn bindgen_test_layout_Il2CppReflectionField() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionField>())).klass as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionField, klass),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11387,7 +10466,7 @@ fn bindgen_test_layout_Il2CppReflectionField() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionField>())).field as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionField, field),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11397,7 +10476,7 @@ fn bindgen_test_layout_Il2CppReflectionField() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionField>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionField, name),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11407,7 +10486,7 @@ fn bindgen_test_layout_Il2CppReflectionField() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionField>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionField, type_),
         40usize,
         concat!(
             "Offset of field: ",
@@ -11417,7 +10496,7 @@ fn bindgen_test_layout_Il2CppReflectionField() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionField>())).attrs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionField, attrs),
         48usize,
         concat!(
             "Offset of field: ",
@@ -11447,7 +10526,7 @@ fn bindgen_test_layout_Il2CppReflectionProperty() {
         concat!("Alignment of ", stringify!(Il2CppReflectionProperty))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionProperty>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionProperty, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11457,7 +10536,7 @@ fn bindgen_test_layout_Il2CppReflectionProperty() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionProperty>())).klass as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionProperty, klass),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11467,9 +10546,7 @@ fn bindgen_test_layout_Il2CppReflectionProperty() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionProperty>())).property as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionProperty, property),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11500,7 +10577,7 @@ fn bindgen_test_layout_Il2CppReflectionMethod() {
         concat!("Alignment of ", stringify!(Il2CppReflectionMethod))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMethod>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMethod, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11510,7 +10587,7 @@ fn bindgen_test_layout_Il2CppReflectionMethod() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMethod>())).method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMethod, method),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11520,7 +10597,7 @@ fn bindgen_test_layout_Il2CppReflectionMethod() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMethod>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMethod, name),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11530,7 +10607,7 @@ fn bindgen_test_layout_Il2CppReflectionMethod() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMethod>())).reftype as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMethod, reftype),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11558,9 +10635,7 @@ fn bindgen_test_layout_Il2CppReflectionGenericMethod() {
         concat!("Alignment of ", stringify!(Il2CppReflectionGenericMethod))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionGenericMethod>())).base as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionGenericMethod, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11592,7 +10667,7 @@ fn bindgen_test_layout_Il2CppMethodInfo() {
         concat!("Alignment of ", stringify!(Il2CppMethodInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodInfo>())).parent as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodInfo, parent),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11602,7 +10677,7 @@ fn bindgen_test_layout_Il2CppMethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodInfo>())).ret as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodInfo, ret),
         8usize,
         concat!(
             "Offset of field: ",
@@ -11612,7 +10687,7 @@ fn bindgen_test_layout_Il2CppMethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodInfo>())).attrs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodInfo, attrs),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11622,7 +10697,7 @@ fn bindgen_test_layout_Il2CppMethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodInfo>())).implattrs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodInfo, implattrs),
         20usize,
         concat!(
             "Offset of field: ",
@@ -11632,7 +10707,7 @@ fn bindgen_test_layout_Il2CppMethodInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodInfo>())).callconv as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodInfo, callconv),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11665,7 +10740,7 @@ fn bindgen_test_layout_Il2CppPropertyInfo() {
         concat!("Alignment of ", stringify!(Il2CppPropertyInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyInfo>())).parent as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyInfo, parent),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11675,9 +10750,7 @@ fn bindgen_test_layout_Il2CppPropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppPropertyInfo>())).declaringType as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppPropertyInfo, declaringType),
         8usize,
         concat!(
             "Offset of field: ",
@@ -11687,7 +10760,7 @@ fn bindgen_test_layout_Il2CppPropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyInfo, name),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11697,7 +10770,7 @@ fn bindgen_test_layout_Il2CppPropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyInfo>())).get as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyInfo, get),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11707,7 +10780,7 @@ fn bindgen_test_layout_Il2CppPropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyInfo>())).set as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyInfo, set),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11717,7 +10790,7 @@ fn bindgen_test_layout_Il2CppPropertyInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppPropertyInfo>())).attrs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppPropertyInfo, attrs),
         40usize,
         concat!(
             "Offset of field: ",
@@ -11752,9 +10825,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         concat!("Alignment of ", stringify!(Il2CppReflectionParameter))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).object as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11764,9 +10835,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).ClassImpl as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, ClassImpl),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11776,10 +10845,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).DefaultValueImpl as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, DefaultValueImpl),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11789,9 +10855,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).MemberImpl as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, MemberImpl),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11801,9 +10865,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).NameImpl as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, NameImpl),
         40usize,
         concat!(
             "Offset of field: ",
@@ -11813,9 +10875,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).PositionImpl as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, PositionImpl),
         48usize,
         concat!(
             "Offset of field: ",
@@ -11825,9 +10885,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).AttrsImpl as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, AttrsImpl),
         52usize,
         concat!(
             "Offset of field: ",
@@ -11837,9 +10895,7 @@ fn bindgen_test_layout_Il2CppReflectionParameter() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionParameter>())).MarshalAsImpl as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionParameter, MarshalAsImpl),
         56usize,
         concat!(
             "Offset of field: ",
@@ -11874,7 +10930,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         concat!("Alignment of ", stringify!(Il2CppReflectionModule))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionModule>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionModule, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -11884,7 +10940,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionModule>())).image as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionModule, image),
         16usize,
         concat!(
             "Offset of field: ",
@@ -11894,7 +10950,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionModule>())).assembly as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionModule, assembly),
         24usize,
         concat!(
             "Offset of field: ",
@@ -11904,7 +10960,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionModule>())).fqname as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionModule, fqname),
         32usize,
         concat!(
             "Offset of field: ",
@@ -11914,7 +10970,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionModule>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionModule, name),
         40usize,
         concat!(
             "Offset of field: ",
@@ -11924,9 +10980,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionModule>())).scopename as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionModule, scopename),
         48usize,
         concat!(
             "Offset of field: ",
@@ -11936,9 +10990,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionModule>())).is_resource as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionModule, is_resource),
         56usize,
         concat!(
             "Offset of field: ",
@@ -11948,7 +11000,7 @@ fn bindgen_test_layout_Il2CppReflectionModule() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionModule>())).token as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionModule, token),
         60usize,
         concat!(
             "Offset of field: ",
@@ -11992,9 +11044,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         concat!("Alignment of ", stringify!(Il2CppReflectionAssemblyName))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).obj as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -12004,9 +11054,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).name as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, name),
         16usize,
         concat!(
             "Offset of field: ",
@@ -12016,9 +11064,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).codebase as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, codebase),
         24usize,
         concat!(
             "Offset of field: ",
@@ -12028,9 +11074,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).major as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, major),
         32usize,
         concat!(
             "Offset of field: ",
@@ -12040,9 +11084,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).minor as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, minor),
         36usize,
         concat!(
             "Offset of field: ",
@@ -12052,9 +11094,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).build as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, build),
         40usize,
         concat!(
             "Offset of field: ",
@@ -12064,9 +11104,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).revision as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, revision),
         44usize,
         concat!(
             "Offset of field: ",
@@ -12076,10 +11114,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).cultureInfo as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, cultureInfo),
         48usize,
         concat!(
             "Offset of field: ",
@@ -12089,9 +11124,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).flags as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, flags),
         56usize,
         concat!(
             "Offset of field: ",
@@ -12101,9 +11134,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).hashalg as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, hashalg),
         60usize,
         concat!(
             "Offset of field: ",
@@ -12113,9 +11144,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).keypair as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, keypair),
         64usize,
         concat!(
             "Offset of field: ",
@@ -12125,9 +11154,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).publicKey as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, publicKey),
         72usize,
         concat!(
             "Offset of field: ",
@@ -12137,9 +11164,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).keyToken as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, keyToken),
         80usize,
         concat!(
             "Offset of field: ",
@@ -12149,10 +11174,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).versioncompat as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, versioncompat),
         88usize,
         concat!(
             "Offset of field: ",
@@ -12162,9 +11184,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).version as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, version),
         96usize,
         concat!(
             "Offset of field: ",
@@ -12174,10 +11194,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).processor_architecture
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, processor_architecture),
         104usize,
         concat!(
             "Offset of field: ",
@@ -12187,10 +11204,7 @@ fn bindgen_test_layout_Il2CppReflectionAssemblyName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssemblyName>())).contentType as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssemblyName, contentType),
         108usize,
         concat!(
             "Offset of field: ",
@@ -12228,7 +11242,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         concat!("Alignment of ", stringify!(Il2CppReflectionAssembly))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -12238,9 +11252,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).assembly as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, assembly),
         16usize,
         concat!(
             "Offset of field: ",
@@ -12250,10 +11262,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).resolve_event_holder as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, resolve_event_holder),
         24usize,
         concat!(
             "Offset of field: ",
@@ -12263,9 +11272,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).evidence as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, evidence),
         32usize,
         concat!(
             "Offset of field: ",
@@ -12275,9 +11282,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).minimum as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, minimum),
         40usize,
         concat!(
             "Offset of field: ",
@@ -12287,9 +11292,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).optional as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, optional),
         48usize,
         concat!(
             "Offset of field: ",
@@ -12299,7 +11302,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).refuse as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, refuse),
         56usize,
         concat!(
             "Offset of field: ",
@@ -12309,9 +11312,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).granted as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, granted),
         64usize,
         concat!(
             "Offset of field: ",
@@ -12321,7 +11322,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).denied as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, denied),
         72usize,
         concat!(
             "Offset of field: ",
@@ -12331,10 +11332,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).from_byte_array as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, from_byte_array),
         80usize,
         concat!(
             "Offset of field: ",
@@ -12344,7 +11342,7 @@ fn bindgen_test_layout_Il2CppReflectionAssembly() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionAssembly>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionAssembly, name),
         88usize,
         concat!(
             "Offset of field: ",
@@ -12381,7 +11379,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         concat!("Alignment of ", stringify!(Il2CppReflectionMarshal))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -12391,7 +11389,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, count),
         16usize,
         concat!(
             "Offset of field: ",
@@ -12401,7 +11399,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, type_),
         20usize,
         concat!(
             "Offset of field: ",
@@ -12411,7 +11409,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).eltype as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, eltype),
         24usize,
         concat!(
             "Offset of field: ",
@@ -12421,7 +11419,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).guid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, guid),
         32usize,
         concat!(
             "Offset of field: ",
@@ -12431,7 +11429,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).mcookie as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, mcookie),
         40usize,
         concat!(
             "Offset of field: ",
@@ -12441,9 +11439,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).marshaltype as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, marshaltype),
         48usize,
         concat!(
             "Offset of field: ",
@@ -12453,9 +11449,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).marshaltyperef as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, marshaltyperef),
         56usize,
         concat!(
             "Offset of field: ",
@@ -12465,9 +11459,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).param_num as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, param_num),
         64usize,
         concat!(
             "Offset of field: ",
@@ -12477,9 +11469,7 @@ fn bindgen_test_layout_Il2CppReflectionMarshal() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppReflectionMarshal>())).has_size as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppReflectionMarshal, has_size),
         68usize,
         concat!(
             "Offset of field: ",
@@ -12509,7 +11499,7 @@ fn bindgen_test_layout_Il2CppReflectionPointer() {
         concat!("Alignment of ", stringify!(Il2CppReflectionPointer))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionPointer>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionPointer, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -12519,7 +11509,7 @@ fn bindgen_test_layout_Il2CppReflectionPointer() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionPointer>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionPointer, data),
         16usize,
         concat!(
             "Offset of field: ",
@@ -12529,7 +11519,7 @@ fn bindgen_test_layout_Il2CppReflectionPointer() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppReflectionPointer>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppReflectionPointer, type_),
         24usize,
         concat!(
             "Offset of field: ",
@@ -12596,7 +11586,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         concat!("Alignment of ", stringify!(Il2CppInternalThread))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -12606,9 +11596,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).lock_thread_id as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, lock_thread_id),
         16usize,
         concat!(
             "Offset of field: ",
@@ -12618,7 +11606,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).handle as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, handle),
         24usize,
         concat!(
             "Offset of field: ",
@@ -12628,9 +11616,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).native_handle as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, native_handle),
         32usize,
         concat!(
             "Offset of field: ",
@@ -12640,10 +11626,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).cached_culture_info as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, cached_culture_info),
         40usize,
         concat!(
             "Offset of field: ",
@@ -12653,7 +11636,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, name),
         48usize,
         concat!(
             "Offset of field: ",
@@ -12663,7 +11646,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).name_len as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, name_len),
         56usize,
         concat!(
             "Offset of field: ",
@@ -12673,7 +11656,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, state),
         60usize,
         concat!(
             "Offset of field: ",
@@ -12683,7 +11666,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).abort_exc as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, abort_exc),
         64usize,
         concat!(
             "Offset of field: ",
@@ -12693,9 +11676,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).abort_state_handle as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, abort_state_handle),
         72usize,
         concat!(
             "Offset of field: ",
@@ -12705,7 +11686,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).tid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, tid),
         80usize,
         concat!(
             "Offset of field: ",
@@ -12715,9 +11696,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).debugger_thread as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, debugger_thread),
         88usize,
         concat!(
             "Offset of field: ",
@@ -12727,9 +11706,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).static_data as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, static_data),
         96usize,
         concat!(
             "Offset of field: ",
@@ -12739,10 +11716,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).runtime_thread_info as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, runtime_thread_info),
         104usize,
         concat!(
             "Offset of field: ",
@@ -12752,9 +11726,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).current_appcontext as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, current_appcontext),
         112usize,
         concat!(
             "Offset of field: ",
@@ -12764,9 +11736,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).root_domain_thread as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, root_domain_thread),
         120usize,
         concat!(
             "Offset of field: ",
@@ -12776,10 +11746,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>()))._serialized_principal as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, _serialized_principal),
         128usize,
         concat!(
             "Offset of field: ",
@@ -12789,10 +11756,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>()))._serialized_principal_version
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, _serialized_principal_version),
         136usize,
         concat!(
             "Offset of field: ",
@@ -12802,9 +11766,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).appdomain_refs as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, appdomain_refs),
         144usize,
         concat!(
             "Offset of field: ",
@@ -12814,10 +11776,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).interruption_requested as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, interruption_requested),
         152usize,
         concat!(
             "Offset of field: ",
@@ -12827,7 +11786,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).synch_cs as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, synch_cs),
         160usize,
         concat!(
             "Offset of field: ",
@@ -12837,9 +11796,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).threadpool_thread as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, threadpool_thread),
         168usize,
         concat!(
             "Offset of field: ",
@@ -12849,10 +11806,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).thread_interrupt_requested as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, thread_interrupt_requested),
         169usize,
         concat!(
             "Offset of field: ",
@@ -12862,7 +11816,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).stack_size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, stack_size),
         172usize,
         concat!(
             "Offset of field: ",
@@ -12872,9 +11826,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).apartment_state as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, apartment_state),
         176usize,
         concat!(
             "Offset of field: ",
@@ -12884,10 +11836,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).critical_region_level as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, critical_region_level),
         180usize,
         concat!(
             "Offset of field: ",
@@ -12897,7 +11846,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).managed_id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, managed_id),
         184usize,
         concat!(
             "Offset of field: ",
@@ -12907,7 +11856,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).small_id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, small_id),
         188usize,
         concat!(
             "Offset of field: ",
@@ -12917,9 +11866,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).manage_callback as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, manage_callback),
         192usize,
         concat!(
             "Offset of field: ",
@@ -12929,9 +11876,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).interrupt_on_stop as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, interrupt_on_stop),
         200usize,
         concat!(
             "Offset of field: ",
@@ -12941,7 +11886,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).flags as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, flags),
         208usize,
         concat!(
             "Offset of field: ",
@@ -12951,9 +11896,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).thread_pinning_ref as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, thread_pinning_ref),
         216usize,
         concat!(
             "Offset of field: ",
@@ -12963,10 +11906,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).abort_protected_block_count as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, abort_protected_block_count),
         224usize,
         concat!(
             "Offset of field: ",
@@ -12976,7 +11916,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).priority as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, priority),
         232usize,
         concat!(
             "Offset of field: ",
@@ -12986,9 +11926,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).owned_mutexes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, owned_mutexes),
         240usize,
         concat!(
             "Offset of field: ",
@@ -12998,7 +11936,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).suspended as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, suspended),
         248usize,
         concat!(
             "Offset of field: ",
@@ -13008,9 +11946,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).self_suspended as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, self_suspended),
         256usize,
         concat!(
             "Offset of field: ",
@@ -13020,9 +11956,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppInternalThread>())).thread_state as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppInternalThread, thread_state),
         264usize,
         concat!(
             "Offset of field: ",
@@ -13032,7 +11966,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).unused2 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, unused2),
         272usize,
         concat!(
             "Offset of field: ",
@@ -13042,7 +11976,7 @@ fn bindgen_test_layout_Il2CppInternalThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppInternalThread>())).last as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppInternalThread, last),
         280usize,
         concat!(
             "Offset of field: ",
@@ -13073,7 +12007,7 @@ fn bindgen_test_layout_Il2CppIOSelectorJob() {
         concat!("Alignment of ", stringify!(Il2CppIOSelectorJob))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOSelectorJob>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOSelectorJob, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13083,7 +12017,7 @@ fn bindgen_test_layout_Il2CppIOSelectorJob() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOSelectorJob>())).operation as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOSelectorJob, operation),
         16usize,
         concat!(
             "Offset of field: ",
@@ -13093,7 +12027,7 @@ fn bindgen_test_layout_Il2CppIOSelectorJob() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOSelectorJob>())).callback as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOSelectorJob, callback),
         24usize,
         concat!(
             "Offset of field: ",
@@ -13103,7 +12037,7 @@ fn bindgen_test_layout_Il2CppIOSelectorJob() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOSelectorJob>())).state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOSelectorJob, state),
         32usize,
         concat!(
             "Offset of field: ",
@@ -13145,7 +12079,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         concat!("Alignment of ", stringify!(Il2CppMethodMessage))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13155,7 +12089,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, method),
         16usize,
         concat!(
             "Offset of field: ",
@@ -13165,7 +12099,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).args as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, args),
         24usize,
         concat!(
             "Offset of field: ",
@@ -13175,7 +12109,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).names as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, names),
         32usize,
         concat!(
             "Offset of field: ",
@@ -13185,7 +12119,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).arg_types as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, arg_types),
         40usize,
         concat!(
             "Offset of field: ",
@@ -13195,7 +12129,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).ctx as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, ctx),
         48usize,
         concat!(
             "Offset of field: ",
@@ -13205,7 +12139,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).rval as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, rval),
         56usize,
         concat!(
             "Offset of field: ",
@@ -13215,7 +12149,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).exc as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, exc),
         64usize,
         concat!(
             "Offset of field: ",
@@ -13225,9 +12159,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMethodMessage>())).async_result as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMethodMessage, async_result),
         72usize,
         concat!(
             "Offset of field: ",
@@ -13237,7 +12169,7 @@ fn bindgen_test_layout_Il2CppMethodMessage() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMethodMessage>())).call_type as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMethodMessage, call_type),
         80usize,
         concat!(
             "Offset of field: ",
@@ -13287,7 +12219,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         concat!("Alignment of ", stringify!(Il2CppAppDomainSetup))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13297,9 +12229,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).application_base as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, application_base),
         16usize,
         concat!(
             "Offset of field: ",
@@ -13309,9 +12239,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).application_name as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, application_name),
         24usize,
         concat!(
             "Offset of field: ",
@@ -13321,7 +12249,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).cache_path as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, cache_path),
         32usize,
         concat!(
             "Offset of field: ",
@@ -13331,9 +12259,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).configuration_file as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, configuration_file),
         40usize,
         concat!(
             "Offset of field: ",
@@ -13343,9 +12269,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).dynamic_base as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, dynamic_base),
         48usize,
         concat!(
             "Offset of field: ",
@@ -13355,9 +12279,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).license_file as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, license_file),
         56usize,
         concat!(
             "Offset of field: ",
@@ -13367,9 +12289,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).private_bin_path as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, private_bin_path),
         64usize,
         concat!(
             "Offset of field: ",
@@ -13379,10 +12299,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).private_bin_path_probe as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, private_bin_path_probe),
         72usize,
         concat!(
             "Offset of field: ",
@@ -13392,10 +12309,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).shadow_copy_directories as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, shadow_copy_directories),
         80usize,
         concat!(
             "Offset of field: ",
@@ -13405,9 +12319,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).shadow_copy_files as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, shadow_copy_files),
         88usize,
         concat!(
             "Offset of field: ",
@@ -13417,9 +12329,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).publisher_policy as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, publisher_policy),
         96usize,
         concat!(
             "Offset of field: ",
@@ -13429,9 +12339,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).path_changed as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, path_changed),
         97usize,
         concat!(
             "Offset of field: ",
@@ -13441,10 +12349,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).loader_optimization as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, loader_optimization),
         100usize,
         concat!(
             "Offset of field: ",
@@ -13454,10 +12359,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).disallow_binding_redirects as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, disallow_binding_redirects),
         104usize,
         concat!(
             "Offset of field: ",
@@ -13467,10 +12369,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).disallow_code_downloads as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, disallow_code_downloads),
         105usize,
         concat!(
             "Offset of field: ",
@@ -13480,10 +12379,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).activation_arguments as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, activation_arguments),
         112usize,
         concat!(
             "Offset of field: ",
@@ -13493,9 +12389,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).domain_initializer as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, domain_initializer),
         120usize,
         concat!(
             "Offset of field: ",
@@ -13505,9 +12399,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).application_trust as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, application_trust),
         128usize,
         concat!(
             "Offset of field: ",
@@ -13517,10 +12409,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).domain_initializer_args as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, domain_initializer_args),
         136usize,
         concat!(
             "Offset of field: ",
@@ -13530,10 +12419,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).disallow_appbase_probe as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, disallow_appbase_probe),
         144usize,
         concat!(
             "Offset of field: ",
@@ -13543,10 +12429,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).configuration_bytes as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, configuration_bytes),
         152usize,
         concat!(
             "Offset of field: ",
@@ -13556,10 +12439,7 @@ fn bindgen_test_layout_Il2CppAppDomainSetup() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAppDomainSetup>())).serialized_non_primitives as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppAppDomainSetup, serialized_non_primitives),
         160usize,
         concat!(
             "Offset of field: ",
@@ -13595,7 +12475,7 @@ fn bindgen_test_layout_Il2CppThread() {
         concat!("Alignment of ", stringify!(Il2CppThread))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13605,7 +12485,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).internal_thread as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, internal_thread),
         16usize,
         concat!(
             "Offset of field: ",
@@ -13615,7 +12495,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).start_obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, start_obj),
         24usize,
         concat!(
             "Offset of field: ",
@@ -13625,7 +12505,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).pending_exception as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, pending_exception),
         32usize,
         concat!(
             "Offset of field: ",
@@ -13635,7 +12515,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).principal as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, principal),
         40usize,
         concat!(
             "Offset of field: ",
@@ -13645,7 +12525,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).principal_version as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, principal_version),
         48usize,
         concat!(
             "Offset of field: ",
@@ -13655,7 +12535,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).delegate as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, delegate),
         56usize,
         concat!(
             "Offset of field: ",
@@ -13665,7 +12545,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppThread>())).executionContext as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppThread, executionContext),
         64usize,
         concat!(
             "Offset of field: ",
@@ -13675,10 +12555,7 @@ fn bindgen_test_layout_Il2CppThread() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppThread>())).executionContextBelongsToOuterScope as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppThread, executionContextBelongsToOuterScope),
         72usize,
         concat!(
             "Offset of field: ",
@@ -13721,7 +12598,7 @@ fn bindgen_test_layout_Il2CppException() {
         concat!("Alignment of ", stringify!(Il2CppException))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13731,7 +12608,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).className as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, className),
         16usize,
         concat!(
             "Offset of field: ",
@@ -13741,7 +12618,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).message as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, message),
         24usize,
         concat!(
             "Offset of field: ",
@@ -13751,7 +12628,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>()))._data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, _data),
         32usize,
         concat!(
             "Offset of field: ",
@@ -13761,7 +12638,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).inner_ex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, inner_ex),
         40usize,
         concat!(
             "Offset of field: ",
@@ -13771,7 +12648,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>()))._helpURL as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, _helpURL),
         48usize,
         concat!(
             "Offset of field: ",
@@ -13781,7 +12658,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).trace_ips as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, trace_ips),
         56usize,
         concat!(
             "Offset of field: ",
@@ -13791,7 +12668,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).stack_trace as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, stack_trace),
         64usize,
         concat!(
             "Offset of field: ",
@@ -13801,9 +12678,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppException>())).remote_stack_trace as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppException, remote_stack_trace),
         72usize,
         concat!(
             "Offset of field: ",
@@ -13813,9 +12688,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppException>())).remote_stack_index as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppException, remote_stack_index),
         80usize,
         concat!(
             "Offset of field: ",
@@ -13825,7 +12698,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>()))._dynamicMethods as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, _dynamicMethods),
         88usize,
         concat!(
             "Offset of field: ",
@@ -13835,7 +12708,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).hresult as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, hresult),
         96usize,
         concat!(
             "Offset of field: ",
@@ -13845,7 +12718,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).source as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, source),
         104usize,
         concat!(
             "Offset of field: ",
@@ -13855,10 +12728,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppException>())).safeSerializationManager as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppException, safeSerializationManager),
         112usize,
         concat!(
             "Offset of field: ",
@@ -13868,7 +12738,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppException>())).captured_traces as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppException, captured_traces),
         120usize,
         concat!(
             "Offset of field: ",
@@ -13878,9 +12748,7 @@ fn bindgen_test_layout_Il2CppException() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppException>())).native_trace_ips as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppException, native_trace_ips),
         128usize,
         concat!(
             "Offset of field: ",
@@ -13908,7 +12776,7 @@ fn bindgen_test_layout_Il2CppSystemException() {
         concat!("Alignment of ", stringify!(Il2CppSystemException))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSystemException>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSystemException, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13937,7 +12805,7 @@ fn bindgen_test_layout_Il2CppArgumentException() {
         concat!("Alignment of ", stringify!(Il2CppArgumentException))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArgumentException>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArgumentException, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13947,7 +12815,7 @@ fn bindgen_test_layout_Il2CppArgumentException() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppArgumentException>())).argName as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppArgumentException, argName),
         136usize,
         concat!(
             "Offset of field: ",
@@ -13977,7 +12845,7 @@ fn bindgen_test_layout_Il2CppTypedRef() {
         concat!("Alignment of ", stringify!(Il2CppTypedRef))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypedRef>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypedRef, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -13987,7 +12855,7 @@ fn bindgen_test_layout_Il2CppTypedRef() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypedRef>())).value as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypedRef, value),
         8usize,
         concat!(
             "Offset of field: ",
@@ -13997,7 +12865,7 @@ fn bindgen_test_layout_Il2CppTypedRef() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppTypedRef>())).klass as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppTypedRef, klass),
         16usize,
         concat!(
             "Offset of field: ",
@@ -14036,7 +12904,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         concat!("Alignment of ", stringify!(Il2CppDelegate))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -14046,7 +12914,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).method_ptr as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, method_ptr),
         16usize,
         concat!(
             "Offset of field: ",
@@ -14056,7 +12924,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).invoke_impl as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, invoke_impl),
         24usize,
         concat!(
             "Offset of field: ",
@@ -14066,7 +12934,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).target as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, target),
         32usize,
         concat!(
             "Offset of field: ",
@@ -14076,7 +12944,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, method),
         40usize,
         concat!(
             "Offset of field: ",
@@ -14086,9 +12954,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDelegate>())).delegate_trampoline as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDelegate, delegate_trampoline),
         48usize,
         concat!(
             "Offset of field: ",
@@ -14098,7 +12964,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).extraArg as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, extraArg),
         56usize,
         concat!(
             "Offset of field: ",
@@ -14108,7 +12974,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).method_code as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, method_code),
         64usize,
         concat!(
             "Offset of field: ",
@@ -14118,7 +12984,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).method_info as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, method_info),
         72usize,
         concat!(
             "Offset of field: ",
@@ -14128,9 +12994,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDelegate>())).original_method_info as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDelegate, original_method_info),
         80usize,
         concat!(
             "Offset of field: ",
@@ -14140,7 +13004,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDelegate>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDelegate, data),
         88usize,
         concat!(
             "Offset of field: ",
@@ -14150,9 +13014,7 @@ fn bindgen_test_layout_Il2CppDelegate() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDelegate>())).method_is_virtual as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDelegate, method_is_virtual),
         96usize,
         concat!(
             "Offset of field: ",
@@ -14181,9 +13043,7 @@ fn bindgen_test_layout_Il2CppMulticastDelegate() {
         concat!("Alignment of ", stringify!(Il2CppMulticastDelegate))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMulticastDelegate>())).delegate as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMulticastDelegate, delegate),
         0usize,
         concat!(
             "Offset of field: ",
@@ -14193,9 +13053,7 @@ fn bindgen_test_layout_Il2CppMulticastDelegate() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMulticastDelegate>())).delegates as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMulticastDelegate, delegates),
         104usize,
         concat!(
             "Offset of field: ",
@@ -14224,7 +13082,7 @@ fn bindgen_test_layout_Il2CppMarshalByRefObject() {
         concat!("Alignment of ", stringify!(Il2CppMarshalByRefObject))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppMarshalByRefObject>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppMarshalByRefObject, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -14234,9 +13092,7 @@ fn bindgen_test_layout_Il2CppMarshalByRefObject() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppMarshalByRefObject>())).identity as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppMarshalByRefObject, identity),
         16usize,
         concat!(
             "Offset of field: ",
@@ -14265,7 +13121,7 @@ fn bindgen_test_layout_Il2CppAppDomain() {
         concat!("Alignment of ", stringify!(Il2CppAppDomain))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppDomain>())).mbr as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppDomain, mbr),
         0usize,
         concat!(
             "Offset of field: ",
@@ -14275,7 +13131,7 @@ fn bindgen_test_layout_Il2CppAppDomain() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppDomain>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppDomain, data),
         24usize,
         concat!(
             "Offset of field: ",
@@ -14312,7 +13168,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         concat!("Alignment of ", stringify!(Il2CppStackFrame))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -14322,7 +13178,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).il_offset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, il_offset),
         16usize,
         concat!(
             "Offset of field: ",
@@ -14332,7 +13188,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).native_offset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, native_offset),
         20usize,
         concat!(
             "Offset of field: ",
@@ -14342,7 +13198,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).methodAddress as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, methodAddress),
         24usize,
         concat!(
             "Offset of field: ",
@@ -14352,7 +13208,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).methodIndex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, methodIndex),
         32usize,
         concat!(
             "Offset of field: ",
@@ -14362,7 +13218,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, method),
         40usize,
         concat!(
             "Offset of field: ",
@@ -14372,7 +13228,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).filename as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, filename),
         48usize,
         concat!(
             "Offset of field: ",
@@ -14382,7 +13238,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).line as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, line),
         56usize,
         concat!(
             "Offset of field: ",
@@ -14392,7 +13248,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStackFrame>())).column as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStackFrame, column),
         60usize,
         concat!(
             "Offset of field: ",
@@ -14402,9 +13258,7 @@ fn bindgen_test_layout_Il2CppStackFrame() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppStackFrame>())).internal_method_name as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppStackFrame, internal_method_name),
         64usize,
         concat!(
             "Offset of field: ",
@@ -14482,7 +13336,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         concat!("Alignment of ", stringify!(Il2CppDateTimeFormatInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -14492,9 +13346,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).CultureData as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, CultureData),
         16usize,
         concat!(
             "Offset of field: ",
@@ -14504,7 +13356,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).Name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, Name),
         24usize,
         concat!(
             "Offset of field: ",
@@ -14514,9 +13366,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).LangName as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, LangName),
         32usize,
         concat!(
             "Offset of field: ",
@@ -14526,9 +13376,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).CompareInfo as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, CompareInfo),
         40usize,
         concat!(
             "Offset of field: ",
@@ -14538,9 +13386,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).CultureInfo as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, CultureInfo),
         48usize,
         concat!(
             "Offset of field: ",
@@ -14550,9 +13396,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).AMDesignator as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, AMDesignator),
         56usize,
         concat!(
             "Offset of field: ",
@@ -14562,9 +13406,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).PMDesignator as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, PMDesignator),
         64usize,
         concat!(
             "Offset of field: ",
@@ -14574,9 +13416,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).DateSeparator as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, DateSeparator),
         72usize,
         concat!(
             "Offset of field: ",
@@ -14586,10 +13426,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).GeneralShortTimePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, GeneralShortTimePattern),
         80usize,
         concat!(
             "Offset of field: ",
@@ -14599,10 +13436,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).GeneralLongTimePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, GeneralLongTimePattern),
         88usize,
         concat!(
             "Offset of field: ",
@@ -14612,9 +13446,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).TimeSeparator as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, TimeSeparator),
         96usize,
         concat!(
             "Offset of field: ",
@@ -14624,10 +13456,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).MonthDayPattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, MonthDayPattern),
         104usize,
         concat!(
             "Offset of field: ",
@@ -14637,10 +13466,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).DateTimeOffsetPattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, DateTimeOffsetPattern),
         112usize,
         concat!(
             "Offset of field: ",
@@ -14650,9 +13476,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).Calendar as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, Calendar),
         120usize,
         concat!(
             "Offset of field: ",
@@ -14662,9 +13486,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).FirstDayOfWeek as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, FirstDayOfWeek),
         128usize,
         concat!(
             "Offset of field: ",
@@ -14674,10 +13496,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).CalendarWeekRule as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, CalendarWeekRule),
         132usize,
         concat!(
             "Offset of field: ",
@@ -14687,10 +13506,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).FullDateTimePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, FullDateTimePattern),
         136usize,
         concat!(
             "Offset of field: ",
@@ -14700,10 +13516,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).AbbreviatedDayNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, AbbreviatedDayNames),
         144usize,
         concat!(
             "Offset of field: ",
@@ -14713,9 +13526,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).ShortDayNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, ShortDayNames),
         152usize,
         concat!(
             "Offset of field: ",
@@ -14725,9 +13536,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).DayNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, DayNames),
         160usize,
         concat!(
             "Offset of field: ",
@@ -14737,10 +13546,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).AbbreviatedMonthNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, AbbreviatedMonthNames),
         168usize,
         concat!(
             "Offset of field: ",
@@ -14750,9 +13556,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).MonthNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, MonthNames),
         176usize,
         concat!(
             "Offset of field: ",
@@ -14762,10 +13566,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).GenitiveMonthNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, GenitiveMonthNames),
         184usize,
         concat!(
             "Offset of field: ",
@@ -14775,10 +13576,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).GenitiveAbbreviatedMonthNames
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, GenitiveAbbreviatedMonthNames),
         192usize,
         concat!(
             "Offset of field: ",
@@ -14788,10 +13586,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).LeapYearMonthNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, LeapYearMonthNames),
         200usize,
         concat!(
             "Offset of field: ",
@@ -14801,10 +13596,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).LongDatePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, LongDatePattern),
         208usize,
         concat!(
             "Offset of field: ",
@@ -14814,10 +13606,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).ShortDatePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, ShortDatePattern),
         216usize,
         concat!(
             "Offset of field: ",
@@ -14827,10 +13616,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).YearMonthPattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, YearMonthPattern),
         224usize,
         concat!(
             "Offset of field: ",
@@ -14840,10 +13626,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).LongTimePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, LongTimePattern),
         232usize,
         concat!(
             "Offset of field: ",
@@ -14853,10 +13636,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).ShortTimePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, ShortTimePattern),
         240usize,
         concat!(
             "Offset of field: ",
@@ -14866,10 +13646,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).YearMonthPatterns as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, YearMonthPatterns),
         248usize,
         concat!(
             "Offset of field: ",
@@ -14879,10 +13656,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).ShortDatePatterns as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, ShortDatePatterns),
         256usize,
         concat!(
             "Offset of field: ",
@@ -14892,10 +13666,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).LongDatePatterns as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, LongDatePatterns),
         264usize,
         concat!(
             "Offset of field: ",
@@ -14905,10 +13676,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).ShortTimePatterns as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, ShortTimePatterns),
         272usize,
         concat!(
             "Offset of field: ",
@@ -14918,10 +13686,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).LongTimePatterns as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, LongTimePatterns),
         280usize,
         concat!(
             "Offset of field: ",
@@ -14931,9 +13696,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).EraNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, EraNames),
         288usize,
         concat!(
             "Offset of field: ",
@@ -14943,9 +13706,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).AbbrevEraNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, AbbrevEraNames),
         296usize,
         concat!(
             "Offset of field: ",
@@ -14955,10 +13716,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).AbbrevEnglishEraNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, AbbrevEnglishEraNames),
         304usize,
         concat!(
             "Offset of field: ",
@@ -14968,10 +13726,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).OptionalCalendars as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, OptionalCalendars),
         312usize,
         concat!(
             "Offset of field: ",
@@ -14981,9 +13736,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).readOnly as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, readOnly),
         320usize,
         concat!(
             "Offset of field: ",
@@ -14993,9 +13746,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).FormatFlags as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, FormatFlags),
         324usize,
         concat!(
             "Offset of field: ",
@@ -15005,9 +13756,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).CultureID as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, CultureID),
         328usize,
         concat!(
             "Offset of field: ",
@@ -15017,10 +13766,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).UseUserOverride as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, UseUserOverride),
         332usize,
         concat!(
             "Offset of field: ",
@@ -15030,10 +13776,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).UseCalendarInfo as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, UseCalendarInfo),
         333usize,
         concat!(
             "Offset of field: ",
@@ -15043,9 +13786,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).DataItem as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, DataItem),
         336usize,
         concat!(
             "Offset of field: ",
@@ -15055,10 +13796,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).IsDefaultCalendar as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, IsDefaultCalendar),
         340usize,
         concat!(
             "Offset of field: ",
@@ -15068,9 +13806,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).DateWords as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, DateWords),
         344usize,
         concat!(
             "Offset of field: ",
@@ -15080,10 +13816,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).FullTimeSpanPositivePattern
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, FullTimeSpanPositivePattern),
         352usize,
         concat!(
             "Offset of field: ",
@@ -15093,10 +13826,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).FullTimeSpanNegativePattern
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, FullTimeSpanNegativePattern),
         360usize,
         concat!(
             "Offset of field: ",
@@ -15106,9 +13836,7 @@ fn bindgen_test_layout_Il2CppDateTimeFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDateTimeFormatInfo>())).dtfiTokenHash as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDateTimeFormatInfo, dtfiTokenHash),
         368usize,
         concat!(
             "Offset of field: ",
@@ -15170,7 +13898,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         concat!("Alignment of ", stringify!(Il2CppNumberFormatInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -15180,9 +13908,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).numberGroupSizes as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, numberGroupSizes),
         16usize,
         concat!(
             "Offset of field: ",
@@ -15192,10 +13918,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencyGroupSizes as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencyGroupSizes),
         24usize,
         concat!(
             "Offset of field: ",
@@ -15205,10 +13928,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentGroupSizes as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentGroupSizes),
         32usize,
         concat!(
             "Offset of field: ",
@@ -15218,9 +13938,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).positiveSign as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, positiveSign),
         40usize,
         concat!(
             "Offset of field: ",
@@ -15230,9 +13948,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).negativeSign as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, negativeSign),
         48usize,
         concat!(
             "Offset of field: ",
@@ -15242,10 +13958,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).numberDecimalSeparator as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, numberDecimalSeparator),
         56usize,
         concat!(
             "Offset of field: ",
@@ -15255,10 +13968,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).numberGroupSeparator as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, numberGroupSeparator),
         64usize,
         concat!(
             "Offset of field: ",
@@ -15268,10 +13978,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencyGroupSeparator as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencyGroupSeparator),
         72usize,
         concat!(
             "Offset of field: ",
@@ -15281,10 +13988,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencyDecimalSeparator as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencyDecimalSeparator),
         80usize,
         concat!(
             "Offset of field: ",
@@ -15294,9 +13998,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencySymbol as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencySymbol),
         88usize,
         concat!(
             "Offset of field: ",
@@ -15306,10 +14008,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).ansiCurrencySymbol as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, ansiCurrencySymbol),
         96usize,
         concat!(
             "Offset of field: ",
@@ -15319,9 +14018,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).naNSymbol as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, naNSymbol),
         104usize,
         concat!(
             "Offset of field: ",
@@ -15331,10 +14028,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).positiveInfinitySymbol as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, positiveInfinitySymbol),
         112usize,
         concat!(
             "Offset of field: ",
@@ -15344,10 +14038,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).negativeInfinitySymbol as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, negativeInfinitySymbol),
         120usize,
         concat!(
             "Offset of field: ",
@@ -15357,10 +14048,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentDecimalSeparator as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentDecimalSeparator),
         128usize,
         concat!(
             "Offset of field: ",
@@ -15370,10 +14058,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentGroupSeparator as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentGroupSeparator),
         136usize,
         concat!(
             "Offset of field: ",
@@ -15383,9 +14068,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentSymbol as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentSymbol),
         144usize,
         concat!(
             "Offset of field: ",
@@ -15395,9 +14078,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).perMilleSymbol as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, perMilleSymbol),
         152usize,
         concat!(
             "Offset of field: ",
@@ -15407,9 +14088,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).nativeDigits as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, nativeDigits),
         160usize,
         concat!(
             "Offset of field: ",
@@ -15419,7 +14098,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).dataItem as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, dataItem),
         168usize,
         concat!(
             "Offset of field: ",
@@ -15429,10 +14108,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).numberDecimalDigits as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, numberDecimalDigits),
         172usize,
         concat!(
             "Offset of field: ",
@@ -15442,10 +14118,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencyDecimalDigits as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencyDecimalDigits),
         176usize,
         concat!(
             "Offset of field: ",
@@ -15455,10 +14128,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencyPositivePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencyPositivePattern),
         180usize,
         concat!(
             "Offset of field: ",
@@ -15468,10 +14138,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).currencyNegativePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, currencyNegativePattern),
         184usize,
         concat!(
             "Offset of field: ",
@@ -15481,10 +14148,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).numberNegativePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, numberNegativePattern),
         188usize,
         concat!(
             "Offset of field: ",
@@ -15494,10 +14158,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentPositivePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentPositivePattern),
         192usize,
         concat!(
             "Offset of field: ",
@@ -15507,10 +14168,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentNegativePattern as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentNegativePattern),
         196usize,
         concat!(
             "Offset of field: ",
@@ -15520,10 +14178,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).percentDecimalDigits as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, percentDecimalDigits),
         200usize,
         concat!(
             "Offset of field: ",
@@ -15533,10 +14188,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).digitSubstitution as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, digitSubstitution),
         204usize,
         concat!(
             "Offset of field: ",
@@ -15546,7 +14198,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).readOnly as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, readOnly),
         208usize,
         concat!(
             "Offset of field: ",
@@ -15556,9 +14208,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).useUserOverride as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, useUserOverride),
         209usize,
         concat!(
             "Offset of field: ",
@@ -15568,9 +14218,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).isInvariant as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, isInvariant),
         210usize,
         concat!(
             "Offset of field: ",
@@ -15580,10 +14228,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).validForParseAsNumber as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, validForParseAsNumber),
         211usize,
         concat!(
             "Offset of field: ",
@@ -15593,10 +14238,7 @@ fn bindgen_test_layout_Il2CppNumberFormatInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppNumberFormatInfo>())).validForParseAsCurrency as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppNumberFormatInfo, validForParseAsCurrency),
         212usize,
         concat!(
             "Offset of field: ",
@@ -15631,7 +14273,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         concat!("Alignment of ", stringify!(Il2CppCultureData))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureData>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureData, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -15641,7 +14283,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureData>())).AMDesignator as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureData, AMDesignator),
         16usize,
         concat!(
             "Offset of field: ",
@@ -15651,7 +14293,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureData>())).PMDesignator as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureData, PMDesignator),
         24usize,
         concat!(
             "Offset of field: ",
@@ -15661,7 +14303,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureData>())).TimeSeparator as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureData, TimeSeparator),
         32usize,
         concat!(
             "Offset of field: ",
@@ -15671,9 +14313,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureData>())).LongTimePatterns as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureData, LongTimePatterns),
         40usize,
         concat!(
             "Offset of field: ",
@@ -15683,9 +14323,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureData>())).ShortTimePatterns as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureData, ShortTimePatterns),
         48usize,
         concat!(
             "Offset of field: ",
@@ -15695,9 +14333,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureData>())).FirstDayOfWeek as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureData, FirstDayOfWeek),
         56usize,
         concat!(
             "Offset of field: ",
@@ -15707,9 +14343,7 @@ fn bindgen_test_layout_Il2CppCultureData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureData>())).CalendarWeekRule as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureData, CalendarWeekRule),
         60usize,
         concat!(
             "Offset of field: ",
@@ -15752,7 +14386,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         concat!("Alignment of ", stringify!(Il2CppCalendarData))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCalendarData>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCalendarData, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -15762,7 +14396,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCalendarData>())).NativeName as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCalendarData, NativeName),
         16usize,
         concat!(
             "Offset of field: ",
@@ -15772,9 +14406,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).ShortDatePatterns as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, ShortDatePatterns),
         24usize,
         concat!(
             "Offset of field: ",
@@ -15784,9 +14416,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).YearMonthPatterns as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, YearMonthPatterns),
         32usize,
         concat!(
             "Offset of field: ",
@@ -15796,9 +14426,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).LongDatePatterns as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, LongDatePatterns),
         40usize,
         concat!(
             "Offset of field: ",
@@ -15808,9 +14436,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).MonthDayPattern as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, MonthDayPattern),
         48usize,
         concat!(
             "Offset of field: ",
@@ -15820,7 +14446,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCalendarData>())).EraNames as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCalendarData, EraNames),
         56usize,
         concat!(
             "Offset of field: ",
@@ -15830,9 +14456,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).AbbreviatedEraNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, AbbreviatedEraNames),
         64usize,
         concat!(
             "Offset of field: ",
@@ -15842,10 +14466,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).AbbreviatedEnglishEraNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, AbbreviatedEnglishEraNames),
         72usize,
         concat!(
             "Offset of field: ",
@@ -15855,7 +14476,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCalendarData>())).DayNames as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCalendarData, DayNames),
         80usize,
         concat!(
             "Offset of field: ",
@@ -15865,9 +14486,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).AbbreviatedDayNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, AbbreviatedDayNames),
         88usize,
         concat!(
             "Offset of field: ",
@@ -15877,9 +14496,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).SuperShortDayNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, SuperShortDayNames),
         96usize,
         concat!(
             "Offset of field: ",
@@ -15889,7 +14506,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCalendarData>())).MonthNames as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCalendarData, MonthNames),
         104usize,
         concat!(
             "Offset of field: ",
@@ -15899,10 +14516,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).AbbreviatedMonthNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, AbbreviatedMonthNames),
         112usize,
         concat!(
             "Offset of field: ",
@@ -15912,9 +14526,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).GenitiveMonthNames as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, GenitiveMonthNames),
         120usize,
         concat!(
             "Offset of field: ",
@@ -15924,10 +14536,7 @@ fn bindgen_test_layout_Il2CppCalendarData() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCalendarData>())).GenitiveAbbreviatedMonthNames as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCalendarData, GenitiveAbbreviatedMonthNames),
         128usize,
         concat!(
             "Offset of field: ",
@@ -15982,7 +14591,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         concat!("Alignment of ", stringify!(Il2CppCultureInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -15992,7 +14601,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).is_read_only as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, is_read_only),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16002,7 +14611,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).lcid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, lcid),
         20usize,
         concat!(
             "Offset of field: ",
@@ -16012,7 +14621,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).parent_lcid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, parent_lcid),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16022,9 +14631,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).datetime_index as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, datetime_index),
         28usize,
         concat!(
             "Offset of field: ",
@@ -16034,7 +14641,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).number_index as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, number_index),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16044,9 +14651,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).default_calendar_type as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, default_calendar_type),
         36usize,
         concat!(
             "Offset of field: ",
@@ -16056,9 +14661,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).use_user_override as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, use_user_override),
         40usize,
         concat!(
             "Offset of field: ",
@@ -16068,7 +14671,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).number_format as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, number_format),
         48usize,
         concat!(
             "Offset of field: ",
@@ -16078,9 +14681,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).datetime_format as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, datetime_format),
         56usize,
         concat!(
             "Offset of field: ",
@@ -16090,7 +14691,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).textinfo as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, textinfo),
         64usize,
         concat!(
             "Offset of field: ",
@@ -16100,7 +14701,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, name),
         72usize,
         concat!(
             "Offset of field: ",
@@ -16110,7 +14711,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).englishname as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, englishname),
         80usize,
         concat!(
             "Offset of field: ",
@@ -16120,7 +14721,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).nativename as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, nativename),
         88usize,
         concat!(
             "Offset of field: ",
@@ -16130,7 +14731,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).iso3lang as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, iso3lang),
         96usize,
         concat!(
             "Offset of field: ",
@@ -16140,7 +14741,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).iso2lang as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, iso2lang),
         104usize,
         concat!(
             "Offset of field: ",
@@ -16150,7 +14751,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).win3lang as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, win3lang),
         112usize,
         concat!(
             "Offset of field: ",
@@ -16160,7 +14761,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).territory as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, territory),
         120usize,
         concat!(
             "Offset of field: ",
@@ -16170,9 +14771,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).native_calendar_names as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, native_calendar_names),
         128usize,
         concat!(
             "Offset of field: ",
@@ -16182,7 +14781,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).compareinfo as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, compareinfo),
         136usize,
         concat!(
             "Offset of field: ",
@@ -16192,9 +14791,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).text_info_data as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, text_info_data),
         144usize,
         concat!(
             "Offset of field: ",
@@ -16204,7 +14801,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).dataItem as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, dataItem),
         152usize,
         concat!(
             "Offset of field: ",
@@ -16214,7 +14811,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).calendar as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, calendar),
         160usize,
         concat!(
             "Offset of field: ",
@@ -16224,9 +14821,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).parent_culture as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, parent_culture),
         168usize,
         concat!(
             "Offset of field: ",
@@ -16236,7 +14831,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).constructed as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, constructed),
         176usize,
         concat!(
             "Offset of field: ",
@@ -16246,10 +14841,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppCultureInfo>())).cached_serialized_form as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppCultureInfo, cached_serialized_form),
         184usize,
         concat!(
             "Offset of field: ",
@@ -16259,7 +14851,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).cultureData as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, cultureData),
         192usize,
         concat!(
             "Offset of field: ",
@@ -16269,7 +14861,7 @@ fn bindgen_test_layout_Il2CppCultureInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppCultureInfo>())).isInherited as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppCultureInfo, isInherited),
         200usize,
         concat!(
             "Offset of field: ",
@@ -16307,7 +14899,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         concat!("Alignment of ", stringify!(Il2CppRegionInfo))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16317,7 +14909,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).geo_id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, geo_id),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16327,7 +14919,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).iso2name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, iso2name),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16337,7 +14929,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).iso3name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, iso3name),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16347,7 +14939,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).win3name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, win3name),
         40usize,
         concat!(
             "Offset of field: ",
@@ -16357,7 +14949,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).english_name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, english_name),
         48usize,
         concat!(
             "Offset of field: ",
@@ -16367,7 +14959,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppRegionInfo>())).native_name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppRegionInfo, native_name),
         56usize,
         concat!(
             "Offset of field: ",
@@ -16377,9 +14969,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRegionInfo>())).currency_symbol as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRegionInfo, currency_symbol),
         64usize,
         concat!(
             "Offset of field: ",
@@ -16389,9 +14979,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRegionInfo>())).iso_currency_symbol as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRegionInfo, iso_currency_symbol),
         72usize,
         concat!(
             "Offset of field: ",
@@ -16401,9 +14989,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRegionInfo>())).currency_english_name as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRegionInfo, currency_english_name),
         80usize,
         concat!(
             "Offset of field: ",
@@ -16413,9 +14999,7 @@ fn bindgen_test_layout_Il2CppRegionInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppRegionInfo>())).currency_native_name as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppRegionInfo, currency_native_name),
         88usize,
         concat!(
             "Offset of field: ",
@@ -16447,7 +15031,7 @@ fn bindgen_test_layout_Il2CppSafeHandle() {
         concat!("Alignment of ", stringify!(Il2CppSafeHandle))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeHandle>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeHandle, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16457,7 +15041,7 @@ fn bindgen_test_layout_Il2CppSafeHandle() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeHandle>())).handle as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeHandle, handle),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16467,7 +15051,7 @@ fn bindgen_test_layout_Il2CppSafeHandle() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeHandle>())).state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeHandle, state),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16477,7 +15061,7 @@ fn bindgen_test_layout_Il2CppSafeHandle() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeHandle>())).owns_handle as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeHandle, owns_handle),
         28usize,
         concat!(
             "Offset of field: ",
@@ -16487,9 +15071,7 @@ fn bindgen_test_layout_Il2CppSafeHandle() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSafeHandle>())).fullyInitialized as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSafeHandle, fullyInitialized),
         29usize,
         concat!(
             "Offset of field: ",
@@ -16522,7 +15104,7 @@ fn bindgen_test_layout_Il2CppStringBuilder() {
         concat!("Alignment of ", stringify!(Il2CppStringBuilder))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringBuilder>())).object as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringBuilder, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16532,7 +15114,7 @@ fn bindgen_test_layout_Il2CppStringBuilder() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringBuilder>())).chunkChars as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringBuilder, chunkChars),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16542,9 +15124,7 @@ fn bindgen_test_layout_Il2CppStringBuilder() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppStringBuilder>())).chunkPrevious as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppStringBuilder, chunkPrevious),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16554,7 +15134,7 @@ fn bindgen_test_layout_Il2CppStringBuilder() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringBuilder>())).chunkLength as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringBuilder, chunkLength),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16564,7 +15144,7 @@ fn bindgen_test_layout_Il2CppStringBuilder() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringBuilder>())).chunkOffset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringBuilder, chunkOffset),
         36usize,
         concat!(
             "Offset of field: ",
@@ -16574,7 +15154,7 @@ fn bindgen_test_layout_Il2CppStringBuilder() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStringBuilder>())).maxCapacity as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStringBuilder, maxCapacity),
         40usize,
         concat!(
             "Offset of field: ",
@@ -16606,7 +15186,7 @@ fn bindgen_test_layout_Il2CppSocketAddress() {
         concat!("Alignment of ", stringify!(Il2CppSocketAddress))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAddress>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAddress, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16616,7 +15196,7 @@ fn bindgen_test_layout_Il2CppSocketAddress() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAddress>())).m_Size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAddress, m_Size),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16626,7 +15206,7 @@ fn bindgen_test_layout_Il2CppSocketAddress() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAddress>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAddress, data),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16636,7 +15216,7 @@ fn bindgen_test_layout_Il2CppSocketAddress() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAddress>())).m_changed as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAddress, m_changed),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16646,7 +15226,7 @@ fn bindgen_test_layout_Il2CppSocketAddress() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAddress>())).m_hash as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAddress, m_hash),
         36usize,
         concat!(
             "Offset of field: ",
@@ -16678,7 +15258,7 @@ fn bindgen_test_layout_Il2CppSortKey() {
         concat!("Alignment of ", stringify!(Il2CppSortKey))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSortKey>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSortKey, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16688,7 +15268,7 @@ fn bindgen_test_layout_Il2CppSortKey() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSortKey>())).str as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSortKey, str),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16698,7 +15278,7 @@ fn bindgen_test_layout_Il2CppSortKey() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSortKey>())).key as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSortKey, key),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16708,7 +15288,7 @@ fn bindgen_test_layout_Il2CppSortKey() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSortKey>())).options as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSortKey, options),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16718,7 +15298,7 @@ fn bindgen_test_layout_Il2CppSortKey() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSortKey>())).lcid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSortKey, lcid),
         36usize,
         concat!(
             "Offset of field: ",
@@ -16747,7 +15327,7 @@ fn bindgen_test_layout_Il2CppErrorWrapper() {
         concat!("Alignment of ", stringify!(Il2CppErrorWrapper))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppErrorWrapper>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppErrorWrapper, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16757,7 +15337,7 @@ fn bindgen_test_layout_Il2CppErrorWrapper() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppErrorWrapper>())).errorCode as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppErrorWrapper, errorCode),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16796,7 +15376,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         concat!("Alignment of ", stringify!(Il2CppAsyncResult))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncResult>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncResult, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16806,7 +15386,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncResult>())).async_state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncResult, async_state),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16816,7 +15396,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncResult>())).handle as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncResult, handle),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16826,9 +15406,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAsyncResult>())).async_delegate as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAsyncResult, async_delegate),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16838,7 +15416,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncResult>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncResult, data),
         40usize,
         concat!(
             "Offset of field: ",
@@ -16848,7 +15426,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncResult>())).object_data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncResult, object_data),
         48usize,
         concat!(
             "Offset of field: ",
@@ -16858,9 +15436,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAsyncResult>())).sync_completed as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAsyncResult, sync_completed),
         56usize,
         concat!(
             "Offset of field: ",
@@ -16870,7 +15446,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncResult>())).completed as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncResult, completed),
         57usize,
         concat!(
             "Offset of field: ",
@@ -16880,9 +15456,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAsyncResult>())).endinvoke_called as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAsyncResult, endinvoke_called),
         58usize,
         concat!(
             "Offset of field: ",
@@ -16892,9 +15466,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAsyncResult>())).async_callback as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAsyncResult, async_callback),
         64usize,
         concat!(
             "Offset of field: ",
@@ -16904,9 +15476,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAsyncResult>())).execution_context as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAsyncResult, execution_context),
         72usize,
         concat!(
             "Offset of field: ",
@@ -16916,9 +15486,7 @@ fn bindgen_test_layout_Il2CppAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppAsyncResult>())).original_context as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppAsyncResult, original_context),
         80usize,
         concat!(
             "Offset of field: ",
@@ -16952,7 +15520,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         concat!("Alignment of ", stringify!(Il2CppAsyncCall))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -16962,7 +15530,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).msg as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, msg),
         16usize,
         concat!(
             "Offset of field: ",
@@ -16972,7 +15540,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).cb_method as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, cb_method),
         24usize,
         concat!(
             "Offset of field: ",
@@ -16982,7 +15550,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).cb_target as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, cb_target),
         32usize,
         concat!(
             "Offset of field: ",
@@ -16992,7 +15560,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, state),
         40usize,
         concat!(
             "Offset of field: ",
@@ -17002,7 +15570,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).res as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, res),
         48usize,
         concat!(
             "Offset of field: ",
@@ -17012,7 +15580,7 @@ fn bindgen_test_layout_Il2CppAsyncCall() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAsyncCall>())).out_args as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAsyncCall, out_args),
         56usize,
         concat!(
             "Offset of field: ",
@@ -17040,7 +15608,7 @@ fn bindgen_test_layout_Il2CppExceptionWrapper() {
         concat!("Alignment of ", stringify!(Il2CppExceptionWrapper))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppExceptionWrapper>())).ex as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppExceptionWrapper, ex),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17073,7 +15641,7 @@ fn bindgen_test_layout_Il2CppIOAsyncResult() {
         concat!("Alignment of ", stringify!(Il2CppIOAsyncResult))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOAsyncResult>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOAsyncResult, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17083,7 +15651,7 @@ fn bindgen_test_layout_Il2CppIOAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOAsyncResult>())).callback as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOAsyncResult, callback),
         16usize,
         concat!(
             "Offset of field: ",
@@ -17093,7 +15661,7 @@ fn bindgen_test_layout_Il2CppIOAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOAsyncResult>())).state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOAsyncResult, state),
         24usize,
         concat!(
             "Offset of field: ",
@@ -17103,7 +15671,7 @@ fn bindgen_test_layout_Il2CppIOAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOAsyncResult>())).wait_handle as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOAsyncResult, wait_handle),
         32usize,
         concat!(
             "Offset of field: ",
@@ -17113,10 +15681,7 @@ fn bindgen_test_layout_Il2CppIOAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppIOAsyncResult>())).completed_synchronously as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppIOAsyncResult, completed_synchronously),
         40usize,
         concat!(
             "Offset of field: ",
@@ -17126,7 +15691,7 @@ fn bindgen_test_layout_Il2CppIOAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppIOAsyncResult>())).completed as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppIOAsyncResult, completed),
         41usize,
         concat!(
             "Offset of field: ",
@@ -17174,7 +15739,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         concat!("Alignment of ", stringify!(Il2CppSocketAsyncResult))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).base as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, base),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17184,7 +15749,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).socket as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, socket),
         48usize,
         concat!(
             "Offset of field: ",
@@ -17194,9 +15759,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).operation as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, operation),
         56usize,
         concat!(
             "Offset of field: ",
@@ -17206,10 +15769,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).delayedException as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, delayedException),
         64usize,
         concat!(
             "Offset of field: ",
@@ -17219,9 +15779,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).endPoint as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, endPoint),
         72usize,
         concat!(
             "Offset of field: ",
@@ -17231,7 +15789,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).buffer as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, buffer),
         80usize,
         concat!(
             "Offset of field: ",
@@ -17241,7 +15799,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).offset as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, offset),
         88usize,
         concat!(
             "Offset of field: ",
@@ -17251,7 +15809,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, size),
         92usize,
         concat!(
             "Offset of field: ",
@@ -17261,9 +15819,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).socket_flags as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, socket_flags),
         96usize,
         concat!(
             "Offset of field: ",
@@ -17273,9 +15829,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).acceptSocket as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, acceptSocket),
         104usize,
         concat!(
             "Offset of field: ",
@@ -17285,9 +15839,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).addresses as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, addresses),
         112usize,
         concat!(
             "Offset of field: ",
@@ -17297,7 +15849,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).port as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, port),
         120usize,
         concat!(
             "Offset of field: ",
@@ -17307,7 +15859,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).buffers as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, buffers),
         128usize,
         concat!(
             "Offset of field: ",
@@ -17317,9 +15869,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).reuseSocket as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, reuseSocket),
         136usize,
         concat!(
             "Offset of field: ",
@@ -17329,9 +15879,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).currentAddress as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, currentAddress),
         140usize,
         concat!(
             "Offset of field: ",
@@ -17341,9 +15889,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).acceptedSocket as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, acceptedSocket),
         144usize,
         concat!(
             "Offset of field: ",
@@ -17353,7 +15899,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).total as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, total),
         152usize,
         concat!(
             "Offset of field: ",
@@ -17363,7 +15909,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).error as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, error),
         156usize,
         concat!(
             "Offset of field: ",
@@ -17373,9 +15919,7 @@ fn bindgen_test_layout_Il2CppSocketAsyncResult() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSocketAsyncResult>())).endCalled as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSocketAsyncResult, endCalled),
         160usize,
         concat!(
             "Offset of field: ",
@@ -17411,9 +15955,7 @@ fn bindgen_test_layout_Il2CppManifestResourceInfo() {
         concat!("Alignment of ", stringify!(Il2CppManifestResourceInfo))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppManifestResourceInfo>())).object as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppManifestResourceInfo, object),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17423,9 +15965,7 @@ fn bindgen_test_layout_Il2CppManifestResourceInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppManifestResourceInfo>())).assembly as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppManifestResourceInfo, assembly),
         16usize,
         concat!(
             "Offset of field: ",
@@ -17435,9 +15975,7 @@ fn bindgen_test_layout_Il2CppManifestResourceInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppManifestResourceInfo>())).filename as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppManifestResourceInfo, filename),
         24usize,
         concat!(
             "Offset of field: ",
@@ -17447,9 +15985,7 @@ fn bindgen_test_layout_Il2CppManifestResourceInfo() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppManifestResourceInfo>())).location as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppManifestResourceInfo, location),
         32usize,
         concat!(
             "Offset of field: ",
@@ -17480,7 +16016,7 @@ fn bindgen_test_layout_Il2CppAppContext() {
         concat!("Alignment of ", stringify!(Il2CppAppContext))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppContext>())).obj as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppContext, obj),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17490,7 +16026,7 @@ fn bindgen_test_layout_Il2CppAppContext() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppContext>())).domain_id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppContext, domain_id),
         16usize,
         concat!(
             "Offset of field: ",
@@ -17500,7 +16036,7 @@ fn bindgen_test_layout_Il2CppAppContext() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppContext>())).context_id as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppContext, context_id),
         20usize,
         concat!(
             "Offset of field: ",
@@ -17510,7 +16046,7 @@ fn bindgen_test_layout_Il2CppAppContext() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppAppContext>())).static_data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppAppContext, static_data),
         24usize,
         concat!(
             "Offset of field: ",
@@ -17560,10 +16096,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_1__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_1__bindgen_ty_1>())).scale as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_1__bindgen_ty_1, scale),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17573,10 +16106,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_1__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_1__bindgen_ty_1>())).sign as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_1__bindgen_ty_1, sign),
         1usize,
         concat!(
             "Offset of field: ",
@@ -17599,7 +16129,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_1() {
         concat!("Alignment of ", stringify!(Il2CppDecimal__bindgen_ty_1))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_1>())).u as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_1, u),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17609,9 +16139,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_1>())).signscale as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_1, signscale),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17653,10 +16181,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_2__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_2__bindgen_ty_1>())).Lo32 as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_2__bindgen_ty_1, Lo32),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17666,10 +16191,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_2__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_2__bindgen_ty_1>())).Mid32 as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_2__bindgen_ty_1, Mid32),
         4usize,
         concat!(
             "Offset of field: ",
@@ -17692,7 +16214,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_2() {
         concat!("Alignment of ", stringify!(Il2CppDecimal__bindgen_ty_2))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_2>())).v as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_2, v),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17702,9 +16224,7 @@ fn bindgen_test_layout_Il2CppDecimal__bindgen_ty_2() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppDecimal__bindgen_ty_2>())).Lo64 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppDecimal__bindgen_ty_2, Lo64),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17727,7 +16247,7 @@ fn bindgen_test_layout_Il2CppDecimal() {
         concat!("Alignment of ", stringify!(Il2CppDecimal))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDecimal>())).reserved as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDecimal, reserved),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17737,7 +16257,7 @@ fn bindgen_test_layout_Il2CppDecimal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDecimal>())).u as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDecimal, u),
         2usize,
         concat!(
             "Offset of field: ",
@@ -17747,7 +16267,7 @@ fn bindgen_test_layout_Il2CppDecimal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDecimal>())).Hi32 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDecimal, Hi32),
         4usize,
         concat!(
             "Offset of field: ",
@@ -17757,7 +16277,7 @@ fn bindgen_test_layout_Il2CppDecimal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDecimal>())).v as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDecimal, v),
         8usize,
         concat!(
             "Offset of field: ",
@@ -17879,7 +16399,7 @@ fn bindgen_test_layout_Il2CppDouble_double() {
         concat!("Alignment of ", stringify!(Il2CppDouble_double))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDouble_double>())).s as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDouble_double, s),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17889,7 +16409,7 @@ fn bindgen_test_layout_Il2CppDouble_double() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppDouble_double>())).d as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppDouble_double, d),
         0usize,
         concat!(
             "Offset of field: ",
@@ -17999,7 +16519,7 @@ fn bindgen_test_layout_Il2CppSingle_float() {
         concat!("Alignment of ", stringify!(Il2CppSingle_float))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSingle_float>())).s as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSingle_float, s),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18009,7 +16529,7 @@ fn bindgen_test_layout_Il2CppSingle_float() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSingle_float>())).f as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSingle_float, f),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18040,7 +16560,7 @@ fn bindgen_test_layout_Il2CppGuid() {
         concat!("Alignment of ", stringify!(Il2CppGuid))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGuid>())).data1 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGuid, data1),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18050,7 +16570,7 @@ fn bindgen_test_layout_Il2CppGuid() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGuid>())).data2 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGuid, data2),
         4usize,
         concat!(
             "Offset of field: ",
@@ -18060,7 +16580,7 @@ fn bindgen_test_layout_Il2CppGuid() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGuid>())).data3 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGuid, data3),
         6usize,
         concat!(
             "Offset of field: ",
@@ -18070,7 +16590,7 @@ fn bindgen_test_layout_Il2CppGuid() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppGuid>())).data4 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppGuid, data4),
         8usize,
         concat!(
             "Offset of field: ",
@@ -18099,9 +16619,7 @@ fn bindgen_test_layout_Il2CppSafeArrayBound() {
         concat!("Alignment of ", stringify!(Il2CppSafeArrayBound))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSafeArrayBound>())).element_count as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSafeArrayBound, element_count),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18111,9 +16629,7 @@ fn bindgen_test_layout_Il2CppSafeArrayBound() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppSafeArrayBound>())).lower_bound as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppSafeArrayBound, lower_bound),
         4usize,
         concat!(
             "Offset of field: ",
@@ -18146,7 +16662,7 @@ fn bindgen_test_layout_Il2CppSafeArray() {
         concat!("Alignment of ", stringify!(Il2CppSafeArray))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeArray>())).dimension_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeArray, dimension_count),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18156,7 +16672,7 @@ fn bindgen_test_layout_Il2CppSafeArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeArray>())).features as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeArray, features),
         2usize,
         concat!(
             "Offset of field: ",
@@ -18166,7 +16682,7 @@ fn bindgen_test_layout_Il2CppSafeArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeArray>())).element_size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeArray, element_size),
         4usize,
         concat!(
             "Offset of field: ",
@@ -18176,7 +16692,7 @@ fn bindgen_test_layout_Il2CppSafeArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeArray>())).lock_count as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeArray, lock_count),
         8usize,
         concat!(
             "Offset of field: ",
@@ -18186,7 +16702,7 @@ fn bindgen_test_layout_Il2CppSafeArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeArray>())).data as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeArray, data),
         16usize,
         concat!(
             "Offset of field: ",
@@ -18196,7 +16712,7 @@ fn bindgen_test_layout_Il2CppSafeArray() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppSafeArray>())).bounds as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppSafeArray, bounds),
         24usize,
         concat!(
             "Offset of field: ",
@@ -18246,10 +16762,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_1__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_1__bindgen_ty_1>())).scale
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_1__bindgen_ty_1, scale),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18259,10 +16772,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_1__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_1__bindgen_ty_1>())).sign
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_1__bindgen_ty_1, sign),
         1usize,
         concat!(
             "Offset of field: ",
@@ -18288,9 +16798,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_1>())).s as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_1, s),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18300,10 +16808,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_1>())).signscale as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_1, signscale),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18345,10 +16850,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_2__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_2__bindgen_ty_1>())).lo32
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_2__bindgen_ty_1, lo32),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18358,10 +16860,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_2__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_2__bindgen_ty_1>())).mid32
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_2__bindgen_ty_1, mid32),
         4usize,
         concat!(
             "Offset of field: ",
@@ -18387,9 +16886,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_2() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_2>())).s2 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_2, s2),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18399,9 +16896,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal__bindgen_ty_2() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWin32Decimal__bindgen_ty_2>())).lo64 as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWin32Decimal__bindgen_ty_2, lo64),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18424,7 +16919,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal() {
         concat!("Alignment of ", stringify!(Il2CppWin32Decimal))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppWin32Decimal>())).reserved as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppWin32Decimal, reserved),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18434,7 +16929,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppWin32Decimal>())).u as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppWin32Decimal, u),
         2usize,
         concat!(
             "Offset of field: ",
@@ -18444,7 +16939,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppWin32Decimal>())).hi32 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppWin32Decimal, hi32),
         4usize,
         concat!(
             "Offset of field: ",
@@ -18454,7 +16949,7 @@ fn bindgen_test_layout_Il2CppWin32Decimal() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppWin32Decimal>())).u2 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppWin32Decimal, u2),
         8usize,
         concat!(
             "Offset of field: ",
@@ -18615,12 +17110,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<
-                Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD,
-            >()))
-            .pvRecord as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD,
+            pvRecord
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18630,12 +17123,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<
-                Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD,
-            >()))
-            .pRecInfo as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1___tagBRECORD,
+            pRecInfo
+        ),
         8usize,
         concat!(
             "Offset of field: ",
@@ -18664,10 +17155,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).llVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            llVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18677,10 +17168,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).lVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1, lVal),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18690,10 +17178,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).bVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1, bVal),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18703,10 +17188,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).iVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1, iVal),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18716,10 +17198,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .fltVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            fltVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18729,10 +17211,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .dblVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            dblVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18742,10 +17224,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .boolVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            boolVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18755,10 +17237,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).scode
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            scode
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18768,10 +17250,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).cyVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            cyVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18781,10 +17263,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).date
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1, date),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18794,10 +17273,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .bstrVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            bstrVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18807,10 +17286,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .punkVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            punkVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18820,10 +17299,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pdispVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pdispVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18833,10 +17312,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .parray as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            parray
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18846,10 +17325,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).pbVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pbVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18859,10 +17338,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).piVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            piVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18872,10 +17351,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).plVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            plVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18885,10 +17364,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pllVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pllVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18898,10 +17377,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pfltVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pfltVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18911,10 +17390,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pdblVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pdblVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18924,10 +17403,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pboolVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pboolVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18937,10 +17416,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pscode as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pscode
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18950,10 +17429,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pcyVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pcyVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18963,10 +17442,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).pdate
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pdate
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18976,10 +17455,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pbstrVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pbstrVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -18989,10 +17468,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .ppunkVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            ppunkVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19002,10 +17481,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .ppdispVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            ppdispVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19015,10 +17494,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pparray as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pparray
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19028,10 +17507,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pvarVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pvarVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19041,10 +17520,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).byref
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            byref
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19054,10 +17533,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).cVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1, cVal),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19067,10 +17543,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).uiVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            uiVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19080,10 +17556,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).ulVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            ulVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19093,10 +17569,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .ullVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            ullVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19106,10 +17582,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .intVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            intVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19119,10 +17595,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .uintVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            uintVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19132,10 +17608,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pdecVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pdecVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19145,10 +17621,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).pcVal
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pcVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19158,10 +17634,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .puiVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            puiVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19171,10 +17647,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pulVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pulVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19184,10 +17660,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pullVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pullVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19197,10 +17673,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .pintVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            pintVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19210,10 +17686,10 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>()))
-                .puintVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(
+            Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1,
+            puintVal
+        ),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19223,10 +17699,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1() 
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1>())).n4
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT__bindgen_ty_1, n4),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19255,10 +17728,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT>())).type_ as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT, type_),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19268,10 +17738,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT>())).reserved1
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT, reserved1),
         2usize,
         concat!(
             "Offset of field: ",
@@ -19281,10 +17748,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT>())).reserved2
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT, reserved2),
         4usize,
         concat!(
             "Offset of field: ",
@@ -19294,10 +17758,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT>())).reserved3
-                as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT, reserved3),
         6usize,
         concat!(
             "Offset of field: ",
@@ -19307,10 +17768,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1___tagVARIANT() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1___tagVARIANT>())).n3 as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1___tagVARIANT, n3),
         8usize,
         concat!(
             "Offset of field: ",
@@ -19333,7 +17791,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1() {
         concat!("Alignment of ", stringify!(Il2CppVariant__bindgen_ty_1))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1>())).n2 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1, n2),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19343,9 +17801,7 @@ fn bindgen_test_layout_Il2CppVariant__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppVariant__bindgen_ty_1>())).decVal as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppVariant__bindgen_ty_1, decVal),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19368,7 +17824,7 @@ fn bindgen_test_layout_Il2CppVariant() {
         concat!("Alignment of ", stringify!(Il2CppVariant))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppVariant>())).n1 as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppVariant, n1),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19397,7 +17853,7 @@ fn bindgen_test_layout_Il2CppFileTime() {
         concat!("Alignment of ", stringify!(Il2CppFileTime))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFileTime>())).low as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFileTime, low),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19407,7 +17863,7 @@ fn bindgen_test_layout_Il2CppFileTime() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppFileTime>())).high as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppFileTime, high),
         4usize,
         concat!(
             "Offset of field: ",
@@ -19445,7 +17901,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         concat!("Alignment of ", stringify!(Il2CppStatStg))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).name as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, name),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19455,7 +17911,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).type_ as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, type_),
         8usize,
         concat!(
             "Offset of field: ",
@@ -19465,7 +17921,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).size as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, size),
         16usize,
         concat!(
             "Offset of field: ",
@@ -19475,7 +17931,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).mtime as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, mtime),
         24usize,
         concat!(
             "Offset of field: ",
@@ -19485,7 +17941,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).ctime as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, ctime),
         32usize,
         concat!(
             "Offset of field: ",
@@ -19495,7 +17951,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).atime as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, atime),
         40usize,
         concat!(
             "Offset of field: ",
@@ -19505,7 +17961,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).mode as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, mode),
         48usize,
         concat!(
             "Offset of field: ",
@@ -19515,7 +17971,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).locks as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, locks),
         52usize,
         concat!(
             "Offset of field: ",
@@ -19525,7 +17981,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).clsid as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, clsid),
         56usize,
         concat!(
             "Offset of field: ",
@@ -19535,7 +17991,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).state as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, state),
         72usize,
         concat!(
             "Offset of field: ",
@@ -19545,7 +18001,7 @@ fn bindgen_test_layout_Il2CppStatStg() {
         )
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppStatStg>())).reserved as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppStatStg, reserved),
         76usize,
         concat!(
             "Offset of field: ",
@@ -19573,7 +18029,7 @@ fn bindgen_test_layout_Il2CppHString__() {
         concat!("Alignment of ", stringify!(Il2CppHString__))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppHString__>())).unused as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppHString__, unused),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19612,10 +18068,7 @@ fn bindgen_test_layout_Il2CppHStringHeader__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppHStringHeader__bindgen_ty_1>())).Reserved1 as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppHStringHeader__bindgen_ty_1, Reserved1),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19625,10 +18078,7 @@ fn bindgen_test_layout_Il2CppHStringHeader__bindgen_ty_1() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppHStringHeader__bindgen_ty_1>())).Reserved2 as *const _
-                as usize
-        },
+        ::std::mem::offset_of!(Il2CppHStringHeader__bindgen_ty_1, Reserved2),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19651,7 +18101,7 @@ fn bindgen_test_layout_Il2CppHStringHeader() {
         concat!("Alignment of ", stringify!(Il2CppHStringHeader))
     );
     assert_eq!(
-        unsafe { &(*(::std::ptr::null::<Il2CppHStringHeader>())).Reserved as *const _ as usize },
+        ::std::mem::offset_of!(Il2CppHStringHeader, Reserved),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19684,9 +18134,7 @@ fn bindgen_test_layout_Il2CppWindowsRuntimeTypeName() {
         concat!("Alignment of ", stringify!(Il2CppWindowsRuntimeTypeName))
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWindowsRuntimeTypeName>())).typeName as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWindowsRuntimeTypeName, typeName),
         0usize,
         concat!(
             "Offset of field: ",
@@ -19696,9 +18144,7 @@ fn bindgen_test_layout_Il2CppWindowsRuntimeTypeName() {
         )
     );
     assert_eq!(
-        unsafe {
-            &(*(::std::ptr::null::<Il2CppWindowsRuntimeTypeName>())).typeKind as *const _ as usize
-        },
+        ::std::mem::offset_of!(Il2CppWindowsRuntimeTypeName, typeKind),
         8usize,
         concat!(
             "Offset of field: ",

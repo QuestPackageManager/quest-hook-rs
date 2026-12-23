@@ -8,7 +8,6 @@ mod gc;
 
 #[cfg(not(feature = "bindgen"))]
 #[cfg_attr(feature = "il2cpp_v31", path = "types_v31/mod.rs")]
-#[cfg_attr(feature = "il2cpp_v29", path = "types_v29.rs")]
 #[cfg_attr(feature = "il2cpp_v24", path = "types_v24.rs")]
 #[cfg_attr(feature = "unity2018", path = "types_2018.rs")]
 mod types;
@@ -115,8 +114,17 @@ pub unsafe fn unbox<T: ValueType>(object: &Il2CppObject) -> T {
 ///
 /// `Object::Box` (the underlying il2cpp function) allocates memory for the
 /// boxed object, so the returned pointer is managed by the il2cpp GC
+///
+/// # Panics
+/// Panics if `T` has no value type of its own to box it as, which is the case
+/// for [`ValueTypePadding`](crate::ValueTypePadding)
 #[inline]
 pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
+    assert!(
+        T::class().is_value_type(),
+        "{} is not a value type",
+        std::any::type_name::<T>()
+    );
     // TODO: WrapRaw for T?
     let object = unsafe {
         functions::value_box(
@@ -164,10 +172,11 @@ pub unsafe fn fake_value_box<T: ValueType>(this: &T) -> *mut Il2CppObject {
 ///
 /// With the `bindgen` feature, this is instead generated directly from that
 /// header (added to `wrapper.h`), which is the same layout by construction;
-/// this hand-written copy only backs the vendored, pre-generated
-/// `types_v31`/`types_v24`/`types_2018` fallback used when `bindgen` is off.
-#[cfg(not(feature = "bindgen"))]
+/// this hand-written copy only backs the vendored, pre-generated `types_v31`
+/// used when `bindgen` is off. `types_v24` and `types_2018` have their own.
+#[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
 #[repr(C)]
+#[allow(missing_docs)]
 pub struct Il2CppGenericParameter {
     pub owner_index: i32,
     pub name_index: i32,
@@ -191,10 +200,11 @@ pub struct Il2CppGenericParameter {
 ///
 /// With the `bindgen` feature, this is instead generated directly from that
 /// header, which is the same layout by construction; this hand-written copy
-/// only backs the vendored, pre-generated `types_v31`/`types_v24`/
-/// `types_2018` fallback used when `bindgen` is off.
-#[cfg(not(feature = "bindgen"))]
+/// only backs the vendored, pre-generated `types_v31` used when `bindgen` is
+/// off. `types_v24` and `types_2018` have their own.
+#[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
 #[repr(C)]
+#[allow(missing_docs)]
 pub struct Il2CppGenericContainer {
     pub owner_index: i32,
     pub type_argc: i32,
