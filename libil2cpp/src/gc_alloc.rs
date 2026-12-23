@@ -1,6 +1,7 @@
 use std::alloc::{AllocError, Allocator, Layout};
 use std::ffi::c_void;
 use std::fmt::{self, Debug, Formatter};
+use std::hash::{Hash, Hasher};
 use std::mem::size_of;
 use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
@@ -220,6 +221,16 @@ where
 }
 
 impl<T> Eq for SafePtr<T> where T: RefType {}
+
+/// Hashes the address, as equality compares it
+impl<T> Hash for SafePtr<T>
+where
+    T: RefType,
+{
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.handle.as_gc().hash(state);
+    }
+}
 
 impl<T> Deref for SafePtr<T>
 where
