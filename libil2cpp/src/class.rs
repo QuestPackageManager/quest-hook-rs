@@ -126,9 +126,16 @@ impl Il2CppClass {
         Some(class)
     }
 
+    /// Has il2cpp set the class up, if it hasn't yet. Until then its parent,
+    /// methods, fields, properties and nested types are missing
+    ///
+    /// Classes which il2cpp hands out aren't always initialized: those of a
+    /// type, an image or a nested type may not be
     fn ensure_initialized(&self) {
-        // Looking a method up by name initializes the class
-        // TODO: Call Class::Init somehow
+        if self.raw().initialized() != 0 {
+            return;
+        }
+        // `Class::Init` isn't exported, but looking a method up calls it
         let _ = unsafe { raw::class_get_method_from_name(&self.0, c"".as_ptr().cast(), 0) };
     }
 
@@ -547,6 +554,7 @@ impl Il2CppClass {
 
     /// Methods of the class
     pub fn methods(&self) -> &[&'static MethodInfo] {
+        self.ensure_initialized();
         let raw = self.raw();
         let methods = raw.methods;
         if !methods.is_null() {
@@ -558,6 +566,7 @@ impl Il2CppClass {
 
     /// Fields of the class
     pub fn fields(&self) -> FieldInfoSlice<'_> {
+        self.ensure_initialized();
         let raw = self.raw();
         let fields = raw.fields;
         if !fields.is_null() {
@@ -569,6 +578,7 @@ impl Il2CppClass {
 
     /// Properties of the class
     pub fn properties(&self) -> PropertyInfoSlice<'_> {
+        self.ensure_initialized();
         let raw = self.raw();
         let properties = raw.properties;
         if !properties.is_null() {
@@ -580,6 +590,7 @@ impl Il2CppClass {
 
     /// Parent of the class, if it inherits from any
     pub fn parent(&self) -> Option<&Self> {
+        self.ensure_initialized();
         unsafe { Self::wrap_ptr(self.raw().parent) }
     }
 
@@ -620,6 +631,7 @@ impl Il2CppClass {
 
     /// Interfaces this class implements
     pub fn implemented_interfaces(&self) -> &[&Self] {
+        self.ensure_initialized();
         let raw = self.raw();
         let interfaces = raw.implementedInterfaces;
         if !interfaces.is_null() {
@@ -631,8 +643,14 @@ impl Il2CppClass {
 
     /// Nested types of the class
     pub fn nested_types(&self) -> &[&'static Self] {
+        self.ensure_initialized();
         let raw = self.raw();
-        unsafe { slice::from_raw_parts(raw.nestedTypes as _, raw.nested_type_count as _) }
+        let nested = raw.nestedTypes;
+        if !nested.is_null() {
+            unsafe { slice::from_raw_parts(nested as _, raw.nested_type_count as _) }
+        } else {
+            &[]
+        }
     }
 
     /// Find a class nested directly inside this one by name
@@ -673,12 +691,14 @@ impl Il2CppClass {
 
     /// This class' vtable, indexed by [`MethodInfo::slot`]
     fn vtable(&self) -> &[raw::VirtualInvokeData] {
+        self.ensure_initialized();
         let raw = self.raw();
         unsafe { raw.vtable.as_slice(raw.vtable_count as _) }
     }
 
     /// Offsets of each interface this class implements into [`Self::vtable`]
     fn interface_offsets(&self) -> &[raw::Il2CppRuntimeInterfaceOffsetPair] {
+        self.ensure_initialized();
         let raw = self.raw();
         let offsets = raw.interfaceOffsets;
         if !offsets.is_null() {
@@ -1287,6 +1307,7 @@ mod tests {
         }
 
         let mut class: raw::Il2CppClass = unsafe { mem::zeroed() };
+        class.set_initialized(1);
         class.flags = flags;
         class.parent = match parent {
             Some(p) => p.raw() as *const raw::Il2CppClass as *mut raw::Il2CppClass,
@@ -1314,6 +1335,7 @@ mod tests {
         declaring_type: Option<&'static Il2CppClass>,
     ) -> &'static Il2CppClass {
         let mut raw: raw::Il2CppClass = unsafe { mem::zeroed() };
+        raw.set_initialized(1);
         raw.namespaze = namespace.as_ptr();
         raw.name = name.as_ptr();
         raw.declaringType = match declaring_type {
@@ -1345,6 +1367,7 @@ mod tests {
             clear.return_type = leak(void);
             let class: &mut raw::Il2CppClass = Box::leak(Box::new(unsafe { mem::zeroed() }));
             clear.klass = ptr::from_mut(class);
+            class.set_initialized(1);
             class.namespaze = c"System.Collections.Generic".as_ptr();
             class.name = c"List`1".as_ptr();
             class.methods = leak_slice(vec![ptr::from_ref(leak(clear))])
@@ -1401,6 +1424,13 @@ mod tests {
         let class = fake_class(0);
         assert!(class.properties().is_empty());
         assert!(class.find_property("Missing").is_none());
+    }
+
+    #[test]
+    fn nested_types_empty_when_class_has_none() {
+        let class = fake_class(0);
+        assert!(class.nested_types().is_empty());
+        assert!(class.find_nested("Missing").is_none());
     }
 
     #[test]
@@ -1546,6 +1576,7 @@ mod tests {
         let generic_class = leak(fake_generic_class(type_args));
 
         let mut raw: raw::Il2CppClass = unsafe { mem::zeroed() };
+        raw.set_initialized(1);
         raw.namespaze = c"System.Collections.Generic".as_ptr();
         raw.name = c"List`1".as_ptr();
         raw.generic_class =

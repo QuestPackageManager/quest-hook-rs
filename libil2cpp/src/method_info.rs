@@ -412,6 +412,7 @@ mod tests {
                     .as_mut_ptr();
             let method = Box::leak(Box::new(method));
             let mut class: raw::Il2CppClass = unsafe { std::mem::zeroed() };
+            class.set_initialized(1);
             class.name = c"RuntimeMethodInfo".as_ptr();
             class.namespaze = c"System.Reflection".as_ptr();
             class.methods = Box::leak(Box::new([std::ptr::from_ref(method)])).as_mut_ptr();

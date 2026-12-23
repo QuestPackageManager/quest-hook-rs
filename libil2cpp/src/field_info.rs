@@ -164,6 +164,7 @@ mod tests {
 
     fn class(name: &'static CStr, parent: *mut raw::Il2CppClass) -> *mut raw::Il2CppClass {
         let mut class: raw::Il2CppClass = unsafe { std::mem::zeroed() };
+        class.set_initialized(1);
         class.namespaze = c"Tests".as_ptr();
         class.name = name.as_ptr();
         class.parent = parent;
