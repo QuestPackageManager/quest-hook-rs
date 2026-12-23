@@ -18,9 +18,13 @@
 //! Calling into JNI from a thread attached here still needs its own
 //! `AttachCurrentThread` call.
 //!
-//! See [`crate::r#async`] for an `.await`-able equivalent of
-//! [`spawn_attached`], built on top of [`attached_invoke`].
+//! See [`run_attached`] for an `.await`-able equivalent of [`spawn_attached`].
 
+use std::future::Future;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::task::{Context, Poll, Waker};
 use std::thread::{self, JoinHandle};
 
 use crate::raw;
@@ -79,9 +83,8 @@ where
 /// built on [`attached_invoke`] (safe because the one guard it creates is
 /// dropped when `f` is done).
 ///
-/// See [`crate::r#async::il2cpp_async`] for a version that returns an
-/// `.await`-able [`Future`](std::future::Future) instead of a
-/// [`JoinHandle`].
+/// See [`run_attached`] for a version that returns an `.await`-able
+/// [`Future`](std::future::Future) instead of a [`JoinHandle`].
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L81-L101>
 pub fn spawn_attached<F, T>(f: F) -> JoinHandle<T>
@@ -90,4 +93,125 @@ where
     T: Send + 'static,
 {
     thread::spawn(move || unsafe { attached_invoke(f) })
+}
+
+/// Runs `f` on a new OS thread like [`spawn_attached`] does, returning a
+/// [`Future`] of its result. It starts right away, and runs to the end even if
+/// the future is dropped.
+///
+/// The future works with any async runtime. If `f` panics, so does awaiting it.
+///
+/// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/threading.hpp#L103-L115>
+pub fn run_attached<F, T>(f: F) -> AttachedTask<T>
+where
+    F: FnOnce() -> T + Send + 'static,
+    T: Send + 'static,
+{
+    // SAFETY: the one guard this creates is dropped when `f` is done
+    run(move || unsafe { attached_invoke(f) })
+}
+
+/// Result of a closure on another thread, see [`run_attached`]
+#[must_use = "the closure runs either way, but nothing waits for it"]
+pub struct AttachedTask<T>(Arc<Mutex<TaskState<T>>>);
+
+struct TaskState<T> {
+    result: Option<thread::Result<T>>,
+    waker: Option<Waker>,
+}
+
+fn run<F, T>(f: F) -> AttachedTask<T>
+where
+    F: FnOnce() -> T + Send + 'static,
+    T: Send + 'static,
+{
+    let task = AttachedTask(Arc::new(Mutex::new(TaskState {
+        result: None,
+        waker: None,
+    })));
+    let state = Arc::clone(&task.0);
+    thread::spawn(move || {
+        // Unwinding is resumed by whoever awaits the task
+        let result = catch_unwind(AssertUnwindSafe(f));
+        let mut state = lock(&state);
+        state.result = Some(result);
+        let waker = state.waker.take();
+        drop(state);
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    });
+    task
+}
+
+/// The state is only ever replaced as a whole, so it's fine after a panic
+fn lock<T>(state: &Mutex<TaskState<T>>) -> MutexGuard<'_, TaskState<T>> {
+    state.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl<T> Future for AttachedTask<T> {
+    type Output = T;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<T> {
+        let mut state = lock(&self.0);
+        match state.result.take() {
+            Some(result) => {
+                drop(state);
+                Poll::Ready(result.unwrap_or_else(|panic| resume_unwind(panic)))
+            }
+            None => {
+                state.waker = Some(cx.waker().clone());
+                Poll::Pending
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::pin::pin;
+    use std::sync::mpsc;
+    use std::task::Wake;
+
+    use super::*;
+
+    struct Unpark(thread::Thread);
+    impl Wake for Unpark {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+    }
+
+    fn block_on<F: Future>(future: F) -> F::Output {
+        let waker = Arc::new(Unpark(thread::current())).into();
+        let mut future = pin!(future);
+        loop {
+            if let Poll::Ready(output) = future.as_mut().poll(&mut Context::from_waker(&waker)) {
+                return output;
+            }
+            thread::park();
+        }
+    }
+
+    #[test]
+    fn task_gives_the_result() {
+        assert_eq!(block_on(run(|| 42)), 42);
+    }
+
+    #[test]
+    fn task_wakes_a_waiting_future() {
+        let (send, receive) = mpsc::channel();
+        let mut task = run(move || receive.recv().unwrap());
+        let waker = Arc::new(Unpark(thread::current())).into();
+        let first = Pin::new(&mut task).poll(&mut Context::from_waker(&waker));
+        assert!(first.is_pending());
+        send.send(7).unwrap();
+        assert_eq!(block_on(task), 7);
+    }
+
+    #[test]
+    #[should_panic(expected = "in the task")]
+    fn task_passes_on_a_panic() {
+        block_on(run(|| panic!("in the task")));
+    }
 }
