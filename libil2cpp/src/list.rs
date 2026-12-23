@@ -1,5 +1,5 @@
 use std::mem::MaybeUninit;
-use std::ops::{Bound, RangeBounds};
+use std::ops::{Bound, Deref, RangeBounds};
 use std::{fmt, ptr, slice};
 
 use crate::typecheck::ty::is_invalid_null;
@@ -10,6 +10,11 @@ use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, write_barrier};
 /// Elements are read and written directly rather than by calling the list's C#
 /// methods, whose code il2cpp only includes for the element types a game uses
 /// them with. As in C#, changing the list ends any enumeration of it.
+///
+/// It dereferences to a slice of its elements, as [`Vec`] does, but only a
+/// shared one: [`set`](Self::set) tells the GC about writes, which assigning to
+/// an element of a slice doesn't. The object itself is
+/// [`as_object`](crate::RefType::as_object).
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/listw.hpp>
 #[repr(C)]
@@ -41,7 +46,7 @@ impl<T: Type> Il2CppList<T> {
         list.into()
     }
 
-    /// Creates a list from an iterator
+    /// Creates a list from an iterator, as [`collect`](Iterator::collect) does
     pub fn from_items<'a, I>(items: I) -> Gc<Self>
     where
         I: IntoIterator<Item = T::Held<'a>>,
@@ -50,6 +55,19 @@ impl<T: Type> Il2CppList<T> {
         let mut list = Self::with_capacity(items.size_hint().0);
         list.extend(items);
         list
+    }
+
+    /// Creates a list with the elements of an array, as `new List<T>(array)`
+    /// does
+    pub fn from_array(array: &Il2CppArray<T>) -> Gc<Self> {
+        let mut list = Self::with_capacity(array.len());
+        list.extend_from_array(array);
+        list
+    }
+
+    /// Creates an array with the elements of the list, as `ToArray` does
+    pub fn to_array(&self) -> Gc<Il2CppArray<T>> {
+        self.copy_items(self.checked_len())
     }
 
     /// Number of elements in the list
@@ -233,13 +251,35 @@ impl<T: Type> Il2CppList<T> {
         self.truncate(0);
     }
 
-    /// Adds the elements of an iterator to the end of the list
-    pub fn extend<'a>(&mut self, items: impl IntoIterator<Item = T::Held<'a>>) {
-        let items = items.into_iter();
-        self.reserve(items.size_hint().0);
-        for item in items {
-            self.push(item);
-        }
+    /// Adds the elements of a slice to the end of the list
+    ///
+    /// Only the references are copied, not the objects, so this doesn't need
+    /// the elements to be [`Clone`]
+    pub fn extend_from_slice(&mut self, items: &[T::Held<'_>]) {
+        // SAFETY: the slice is valid for reads of all its elements
+        unsafe { self.extend_from_raw(items.as_ptr(), items.len()) };
+    }
+
+    /// Adds the elements of an array to the end of the list, as `AddRange` does
+    pub fn extend_from_array(&mut self, array: &Il2CppArray<T>) {
+        // not as a slice, as elements may be null even if `T::Held` can't be
+        // SAFETY: the array has that many elements
+        unsafe { self.extend_from_raw(array.data(), array.len()) };
+    }
+
+    /// # Safety
+    ///
+    /// `items` must be aligned, and valid for reads of `added` elements
+    unsafe fn extend_from_raw(&mut self, items: *const T::Held<'_>, added: usize) {
+        self.reserve(added);
+        self.version = self.version.wrapping_add(1);
+
+        let len = self.len();
+        let slots = &mut self.items.slots_mut()[len..len + added];
+        // SAFETY: both have `added` elements
+        unsafe { ptr::copy(items.cast(), slots.as_mut_ptr(), added) };
+        barrier::<T>(slots);
+        self.size += added as i32;
     }
 
     /// Grows the list if there isn't room for `additional` more elements
@@ -256,15 +296,22 @@ impl<T: Type> Il2CppList<T> {
         }
         assert!(i32::try_from(needed).is_ok(), "list is too long");
         let grown = (2 * capacity).clamp(DEFAULT_CAPACITY, i32::MAX as usize);
-        let mut items = Self::new_items(needed.max(grown));
+        let items = self.copy_items(needed.max(grown));
+        self.set_items(items);
+    }
 
+    /// Copies the elements to a new array of `capacity`, which must be at least
+    /// the length
+    fn copy_items(&self, capacity: usize) -> Gc<Il2CppArray<T>> {
+        let len = self.checked_len();
+        let mut items = Self::new_items(capacity);
         if let Some(old) = self.items.as_ref() {
             let slots = &mut items.slots_mut()[..len];
             // SAFETY: both arrays have at least `len` elements
             unsafe { ptr::copy_nonoverlapping(old.data().cast(), slots.as_mut_ptr(), len) };
             barrier::<T>(slots);
         }
-        self.set_items(items);
+        items
     }
 
     fn new_items(capacity: usize) -> Gc<Il2CppArray<T>> {
@@ -311,6 +358,39 @@ where
     }
 }
 
+impl<'a, T: Type> FromIterator<T::Held<'a>> for Gc<Il2CppList<T>> {
+    fn from_iter<I: IntoIterator<Item = T::Held<'a>>>(items: I) -> Self {
+        Il2CppList::from_items(items)
+    }
+}
+
+impl<'a, T: Type> Extend<T::Held<'a>> for Il2CppList<T> {
+    fn extend<I: IntoIterator<Item = T::Held<'a>>>(&mut self, items: I) {
+        let items = items.into_iter();
+        self.reserve(items.size_hint().0);
+        for item in items {
+            self.push(item);
+        }
+    }
+}
+
+/// # Panics
+///
+/// The same as [`as_slice`](Il2CppList::as_slice)
+impl<T: Type> Deref for Il2CppList<T> {
+    // `Target` can't name the lifetime of the borrow, and the elements are in
+    // memory managed by the GC
+    type Target = [T::Held<'static>];
+
+    fn deref(&self) -> &Self::Target {
+        let slice = self.as_slice();
+        // SAFETY: the same slice, of which only the lifetime in `T::Held`
+        // differs. Behind a shared reference, references in it can't be used for
+        // longer than the slice
+        unsafe { slice::from_raw_parts(slice.as_ptr().cast(), slice.len()) }
+    }
+}
+
 impl<'a, T: Type> IntoIterator for &'a Il2CppList<T> {
     type Item = &'a T::Held<'a>;
     type IntoIter = slice::Iter<'a, T::Held<'a>>;
@@ -325,6 +405,31 @@ mod tests {
     use std::mem::offset_of;
 
     use super::*;
+    use crate::raw;
+
+    #[test]
+    fn dereferences_to_its_elements() {
+        // an array of capacity 4, of which the list uses 3
+        let mut buffer = [0u64; 8];
+        let array = buffer.as_mut_ptr().cast::<Il2CppArray<i32>>();
+        // SAFETY: the buffer has room for the header and 4 elements, and zeroes
+        // are valid for all fields of the header and list
+        let mut list: Il2CppList<i32> = unsafe {
+            (*array.cast::<raw::Il2CppArray>()).max_length = 4;
+            let elements = (*array).data().cast_mut().cast::<[i32; 4]>();
+            elements.write([3, 1, 2, 9]);
+            std::mem::zeroed()
+        };
+        assert!(list.iter().next().is_none());
+
+        list.items = Gc::from(array);
+        list.size = 3;
+        assert_eq!(*list, [3, 1, 2]);
+        assert_eq!(list[1], 1);
+        assert_eq!(list[1..], [1, 2]);
+        assert!(list.contains(&2) && !list.contains(&9));
+        assert_eq!(list.iter().max(), Some(&3));
+    }
 
     #[test]
     fn has_the_layout_of_the_csharp_list() {
