@@ -1,11 +1,15 @@
-use crate::{Gc, Il2CppException, NonNullGc, RefType, SafePtr};
+use std::ffi::c_void;
+use std::ptr;
+use std::sync::OnceLock;
+
+use crate::{Gc, Il2CppClass, Il2CppException, NonNullGc, RefType, SafePtr, WrapRaw};
 
 /// Marks a type as a `UnityEngine.Object`, such as a component, a game object
 /// or an asset
 ///
-/// Unity frees the native half of these objects when they are
-/// [destroyed](crate::Il2CppObject::is_destroyed), but the managed half stays
-/// valid for as long as something refers to it, so a pointer to one isn't null.
+/// Unity frees the native half of these objects when they are destroyed, as by
+/// `Object.Destroy`, but the managed half stays valid for as long as something
+/// refers to it, so a pointer to one isn't null.
 /// Implementing this makes the [`GcTracked`] pointers to the type check for
 /// that:
 /// - [`is_awake`](GcTracked::is_awake) tells whether the object can be used, as
@@ -63,11 +67,30 @@ pub trait GcTracked {
     where
         Self::Object: UnityObject,
     {
-        // SAFETY: `UnityObject` is only implemented for classes which inherit
-        // from `UnityEngine.Object`
-        Gc::as_ref(&self.as_gc())
-            .is_some_and(|object| !unsafe { object.as_object().is_native_half_null() })
+        Gc::as_ref(&self.as_gc()).is_some_and(has_native_half)
     }
+}
+
+/// Whether the object wasn't destroyed
+fn has_native_half<T: UnityObject>(object: &T) -> bool {
+    /// Offset of the pointer to the native half in every `UnityEngine.Object`
+    static OFFSET: OnceLock<usize> = OnceLock::new();
+    let offset = *OFFSET.get_or_init(|| {
+        Il2CppClass::find("UnityEngine", "Object")
+            .expect("class UnityEngine.Object not found")
+            .expect_field("m_CachedPtr")
+            .raw()
+            .offset as usize
+    });
+    // SAFETY: the class inherits from `UnityEngine.Object`, so it has the
+    // field, which is a pointer
+    let native = unsafe {
+        ptr::from_ref(object.as_object())
+            .byte_add(offset)
+            .cast::<*const c_void>()
+            .read()
+    };
+    !native.is_null()
 }
 
 impl<T> GcTracked for Gc<T> {

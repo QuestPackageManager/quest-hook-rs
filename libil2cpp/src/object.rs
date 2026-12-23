@@ -1,22 +1,7 @@
-use std::ffi::c_void;
-use std::sync::OnceLock;
-use std::{fmt, ptr};
+use std::fmt;
 
 use crate::typecheck::ty::InstanceKind;
 use crate::{Argument, Arguments, Gc, Il2CppClass, Returned, Type, WrapRaw, raw};
-
-/// The class `UnityEngine.Object`, and the offset of the pointer to the native
-/// half in its objects. `None` if the game doesn't have it
-fn unity_object() -> Option<&'static (&'static Il2CppClass, usize)> {
-    static UNITY_OBJECT: OnceLock<Option<(&Il2CppClass, usize)>> = OnceLock::new();
-    UNITY_OBJECT
-        .get_or_init(|| {
-            let class = Il2CppClass::find("UnityEngine", "Object")?;
-            let native = class.expect_field("m_CachedPtr");
-            Some((class, native.raw().offset as usize))
-        })
-        .as_ref()
-}
 
 /// An il2cpp object
 #[repr(transparent)]
@@ -26,39 +11,6 @@ impl Il2CppObject {
     /// [`Il2CppClass`] of the object
     pub fn class(&self) -> &'static Il2CppClass {
         unsafe { Il2CppClass::wrap_ptr(self.raw().__bindgen_anon_1.klass) }.unwrap()
-    }
-
-    /// Whether this is a `UnityEngine.Object` which was destroyed
-    ///
-    /// Unity frees the native half of an object when it is destroyed, while
-    /// the managed half lives on for as long as something refers to it. C#'s
-    /// `== null` is true for such an object, and most of its methods throw.
-    /// Always `false` for objects of other classes
-    ///
-    /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/safeptr.hpp>
-    pub fn is_destroyed(&self) -> bool {
-        // SAFETY: the class is checked first
-        unity_object().is_some_and(|(class, _)| {
-            class.is_assignable_from(self.class()) && unsafe { self.is_native_half_null() }
-        })
-    }
-
-    /// [`is_destroyed`](Self::is_destroyed), without checking the class
-    ///
-    /// # Safety
-    /// The object must be a `UnityEngine.Object`
-    pub(crate) unsafe fn is_native_half_null(&self) -> bool {
-        unity_object().is_some_and(|&(_, offset)| {
-            // SAFETY: the field is a pointer, and is in every object of the
-            // class
-            unsafe {
-                ptr::from_ref(self)
-                    .byte_add(offset)
-                    .cast::<*const c_void>()
-                    .read()
-            }
-            .is_null()
-        })
     }
 
     /// Invokes the method with the given name on `self` using the given

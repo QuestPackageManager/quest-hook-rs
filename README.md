@@ -107,7 +107,7 @@ See more info here [<https://www.hboehm.info/ismm/04tutorial.pdf>].
 
 `SafePtr<T>` is what actually solves the dangling-pointer problem. It roots the object so it's guaranteed to survive for as long as the `SafePtr<T>` (or any of its clones) exists. It's cheap to `Clone` and safe to hold across collections, store in a struct, or share across threads. Reach for it whenever you need to keep an object alive past the call. It is safe to `Send` and `Sync`, as it is an `Arc` under the hood.
 
-A Unity object can also be destroyed (`Object.Destroy`) while its managed half is still alive, which is what C#'s `obj == null` checks for. `Gc::as_alive` and `SafePtr::as_alive` return `None` for both a null pointer and a destroyed object.
+A Unity object can also be destroyed (`Object.Destroy`) while its managed half is still alive, which is what C#'s `obj == null` checks for.
 
 Implement `UnityObject` for your wrappers of Unity classes to have this checked for you. `Gc<T>`, `NonNullGc<T>` and `SafePtr<T>` (the `GcTracked` pointers) then have `is_awake()`, and dereferencing one which is null or destroyed throws a `NullReferenceException` to C#:
 

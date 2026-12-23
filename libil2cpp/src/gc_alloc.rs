@@ -135,8 +135,10 @@ pub type GcHashMap<K, V> = std::collections::HashMap<K, V, GcAllocator>;
 /// Cloning and casting are cheap: the result shares the root, which doesn't
 /// depend on `T`.
 ///
-/// This doesn't stop Unity from destroying a `UnityEngine.Object`. Check
-/// [`Gc::as_alive`] before using one which was held onto.
+/// This doesn't stop Unity from destroying a
+/// [`UnityObject`](crate::UnityObject).
+/// Check [`is_awake`](crate::GcTracked::is_awake) before using one which was
+/// held onto.
 ///
 /// Mirrors beatsaber-hook's
 /// [`safe_ptr<T>`](https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/safeptr.hpp).
@@ -229,12 +231,6 @@ where
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer.
     pub fn as_gc(&self) -> Gc<T> {
         self.handle.as_gc()
-    }
-
-    /// The object, or `None` if it is a `UnityEngine.Object` which was
-    /// destroyed, see [`Gc::as_alive`]. Its managed half stays valid either way
-    pub fn as_alive(&self) -> Option<NonNullGc<T>> {
-        self.as_gc().as_alive()
     }
 
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer, wrapped in
