@@ -39,7 +39,7 @@ impl TryFrom<char> for Il2CppChar {
     fn try_from(c: char) -> Result<Self, Self::Error> {
         u16::try_from(u32::from(c))
             .map(Self)
-            .map_err(|_| SupplementaryCharError(c))
+            .map_err(|_not_bmp| SupplementaryCharError(c))
     }
 }
 

@@ -84,8 +84,8 @@ mod legacy_alloc_fixed {
 
     /// Adapts `GC_Malloc_Uncollectable`'s `(size, type_id)` signature to the
     /// `(size)` shape `GcAllocFixedFn` callers expect, hardcoding the type id
-    /// beatsaber-hook determined from a Ghidra dump of a caller (`2`, i.e.
-    /// `GC_signature_words`/pointer-free uncollectable data).
+    /// beatsaber-hook determined from a Ghidra dump of a caller (`2`,
+    /// Boehm's `UNCOLLECTABLE` kind: never freed, but scanned for pointers).
     unsafe extern "C" fn wrapper_gc_malloc_uncollectable(size: usize) -> *mut c_void {
         let wrapped = WRAPPED_GC_MALLOC_UNCOLLECTABLE.get().expect(
             "wrapper_gc_malloc_uncollectable called before find_gc_alloc_fixed resolved it",
@@ -158,7 +158,7 @@ mod legacy_alloc_fixed {
                 .expect("the pattern was placed in the haystack, so this should match");
 
             assert_eq!(
-                resolved,
+                resolved as usize,
                 haystack.as_ptr() as usize + pattern_offset,
                 "resolved address should be the pattern's absolute address in memory, not its bare offset into the haystack"
             );

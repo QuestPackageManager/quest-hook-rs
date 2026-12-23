@@ -148,7 +148,7 @@ impl Il2CppClass {
     {
         Self::find(namespace, &format!("{}`{}", name, G::COUNT))?
             .make_generic::<G>()
-            .unwrap()
+            .unwrap_or_else(|e| panic!("failed to instantiate {namespace}.{name}: {e}"))
     }
 
     /// Find a method belonging to the class or its parents by name, with
@@ -162,7 +162,7 @@ impl Il2CppClass {
     /// ()`, since a generic method's return type can itself be `T`.
     ///
     /// If more than one method type-checks, the closest match by parameter
-    /// types wins - see [`MethodLooker`].
+    /// types wins.
     ///
     /// This includes methods declared on base classes, so a method declared on
     /// `MonoBehaviour` can be found by calling this on
@@ -201,7 +201,9 @@ impl Il2CppClass {
 
     /// Find a method belonging to the class
     ///
-    /// This is mostly used for finding methods for a hook installation.
+    /// This is mostly used for finding methods for a hook installation, so
+    /// methods of parent classes aren't found: hooking one would affect every
+    /// class which inherits it.
     ///
     /// `T` is the type of the `this` parameter, `P` is the type of the
     /// parameters, and `R` is the return type.
@@ -223,21 +225,16 @@ impl Il2CppClass {
         debug!("Looking for method: {}", name);
 
         let candidates = self.methods().iter().filter(|mi| {
-            debug!("Looking for method: {}", name);
-            debug!("mi.name() == name: {}", mi.name() == name);
-            debug!("T::matches(mi): {}", T::matches(mi));
+            if !mi.has_name(name) {
+                return false;
+            }
             debug!(
-                "P::matches(mi): {} count {} method {}",
+                "considering {mi}: this {}, parameters {}, return type {}",
+                T::matches(mi),
                 P::matches_method(mi),
-                P::COUNT,
-                mi.parameters().len()
+                R::matches(mi.return_ty())
             );
-            debug!("R::matches(mi.return_ty()): {}", R::matches(mi.return_ty()));
-            debug!("");
-            mi.has_name(name)
-                && T::matches(mi)
-                && P::matches_method(mi)
-                && R::matches(mi.return_ty())
+            T::matches(mi) && P::matches_method(mi) && R::matches(mi.return_ty())
         });
         let mut candidates: Vec<&'static MethodInfo> = candidates.copied().collect();
 
@@ -1303,9 +1300,11 @@ mod cache {
     pub(super) static FIELD_CACHE: MemberCache<FieldInfo> = MemberCache::new();
     pub(super) static PROPERTY_CACHE: MemberCache<PropertyInfo> = MemberCache::new();
 
+    type MembersByName<T> = HashMap<Box<str>, &'static T>;
+
     /// Members found by name in a class or its parents
     pub(super) struct MemberCache<T: 'static>(
-        LazyLock<RwLock<HashMap<ClassAddress, HashMap<Box<str>, &'static T>>>>,
+        LazyLock<RwLock<HashMap<ClassAddress, MembersByName<T>>>>,
     );
 
     impl<T> MemberCache<T> {

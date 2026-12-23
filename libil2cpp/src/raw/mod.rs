@@ -176,6 +176,7 @@ pub unsafe fn fake_value_box<T: ValueType>(this: &T) -> *mut Il2CppObject {
 /// used when `bindgen` is off. `types_v24` and `types_2018` have their own.
 #[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
 #[repr(C)]
+#[allow(missing_docs)]
 pub struct Il2CppGenericParameter {
     pub owner_index: i32,
     pub name_index: i32,
@@ -203,6 +204,7 @@ pub struct Il2CppGenericParameter {
 /// off. `types_v24` and `types_2018` have their own.
 #[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
 #[repr(C)]
+#[allow(missing_docs)]
 pub struct Il2CppGenericContainer {
     pub owner_index: i32,
     pub type_argc: i32,

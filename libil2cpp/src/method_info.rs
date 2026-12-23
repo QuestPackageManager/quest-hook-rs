@@ -152,6 +152,11 @@ impl MethodInfo {
 
     /// Position of `ty` in the method's own generic parameters, if it is one of
     /// them
+    // Only versions which don't store the position in the type need `self`
+    #[cfg_attr(
+        any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"),
+        allow(clippy::unused_self)
+    )]
     pub(crate) fn generic_parameter_position(&self, ty: &Il2CppType) -> Option<usize> {
         #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
         {

@@ -132,16 +132,6 @@ impl AsRef<[u16]> for Il2CppString {
     }
 }
 
-// TODO: Fix?
-// impl<T> From<T> for Gc<Il2CppString>
-// where
-//     T: AsRef<str>,
-// {
-//     fn from(s: T) -> Self {
-//         Il2CppString::new(s)
-//     }
-// }
-
 impl FromStr for Gc<Il2CppString> {
     type Err = Infallible;
 

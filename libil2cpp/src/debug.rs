@@ -2,9 +2,10 @@
 //! beatsaber-hook's `debug.hpp` (`log_classes`/`log_methods`/`log_fields`/
 //! `log_properties`), useful for reverse-engineering during mod development.
 //! Per-item [`Debug`](std::fmt::Debug)/[`Display`](std::fmt::Display) impls
-//! already exist on [`Il2CppClass`]/[`MethodInfo`]/[`FieldInfo`]/
-//! [`PropertyInfo`]; what's missing without this module is a way to walk
-//! *all* of them at once.
+//! already exist on [`Il2CppClass`]/[`MethodInfo`](crate::MethodInfo)/
+//! [`FieldInfo`](crate::FieldInfo)/
+//! [`PropertyInfo`](crate::PropertyInfo); what's missing without this module is
+//! a way to walk *all* of them at once.
 
 use crate::{Il2CppClass, WrapRaw, raw};
 

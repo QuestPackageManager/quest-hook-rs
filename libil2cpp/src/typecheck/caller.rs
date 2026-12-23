@@ -6,7 +6,6 @@ use std::ptr::null_mut;
 use crate::byref::{ByRef, ReffableType};
 use crate::{
     Builtin, Gc, Il2CppClass, Il2CppObject, Il2CppType, MethodInfo, NonNullGc, RefType, Type,
-    WrapRaw, raw,
 };
 
 /// Trait implemented by types that can be used as a C# `this` arguments

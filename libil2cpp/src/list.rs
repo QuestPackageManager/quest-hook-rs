@@ -254,7 +254,7 @@ impl<T: Type> Il2CppList<T> {
         if needed <= capacity {
             return;
         }
-        assert!(needed <= i32::MAX as usize, "list is too long");
+        assert!(i32::try_from(needed).is_ok(), "list is too long");
         let grown = (2 * capacity).clamp(DEFAULT_CAPACITY, i32::MAX as usize);
         let mut items = Self::new_items(needed.max(grown));
 

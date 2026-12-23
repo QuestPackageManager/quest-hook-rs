@@ -13,10 +13,10 @@ use crate::{
 pub unsafe trait Type: 'static {
     /// Type of the values held in variables of the type
     type Held<'a>;
-    /// Non-generic version of [`Held`].
+    /// Non-generic version of [`Held`](Self::Held).
     type HeldRaw;
 
-    /// Namespace containingthe class the type represents
+    /// Namespace containing the class the type represents
     const NAMESPACE: &'static str;
     /// Name of the class the type represents
     const CLASS_NAME: &'static str;
