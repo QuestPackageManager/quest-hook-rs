@@ -86,7 +86,7 @@ impl<T: Type> Il2CppArray<T> {
 
     /// Allocates an array of `len` elements, each held as a `V`, returning it
     /// with a pointer to its data
-    fn allocate<V>(len: usize) -> (&'static mut raw::Il2CppArray, *mut V) {
+    pub(crate) fn allocate<V>(len: usize) -> (&'static mut raw::Il2CppArray, *mut V) {
         let arr = unsafe { raw::array_new(element_class::<T>().raw(), len) }.unwrap();
         // SAFETY: the elements follow the header in the same allocation
         let data = unsafe {
@@ -125,8 +125,7 @@ impl<T: Type> Il2CppArray<T> {
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L217-L219>
     pub fn as_slice(&self) -> &[T::Held<'_>] {
-        let ptr = ((self as *const _ as isize) + (raw::kIl2CppSizeOfArray as isize))
-            as *const T::Held<'_>;
+        let ptr = self.data();
         let len = self.len();
         // TODO: DO we want this? Il2Cpp WILL allow nulls
         unsafe { Self::assert_no_invalid_null(ptr, len) };
@@ -153,11 +152,14 @@ impl<T: Type> Il2CppArray<T> {
     }
 
     /// Elements of the array, which may be null even if `T::Held` can't be
-    fn slots_mut(&mut self) -> &mut [MaybeUninit<T::Held<'_>>] {
-        let ptr = ((self as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize))
-            as *mut MaybeUninit<T::Held<'_>>;
+    pub(crate) fn slots_mut(&mut self) -> &mut [MaybeUninit<T::Held<'_>>] {
         let len = self.len();
-        unsafe { slice::from_raw_parts_mut(ptr, len) }
+        unsafe { slice::from_raw_parts_mut(self.data().cast_mut().cast(), len) }
+    }
+
+    /// Pointer to the first element
+    pub(crate) fn data(&self) -> *const T::Held<'_> {
+        ((self as *const _ as isize) + (raw::kIl2CppSizeOfArray as isize)) as *const T::Held<'_>
     }
 
     /// # Panics
@@ -167,7 +169,7 @@ impl<T: Type> Il2CppArray<T> {
     /// # Safety
     ///
     /// `data` must be the array's data, and `len` its length
-    unsafe fn assert_no_invalid_null(data: *const T::Held<'_>, len: usize) {
+    pub(crate) unsafe fn assert_no_invalid_null(data: *const T::Held<'_>, len: usize) {
         if !T::HELD_NON_NULL {
             return;
         }
