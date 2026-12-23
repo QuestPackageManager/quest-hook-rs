@@ -8,7 +8,7 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-use crate::{CastError, Gc, NonNullGc, RefType, write_barrier};
+use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType, write_barrier};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -18,11 +18,10 @@ use crate::{CastError, Gc, NonNullGc, RefType, write_barrier};
 /// are written. After storing any in a [`GcBox`], [`GcVec`] or [`GcHashMap`],
 /// call [`write_barrier`] on what was written, or an incremental collection can
 /// free the objects they refer to. [`SafePtr`] does so itself.
-#[derive(Clone, Copy)]
-pub struct GcAllocator {
-    gc_alloc_fixed: GcAllocFixedFn,
-    gc_free_fixed: GcFreeFixedFn,
-}
+///
+/// This has no size, so a [`GcBox`] is as large as a [`Box`].
+#[derive(Clone, Copy, Debug)]
+pub struct GcAllocator(());
 
 impl GcAllocator {
     /// Create a new `GcAllocator` instance.
@@ -32,54 +31,82 @@ impl GcAllocator {
     /// functions, and it always succeeds
     pub fn new() -> Result<Self, String> {
         let gc_functions = GcFunctions::get().ok_or("GC functions not initialized")?;
-        Ok(Self {
-            gc_alloc_fixed: gc_functions
-                .gc_alloc_fixed
-                .ok_or("gc_alloc_fixed function not resolved")?,
-            gc_free_fixed: gc_functions
-                .gc_free_fixed
-                .ok_or("gc_free_fixed function not resolved")?,
-        })
+        gc_functions
+            .gc_alloc_fixed
+            .ok_or("gc_alloc_fixed function not resolved")?;
+        gc_functions
+            .gc_free_fixed
+            .ok_or("gc_free_fixed function not resolved")?;
+        Ok(Self(()))
+    }
+
+    /// The functions which [`new`](Self::new) checked are there. They are never
+    /// changed after that
+    fn functions() -> Option<(GcAllocFixedFn, GcFreeFixedFn)> {
+        let gc_functions = GcFunctions::get()?;
+        Some((gc_functions.gc_alloc_fixed?, gc_functions.gc_free_fixed?))
     }
 }
 
 /// Alignment of every block the Boehm GC hands out (its granule size)
 const GC_ALIGNMENT: usize = 2 * size_of::<usize>();
 
+/// # Safety
+/// `alloc` must return null or a block of the given size, aligned to
+/// [`GC_ALIGNMENT`]
+unsafe fn allocate_with(
+    alloc: GcAllocFixedFn,
+    layout: Layout,
+) -> Result<NonNull<[u8]>, AllocError> {
+    let over_aligned = layout.align() > GC_ALIGNMENT;
+    let size = if over_aligned {
+        layout
+            .size()
+            .checked_add(layout.align())
+            .ok_or(AllocError)?
+    } else {
+        layout.size()
+    };
+
+    let base = unsafe { alloc(size) }.cast::<u8>();
+    let mut ptr = NonNull::new(base).ok_or(AllocError)?;
+    if over_aligned {
+        // The next aligned address after `base`, which leaves room for at
+        // least `GC_ALIGNMENT` bytes before it, enough to remember `base`
+        let offset = layout.align() - (base as usize & (layout.align() - 1));
+        unsafe {
+            ptr = ptr.add(offset);
+            ptr.cast::<*mut u8>().sub(1).write(base);
+        }
+    }
+
+    Ok(NonNull::slice_from_raw_parts(ptr, layout.size()))
+}
+
+/// # Safety
+/// `ptr` must come from [`allocate_with`] with the same `layout`, and `free`
+/// must free what its `alloc` allocated
+unsafe fn deallocate_with(free: GcFreeFixedFn, ptr: NonNull<u8>, layout: Layout) {
+    let base = if layout.align() > GC_ALIGNMENT {
+        unsafe { ptr.cast::<*mut u8>().sub(1).read() }
+    } else {
+        ptr.as_ptr()
+    };
+    unsafe { free(base.cast::<c_void>()) };
+}
+
+// SAFETY: blocks stay where they are until freed, and every `GcAllocator` uses
+// the same GC, so any of them can free what another allocated
 unsafe impl Allocator for GcAllocator {
     fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
-        let over_aligned = layout.align() > GC_ALIGNMENT;
-        let size = if over_aligned {
-            layout
-                .size()
-                .checked_add(layout.align())
-                .ok_or(AllocError)?
-        } else {
-            layout.size()
-        };
-
-        let base = unsafe { (self.gc_alloc_fixed)(size) }.cast::<u8>();
-        let mut ptr = NonNull::new(base).ok_or(AllocError)?;
-        if over_aligned {
-            // The next aligned address after `base`, which leaves room for at
-            // least `GC_ALIGNMENT` bytes before it, enough to remember `base`
-            let offset = layout.align() - (base as usize & (layout.align() - 1));
-            unsafe {
-                ptr = ptr.add(offset);
-                ptr.cast::<*mut u8>().sub(1).write(base);
-            }
-        }
-
-        Ok(NonNull::slice_from_raw_parts(ptr, layout.size()))
+        let (alloc, _) = Self::functions().ok_or(AllocError)?;
+        // SAFETY: the Boehm GC aligns its blocks to `GC_ALIGNMENT`
+        unsafe { allocate_with(alloc, layout) }
     }
 
     unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
-        let base = if layout.align() > GC_ALIGNMENT {
-            unsafe { ptr.cast::<*mut u8>().sub(1).read() }
-        } else {
-            ptr.as_ptr()
-        };
-        unsafe { (self.gc_free_fixed)(base.cast::<c_void>()) };
+        let (_, free) = Self::functions().expect("GC functions resolved by GcAllocator::new");
+        unsafe { deallocate_with(free, ptr, layout) };
     }
 }
 /// Box with [`GcAllocator`].
@@ -105,13 +132,8 @@ pub type GcHashMap<K, V> = std::collections::HashMap<K, V, GcAllocator>;
 /// around it, not in GC memory) and freed once the last `SafePtr<T>` sharing
 /// it drops.
 ///
-/// This is essentially an [`Arc<NonNullGc<T>>`] with GC-aware rooting baked
-/// in. Because the handle is strongly typed to `T` (not type-erased),
-/// [`type_cast`](SafePtr::type_cast)/[`cast`](SafePtr::cast) can't
-/// reuse the same allocation across the type change the way a type-erased
-/// handle could - each produces a `SafePtr<U>` backed by its own fresh
-/// root, independently keeping the pointee alive rather than sharing a
-/// refcount with the `SafePtr<T>` it was cast from.
+/// Cloning and casting are cheap: the result shares the root, which doesn't
+/// depend on `T`.
 ///
 /// Mirrors beatsaber-hook's
 /// [`safe_ptr<T>`](https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/safeptr.hpp).
@@ -119,9 +141,11 @@ pub struct SafePtr<T>
 where
     T: RefType,
 {
+    /// The object, which `root` keeps alive
+    handle: NonNullGc<T>,
     // The `Arc` is outside the `GcBox`, as cloning an `Arc` which is itself in
     // a custom allocator needs the unstable `AllocatorClone`
-    handle: Arc<GcBox<NonNullGc<T>>>,
+    root: Arc<GcBox<NonNullGc<Il2CppObject>>>,
 }
 
 impl<T> SafePtr<T>
@@ -138,13 +162,15 @@ where
         Ptr: Into<NonNullGc<T>>,
     {
         let allocator = GcAllocator::new().expect("GcAllocator not initialized");
-        let mut root = Box::new_in(ptr.into(), allocator);
+        let handle = ptr.into();
+        let mut root = Box::new_in(NonNullGc::from_ref(T::as_object(&handle)), allocator);
         // An incremental collection which is already under way won't look at
         // the new root again unless it is told about the write
         write_barrier(&mut *root);
 
         Self {
-            handle: Arc::new(root),
+            handle,
+            root: Arc::new(root),
         }
     }
 
@@ -163,12 +189,11 @@ where
         U: RefType,
         T: AsMut<U>, // ensures T is convertible to U
     {
-        SafePtr::new(self.handle.type_cast::<U>())
+        self.with_handle(self.handle.type_cast::<U>())
     }
 
     /// Casts `T` to `U`, checked against the object's actual runtime class -
-    /// see [`NonNullGc::cast`], which this calls before re-rooting the result
-    /// in a new [`SafePtr<U>`].
+    /// see [`NonNullGc::cast`].
     ///
     /// This cannot be null, since [`SafePtr<T>`] is never null (see
     /// [`SafePtr::new`]).
@@ -185,7 +210,17 @@ where
         U: RefType,
         T: RefType,
     {
-        self.handle.cast::<U>().map(SafePtr::new)
+        self.handle
+            .cast::<U>()
+            .map(|handle| self.with_handle(handle))
+    }
+
+    /// A pointer to the same object as another type, sharing its root
+    fn with_handle<U: RefType>(&self, handle: NonNullGc<U>) -> SafePtr<U> {
+        SafePtr {
+            handle,
+            root: Arc::clone(&self.root),
+        }
     }
 
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer.
@@ -196,7 +231,7 @@ where
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer, wrapped in
     /// a [`NonNullGc<T>`].
     pub fn as_weak(&self) -> NonNullGc<T> {
-        NonNullGc::new(self.handle.as_gc()).expect("SafePtr::as_weak: pointer was null")
+        self.handle
     }
 }
 
@@ -205,9 +240,7 @@ where
     T: RefType,
 {
     fn clone(&self) -> Self {
-        Self {
-            handle: Arc::clone(&self.handle),
-        }
+        self.with_handle(self.handle)
     }
 }
 
@@ -239,10 +272,8 @@ where
     type Target = T;
 
     fn deref(&self) -> &T {
-        // `self.handle` derefs through the `GcBox` to `&NonNullGc<T>`,
-        // which itself derefs to `&T` - rooted for as long as `self.handle`
-        // is alive (see the struct's doc comment), and never null (see
-        // `NonNullGc<T>`).
+        // Rooted for as long as `self.root` is alive (see the struct's doc
+        // comment)
         &self.handle
     }
 }
@@ -252,11 +283,7 @@ where
     T: RefType,
 {
     fn deref_mut(&mut self) -> &mut T {
-        // `Arc` never hands out `&mut` to its payload (shared ownership),
-        // so this goes around it via the raw pointer instead - sound for
-        // the same reason `Gc<T>::deref_mut` is: `self.handle` keeps the
-        // pointee rooted, and it's never null (see `NonNullGc<T>`).
-        unsafe { &mut *(self.handle.as_gc().get_pointer() as *mut T) }
+        &mut self.handle
     }
 }
 
@@ -295,7 +322,7 @@ where
 #[allow(clippy::unimplemented)]
 mod tests {
     use super::*;
-    use crate::{Il2CppObject, Il2CppType, Type};
+    use crate::{Il2CppType, Type};
 
     /// A stand-in for `UnityEngine.Transform` - matching the one in `gc.rs`'s
     /// tests, just enough of a `Type` impl to satisfy `SafePtr<T>`'s bound.
@@ -422,7 +449,7 @@ mod tests {
     }
 
     /// Stands in for the Boehm GC, which also aligns to `GC_ALIGNMENT`
-    fn fake_gc() -> GcAllocator {
+    fn fake_gc() -> (GcAllocFixedFn, GcFreeFixedFn) {
         const HEADER: usize = GC_ALIGNMENT;
         unsafe extern "C" fn alloc(size: usize) -> *mut c_void {
             let layout = Layout::from_size_align(size + HEADER, GC_ALIGNMENT).unwrap();
@@ -440,22 +467,30 @@ mod tests {
                 std::alloc::dealloc(ptr, layout);
             }
         }
-        GcAllocator {
-            gc_alloc_fixed: alloc,
-            gc_free_fixed: free,
-        }
+        (alloc, free)
+    }
+
+    #[test]
+    fn gc_box_is_a_single_pointer() {
+        assert_eq!(size_of::<GcBox<u64>>(), size_of::<usize>());
+        assert_eq!(
+            size_of::<Option<SafePtr<Transform>>>(),
+            2 * size_of::<usize>()
+        );
     }
 
     #[test]
     fn gc_allocator_honours_alignment() {
-        let allocator = fake_gc();
+        let (alloc, free) = fake_gc();
         for align in [1, 8, GC_ALIGNMENT, 32, 64, 4096] {
             let layout = Layout::from_size_align(100, align).unwrap();
-            let block = allocator.allocate(layout).unwrap().cast::<u8>();
+            let block = unsafe { allocate_with(alloc, layout) }
+                .unwrap()
+                .cast::<u8>();
             assert_eq!(block.as_ptr() as usize % align, 0);
             unsafe {
                 block.as_ptr().write_bytes(0xab, layout.size());
-                allocator.deallocate(block, layout);
+                deallocate_with(free, block, layout);
             }
         }
     }
