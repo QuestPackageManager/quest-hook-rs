@@ -6,8 +6,8 @@ use std::mem::transmute;
 use std::{fmt, ptr, slice, vec};
 
 use crate::{
-    Arguments, FieldInfo, Gc, Generics, Il2CppException, Il2CppType, MethodInfo, Parameters,
-    PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw, raw,
+    Argument, Arguments, FieldInfo, Gc, Generics, Il2CppException, Il2CppType, MethodInfo,
+    Parameters, PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw, raw,
 };
 
 /// An il2cpp class
@@ -518,6 +518,40 @@ impl Il2CppClass {
                 )
             });
         unsafe { method.invoke_unchecked((), args) }
+    }
+
+    /// Loads a value from the static or constant field with the given name,
+    /// with type checking
+    ///
+    /// # Panics
+    ///
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons [`FieldInfo::load_static`] does
+    pub fn load<T>(&self, field: &str) -> T::Held<'static>
+    where
+        T: Type,
+    {
+        self.expect_field(field).load_static::<T>()
+    }
+
+    /// Stores a given value into the static field with the given name, with
+    /// type checking
+    ///
+    /// # Panics
+    ///
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons [`FieldInfo::store_static`] does
+    pub fn store<A>(&self, field: &str, value: A)
+    where
+        A: Argument,
+    {
+        self.expect_field(field).store_static(value);
+    }
+
+    /// [`find_field`](Self::find_field), panicking if there is no such field
+    pub(crate) fn expect_field(&self, name: &str) -> &FieldInfo {
+        self.find_field(name)
+            .unwrap_or_else(|| panic!("{self} has no field {name}"))
     }
 
     /// Name of the class

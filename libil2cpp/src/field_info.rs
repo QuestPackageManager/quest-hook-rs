@@ -4,7 +4,7 @@ use std::fmt;
 use std::mem::MaybeUninit;
 
 use crate::typecheck::ty::is_invalid_null;
-use crate::{Argument, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw, raw};
+use crate::{Argument, Il2CppClass, Il2CppObject, Il2CppType, Type, ValueType, WrapRaw, raw};
 
 /// Information about a C# field
 #[repr(transparent)]
@@ -42,6 +42,61 @@ impl FieldInfo {
         unsafe { raw::field_set_value(instance.raw_mut(), self.raw(), val.invokable()) };
     }
 
+    /// Store a typechecked value into a static field
+    ///
+    /// The class's static constructor runs first if it hasn't yet. If it
+    /// throws, so does this, as accessing the field in C# would
+    ///
+    /// # Panics
+    /// Panics if the value's type doesn't match, or the field is constant or
+    /// not static
+    ///
+    /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/members.hpp#L152-L157>
+    pub fn store_static<A>(&self, val: A)
+    where
+        A: Argument,
+    {
+        self.assert_is_static();
+        assert!(!self.is_literal(), "field {} is constant", self.name());
+        assert!(A::matches(self.ty()), "A does not match {self:?}'s type");
+        unsafe { self.store_static_unchecked(val) };
+    }
+
+    /// Store a value into a static field without type checking
+    ///
+    /// # Safety
+    /// To be safe, the provided type has to match the field signature, and the
+    /// field has to be static and not constant
+    pub unsafe fn store_static_unchecked<A>(&self, mut val: A)
+    where
+        A: Argument,
+    {
+        unsafe {
+            raw::runtime_class_init(self.parent().raw());
+            raw::field_static_set_value(self.raw(), val.invokable());
+        }
+    }
+
+    /// Store a typechecked value into a field of a struct
+    ///
+    /// # Panics
+    /// Panics if the value's type doesn't match, the field is static, or it
+    /// isn't a field of `V`
+    pub fn store_into_value<V, A>(&self, instance: &mut V, mut val: A)
+    where
+        V: ValueType,
+        A: Argument,
+    {
+        self.assert_is_in_value::<V>();
+        assert!(A::matches(self.ty()), "A does not match {self:?}'s type");
+        // SAFETY: the offset is from the header of a boxed value, and nothing
+        // reads the header itself
+        unsafe {
+            let object = raw::fake_value_box(instance);
+            raw::field_set_value(object, self.raw(), val.invokable());
+        }
+    }
+
     /// Load a typechecked value from a field
     ///
     /// # Panics
@@ -71,8 +126,83 @@ impl FieldInfo {
     where
         T: Type,
     {
+        unsafe {
+            self.load_with::<T>(|val| {
+                raw::field_get_value(instance.raw_mut(), self.raw(), val);
+            })
+        }
+    }
+
+    /// Load a typechecked value from a static or constant field
+    ///
+    /// The class's static constructor runs first if it hasn't yet. If it
+    /// throws, so does this, as accessing the field in C# would
+    ///
+    /// # Panics
+    /// Panics if the type doesn't match or the field isn't static. Also panics
+    /// if the value is null but `T` can't be, as for
+    /// [`NonNullGc`](crate::NonNullGc)
+    ///
+    /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/members.hpp#L146-L150>
+    pub fn load_static<T>(&self) -> T::Held<'static>
+    where
+        T: Type,
+    {
+        self.assert_is_static();
+        self.assert_holds::<T>();
+        unsafe { self.load_static_unchecked::<T>() }
+    }
+
+    /// Load a value from a static or constant field without type checking
+    ///
+    /// # Safety
+    /// To be safe, the provided type has to match the field signature, and the
+    /// field has to be static
+    ///
+    /// # Panics
+    /// Panics if the value is null but `T` can't be
+    pub unsafe fn load_static_unchecked<T>(&self) -> T::Held<'static>
+    where
+        T: Type,
+    {
+        // constants are read from the metadata
+        if !self.is_literal() {
+            unsafe { raw::runtime_class_init(self.parent().raw()) };
+        }
+        unsafe { self.load_with::<T>(|val| raw::field_static_get_value(self.raw(), val)) }
+    }
+
+    /// Load a typechecked value from a field of a struct
+    ///
+    /// # Panics
+    /// Panics if the type doesn't match, the field is static, or it isn't a
+    /// field of `V`. Also panics if the value is null but `T` can't be, as for
+    /// [`NonNullGc`](crate::NonNullGc)
+    pub fn load_from_value<'a, V, T>(&self, instance: &'a mut V) -> T::Held<'a>
+    where
+        V: ValueType,
+        T: Type,
+    {
+        self.assert_is_in_value::<V>();
+        self.assert_holds::<T>();
+        // SAFETY: the offset is from the header of a boxed value, and nothing
+        // reads the header itself
+        unsafe {
+            let object = raw::fake_value_box(instance);
+            self.load_with::<T>(|val| raw::field_get_value(object, self.raw(), val))
+        }
+    }
+
+    /// Loads the value `load` writes to the pointer it is given
+    ///
+    /// # Safety
+    /// `load` must write a valid `T::Held`, or a null
+    ///
+    /// # Panics
+    /// Panics if the value is null but `T` can't be
+    unsafe fn load_with<'a, T: Type>(&self, load: impl FnOnce(*mut c_void)) -> T::Held<'a> {
         let mut val: MaybeUninit<T::Held<'a>> = MaybeUninit::uninit();
-        unsafe { raw::field_get_value(instance.raw_mut(), self.raw(), val.as_mut_ptr().cast()) };
+        load(val.as_mut_ptr().cast());
         assert!(
             !unsafe { is_invalid_null::<T>(val.as_ptr()) },
             "field {} is null, but was loaded as a non-null {}.{}",
@@ -116,6 +246,29 @@ impl FieldInfo {
             self.name(),
             self.parent()
         );
+    }
+
+    fn assert_is_static(&self) {
+        assert!(self.is_static(), "field {} is not static", self.name());
+    }
+
+    /// Asserts that the field is stored in a `V`
+    fn assert_is_in_value<V: ValueType>(&self) {
+        assert!(!self.is_static(), "field {} is static", self.name());
+        let class = V::class();
+        // A `Gc` is a `ValueType` too, but has the class of its object
+        assert!(
+            class == self.parent() && class.is_value_type(),
+            "{} has no field {} from {}",
+            std::any::type_name::<V>(),
+            self.name(),
+            self.parent()
+        );
+    }
+
+    /// Whether the field is a constant, which is static too
+    pub fn is_literal(&self) -> bool {
+        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_LITERAL != 0
     }
 
     /// Whether the field is static
@@ -223,5 +376,18 @@ mod tests {
     fn store_rejects_a_static_field() {
         let base = class(c"Base", std::ptr::null_mut());
         field(base, raw::FIELD_ATTRIBUTE_STATIC).store(object(base), 1i32);
+    }
+
+    #[test]
+    #[should_panic(expected = "field value is not static")]
+    fn load_static_rejects_an_instance_field() {
+        field(class(c"Base", std::ptr::null_mut()), 0).load_static::<i32>();
+    }
+
+    #[test]
+    #[should_panic(expected = "field value is constant")]
+    fn store_static_rejects_a_constant() {
+        let attrs = raw::FIELD_ATTRIBUTE_STATIC | raw::FIELD_ATTRIBUTE_LITERAL;
+        field(class(c"Base", std::ptr::null_mut()), attrs).store_static(1i32);
     }
 }

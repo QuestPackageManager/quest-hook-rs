@@ -1,7 +1,7 @@
 use std::fmt::{self, Debug, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{Arguments, Gc, Il2CppObject, RefType, Returned, Type};
+use crate::{Argument, Arguments, Gc, Il2CppObject, RefType, Returned, Type};
 
 /// Extension trait for value types providing additional functionality
 pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
@@ -32,6 +32,40 @@ pub trait ValueType: for<'a> Type<Held<'a> = Self> + Sized {
     {
         let method = Self::class().find_method::<A, (), (), N>(name).unwrap();
         unsafe { method.invoke_unchecked(self, args) }
+    }
+
+    /// Loads a value from the field of the struct with the given name, with
+    /// type checking
+    ///
+    /// # Panics
+    ///
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons [`FieldInfo::load_from_value`](crate::FieldInfo::load_from_value)
+    /// does
+    fn load_field<T>(&mut self, field: &str) -> T::Held<'_>
+    where
+        T: Type,
+    {
+        Self::class()
+            .expect_field(field)
+            .load_from_value::<Self, T>(self)
+    }
+
+    /// Stores a given value into the field of the struct with the given name,
+    /// with type checking
+    ///
+    /// # Panics
+    ///
+    /// This method will panic if the given field can't be found, or for the
+    /// reasons
+    /// [`FieldInfo::store_into_value`](crate::FieldInfo::store_into_value) does
+    fn store_field<A>(&mut self, field: &str, value: A)
+    where
+        A: Argument,
+    {
+        Self::class()
+            .expect_field(field)
+            .store_into_value(self, value);
     }
 
     /// Converts the value type into a boxed value type, which is a reference

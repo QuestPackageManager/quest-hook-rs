@@ -56,7 +56,7 @@ impl Il2CppObject {
     where
         T: Type,
     {
-        let field = self.class().find_field(field).unwrap();
+        let field = self.class().expect_field(field);
         field.load::<T>(self)
     }
 
@@ -71,7 +71,7 @@ impl Il2CppObject {
     where
         A: Argument,
     {
-        let field = self.class().find_field(field).unwrap();
+        let field = self.class().expect_field(field);
         field.store(self, value);
     }
 }
