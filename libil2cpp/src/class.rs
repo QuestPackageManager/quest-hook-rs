@@ -10,24 +10,6 @@ use crate::{
     PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw, raw,
 };
 
-#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
-type FieldInfoSlice<'a> = &'a [FieldInfo];
-#[cfg(feature = "il2cpp_v29")]
-type FieldInfoSlice<'a> = &'a [FieldInfo];
-#[cfg(feature = "il2cpp_v24")]
-type FieldInfoSlice<'a> = &'a [FieldInfo];
-#[cfg(feature = "unity2018")]
-type FieldInfoSlice<'a> = &'a [&'static FieldInfo];
-
-#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
-type PropertyInfoSlice<'a> = &'a [PropertyInfo];
-#[cfg(feature = "il2cpp_v29")]
-type PropertyInfoSlice<'a> = &'a [PropertyInfo];
-#[cfg(feature = "il2cpp_v24")]
-type PropertyInfoSlice<'a> = &'a [PropertyInfo];
-#[cfg(feature = "unity2018")]
-type PropertyInfoSlice<'a> = &'a [&'static PropertyInfo];
-
 /// An il2cpp class
 #[repr(transparent)]
 pub struct Il2CppClass(raw::Il2CppClass);
@@ -565,7 +547,7 @@ impl Il2CppClass {
     }
 
     /// Fields of the class
-    pub fn fields(&self) -> FieldInfoSlice<'_> {
+    pub fn fields(&self) -> &[FieldInfo] {
         self.ensure_initialized();
         let raw = self.raw();
         let fields = raw.fields;
@@ -577,7 +559,7 @@ impl Il2CppClass {
     }
 
     /// Properties of the class
-    pub fn properties(&self) -> PropertyInfoSlice<'_> {
+    pub fn properties(&self) -> &[PropertyInfo] {
         self.ensure_initialized();
         let raw = self.raw();
         let properties = raw.properties;

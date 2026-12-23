@@ -10,16 +10,6 @@ use crate::{
     Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw, raw,
 };
 
-#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31"))]
-type ParameterInfoSlice<'a> = &'a [ParameterInfo];
-
-#[cfg(feature = "il2cpp_v29")]
-type ParameterInfoSlice<'a> = &'a [ParameterInfo];
-#[cfg(feature = "il2cpp_v24")]
-type ParameterInfoSlice<'a> = &'a [ParameterInfo];
-#[cfg(feature = "unity2018")]
-type ParameterInfoSlice<'a> = &'a [&'static ParameterInfo];
-
 /// Information about a C# method
 #[repr(transparent)]
 pub struct MethodInfo(raw::MethodInfo);
@@ -119,7 +109,7 @@ impl MethodInfo {
     }
 
     /// Parameters the method takes
-    pub fn parameters(&self) -> ParameterInfoSlice<'_> {
+    pub fn parameters(&self) -> &[ParameterInfo] {
         let parameters = self.raw().parameters;
         if !parameters.is_null() {
             unsafe { slice::from_raw_parts(parameters.cast(), self.raw().parameters_count as _) }
