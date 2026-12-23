@@ -13,6 +13,13 @@ use crate::{Argument, Arguments, Gc, Il2CppObject, RefType, Returned, Type};
 /// fn assert_value_type<T: libil2cpp::ValueType>() {}
 /// assert_value_type::<libil2cpp::Gc<libil2cpp::Il2CppObject>>();
 /// ```
+///
+/// Neither is `()`, or `System.Void`, which has no values in C#:
+///
+/// ```compile_fail,E0271
+/// fn assert_value_type<T: libil2cpp::ValueType>() {}
+/// assert_value_type::<()>();
+/// ```
 pub trait ValueType: for<'a> Type<Held<'a> = Self, Kind = InstanceKind> + Sized {
     /// Invokes the method with the given name on `self` using the given
     /// arguments, with type checking

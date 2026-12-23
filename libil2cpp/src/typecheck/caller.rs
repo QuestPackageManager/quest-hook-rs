@@ -7,7 +7,6 @@ use crate::byref::{ByRef, ReffableType};
 use crate::typecheck::ty::InstanceKind;
 use crate::{
     Builtin, Gc, Il2CppClass, Il2CppObject, Il2CppType, MethodInfo, NonNullGc, RefType, Type,
-    WrapRaw, raw,
 };
 
 /// Trait implemented by types that can be used as a C# `this` arguments
@@ -33,52 +32,17 @@ use crate::{
 /// # Safety
 /// The implementation must be correct
 pub unsafe trait ThisArgument {
-    /// Normalized type of `this`, useful for caching
-    type Type: Any;
+    /// Type of the instance `this` points to
+    type Type: Type<Kind = InstanceKind>;
 
     /// Checks whether the type can be used as a C# `this` argument for the
     /// given [`MethodInfo`]
     fn matches_method(method: &MethodInfo) -> bool;
 
     /// Returns an untyped pointer to the instance: the object for reference
-    /// types, or the value for value types
+    /// types, or the value for value types. Null, or valid for
+    /// [`Type`](Self::Type)
     fn invokable(&mut self) -> *mut c_void;
-
-    /// Returns the untyped pointer il2cpp expects as the `this` argument of
-    /// `method`
-    ///
-    /// Methods of a value type take a pointer to the value, and all others a
-    /// pointer to an object, whichever of the two `self` is
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        let _ = method;
-        self.invokable()
-    }
-}
-
-/// [`ThisArgument::receiver`], given a pointer to a `T`
-///
-/// # Safety
-/// `this` must be null or point to a valid `T`, whose class has or inherits
-/// `method`
-unsafe fn receiver<T: Type<Kind = InstanceKind>>(
-    this: *mut c_void,
-    method: &MethodInfo,
-) -> *mut c_void {
-    if this.is_null() || method.is_static() {
-        return this;
-    }
-    let takes_value = method.class().is_value_type();
-    if T::HAS_HEADER && takes_value {
-        // SAFETY: only a boxed value type is an instance of one, and the value
-        // follows the header
-        unsafe { this.byte_add(size_of::<raw::Il2CppObject>()) }
-    } else if !T::HAS_HEADER && !takes_value && T::class().is_value_type() {
-        // inherited from `System.Object`, `System.ValueType` or `System.Enum`
-        // SAFETY: `this` points to a value of the class
-        unsafe { raw::value_box(T::class().raw(), this).cast() }
-    } else {
-        this
-    }
 }
 
 /// Trait implemented by types that can be used as C# method arguments
@@ -186,11 +150,6 @@ where
     fn invokable(&mut self) -> *mut c_void {
         unsafe { transmute((self as *mut Self).read()) }
     }
-
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        // SAFETY: a non-null `invokable` points to a `T`
-        unsafe { receiver::<T>(ThisArgument::invokable(self), method) }
-    }
 }
 unsafe impl<T> ThisArgument for *mut T
 where
@@ -204,11 +163,6 @@ where
 
     fn invokable(&mut self) -> *mut c_void {
         unsafe { transmute((self as *mut Self).read()) }
-    }
-
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        // SAFETY: a non-null `invokable` points to a `T`
-        unsafe { receiver::<T>(ThisArgument::invokable(self), method) }
     }
 }
 unsafe impl<T> ThisArgument for Gc<T>
@@ -224,11 +178,6 @@ where
     fn invokable(&mut self) -> *mut c_void {
         unsafe { transmute((self as *mut Self).read()) }
     }
-
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        // SAFETY: a non-null `invokable` points to a `T`
-        unsafe { receiver::<T>(ThisArgument::invokable(self), method) }
-    }
 }
 unsafe impl<T> ThisArgument for NonNullGc<T>
 where
@@ -243,11 +192,6 @@ where
     fn invokable(&mut self) -> *mut c_void {
         self.as_gc().get_pointer_mut().cast()
     }
-
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        // SAFETY: a non-null `invokable` points to a `T`
-        unsafe { receiver::<T>(ThisArgument::invokable(self), method) }
-    }
 }
 unsafe impl<T> ThisArgument for ByRef<T>
 where
@@ -261,11 +205,6 @@ where
 
     fn invokable(&mut self) -> *mut c_void {
         unsafe { transmute((self as *mut Self).read()) }
-    }
-
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        // SAFETY: a non-null `invokable` points to a `T`
-        unsafe { receiver::<T>(ThisArgument::invokable(self), method) }
     }
 }
 
@@ -282,13 +221,9 @@ where
     fn invokable(&mut self) -> *mut c_void {
         (*self as *mut T).cast()
     }
-
-    fn receiver(&mut self, method: &MethodInfo) -> *mut c_void {
-        // SAFETY: a non-null `invokable` points to a `T`
-        unsafe { receiver::<T>(ThisArgument::invokable(self), method) }
-    }
 }
 
+/// No instance, for static methods
 unsafe impl ThisArgument for () {
     type Type = ();
 

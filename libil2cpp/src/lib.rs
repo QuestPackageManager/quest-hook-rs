@@ -4,8 +4,8 @@
 // For `?` on `Gc`
 #![feature(try_trait_v2)]
 #![feature(associated_type_defaults)]
-// Only used by `unity::BeforeDeref`. The specialized types are all `'static`,
-// so it doesn't depend on lifetimes, which is what is unsound about it
+// Only used by `unity::BeforeDeref` and `Generics`. The specialized types are
+// all `'static`, so it doesn't depend on lifetimes, which is what is unsound about it
 #![feature(specialization)]
 #![allow(incomplete_features)]
 #![doc(html_root_url = "https://stackdoubleflow.github.io/quest-hook-rs/libil2cpp")]

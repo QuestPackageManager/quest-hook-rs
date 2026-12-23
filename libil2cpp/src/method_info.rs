@@ -7,7 +7,8 @@ use std::{fmt, slice};
 use crate::raw::{METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL};
 use crate::{
     Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
-    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, WrapRaw, raw,
+    Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, Type,
+    WrapRaw, raw,
 };
 
 /// Information about a C# method
@@ -57,11 +58,41 @@ impl MethodInfo {
         A: Arguments<N>,
         R: Returned,
     {
-        match unsafe { self.invoke_raw(this.receiver(self), args.invokable().as_mut()) } {
+        // SAFETY: `invokable` returns null or a pointer to a `T::Type`, and the
+        // caller guarantees that the method can be called on it
+        let this = unsafe { self.this_pointer::<T::Type>(this.invokable()) };
+        match unsafe { self.invoke_raw(this, args.invokable().as_mut()) } {
             Ok(r) => Ok(R::from_object(unsafe {
                 transmute::<Option<&mut raw::Il2CppObject>, Option<&mut Il2CppObject>>(r)
             })),
             Err(e) => Err(unsafe { Il2CppException::wrap_mut(e) }.into()),
+        }
+    }
+
+    /// Turns a pointer to the instance into the one il2cpp expects as the
+    /// `this` argument of this method
+    ///
+    /// Methods of a value type take a pointer to the value, and all others a
+    /// pointer to an object, whichever of the two `this` points to
+    ///
+    /// # Safety
+    /// `this` must be null or point to a valid `T`, whose class has or inherits
+    /// this method
+    unsafe fn this_pointer<T: Type>(&self, this: *mut c_void) -> *mut c_void {
+        if this.is_null() || self.is_static() {
+            return this;
+        }
+        let takes_value = self.class().is_value_type();
+        if T::HAS_HEADER && takes_value {
+            // SAFETY: only a boxed value type is an instance of one, and the value
+            // follows the header
+            unsafe { this.byte_add(size_of::<raw::Il2CppObject>()) }
+        } else if !T::HAS_HEADER && !takes_value && T::class().is_value_type() {
+            // inherited from `System.Object`, `System.ValueType` or `System.Enum`
+            // SAFETY: `this` points to a value of the class
+            unsafe { raw::value_box(T::class().raw(), this).cast() }
+        } else {
+            this
         }
     }
 

@@ -1,6 +1,8 @@
+use std::convert::Infallible;
+
 use crate::{
-    Il2CppClass, Il2CppException, Il2CppObject, Il2CppReflectionMethod, Il2CppReflectionType,
-    Il2CppString, Il2CppType, MethodInfo, RefType,
+    Builtin, Il2CppClass, Il2CppException, Il2CppObject, Il2CppReflectionMethod,
+    Il2CppReflectionType, Il2CppString, Il2CppType, MethodInfo, RefType,
 };
 
 /// [`Type::Kind`] of types which are laid out as the C# type
@@ -226,6 +228,49 @@ unsafe impl<T: RefType> Type for *const T {
 
     fn matches_value_parameter(ty: &Il2CppType) -> bool {
         T::matches_value_parameter(ty)
+    }
+}
+
+/// `System.Void`, which methods can return, but nothing can hold. So it isn't a
+/// [`ValueType`](crate::ValueType), although C# calls it a struct
+unsafe impl Type for () {
+    type Held<'a> = Infallible;
+    type HeldRaw = Infallible;
+
+    const NAMESPACE: &'static str = "System";
+    const CLASS_NAME: &'static str = "Void";
+
+    // There are no instances to call methods on
+    fn matches_this_argument(method: &MethodInfo) -> bool {
+        method.is_static()
+    }
+
+    fn matches_this_parameter(_: &MethodInfo) -> bool {
+        false
+    }
+
+    fn matches_reference_argument(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_value_argument(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_reference_parameter(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_value_parameter(_: &Il2CppType) -> bool {
+        false
+    }
+
+    fn matches_returned(ty: &Il2CppType) -> bool {
+        ty.is_builtin(Builtin::Void)
+    }
+
+    fn matches_return(ty: &Il2CppType) -> bool {
+        ty.is_builtin(Builtin::Void)
     }
 }
 
