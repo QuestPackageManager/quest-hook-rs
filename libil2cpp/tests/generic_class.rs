@@ -43,6 +43,7 @@ unsafe trait Type: 'static {
     type HeldRaw;
     const NAMESPACE: &'static str;
     const CLASS_NAME: &'static str;
+    const HAS_HEADER: bool;
     fn class() -> &'static Il2CppClass {
         static LEAF: Il2CppClass = Il2CppClass(TypeId::of::<()>());
         &LEAF

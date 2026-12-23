@@ -76,6 +76,8 @@ unsafe impl<T: Type, const RANK: u32> Type for RankedArray<T, RANK> {
     const NAMESPACE: &'static str = "System";
     const CLASS_NAME: &'static str = "Array";
 
+    const HAS_HEADER: bool = true;
+
     fn class() -> &'static Il2CppClass {
         assert!(
             (1..=255).contains(&RANK),

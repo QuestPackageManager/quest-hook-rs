@@ -117,6 +117,8 @@ unsafe impl<T: ValueType> Type for BoxedValue<T> {
 
     const CLASS_NAME: &'static str = T::CLASS_NAME;
 
+    const HAS_HEADER: bool = true;
+
     fn class() -> &'static crate::Il2CppClass {
         T::class()
     }

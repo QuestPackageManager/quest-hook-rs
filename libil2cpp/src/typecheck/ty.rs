@@ -26,6 +26,14 @@ pub unsafe trait Type: 'static {
     /// `Held` must be a single pointer if this is `true`.
     const HELD_NON_NULL: bool = false;
 
+    /// Whether values of the type are objects, which start with an
+    /// [`Il2CppObject`] header. This is what
+    /// [`unsafe_impl_reference_type!`](crate::unsafe_impl_reference_type) sets
+    ///
+    /// Without it, calling a method of a struct on a boxed instance of the
+    /// struct passes the header as the struct.
+    const HAS_HEADER: bool = false;
+
     /// [`Il2CppClass`] of the type
     fn class() -> &'static Il2CppClass {
         Il2CppClass::find(Self::NAMESPACE, Self::CLASS_NAME)

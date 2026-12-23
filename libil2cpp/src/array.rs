@@ -233,6 +233,8 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     const NAMESPACE: &'static str = "System";
     const CLASS_NAME: &'static str = "Array";
 
+    const HAS_HEADER: bool = true;
+
     fn class() -> &'static Il2CppClass {
         let class = unsafe { raw::array_class_get(element_class::<T>().raw(), 1) };
         unsafe { Il2CppClass::wrap(class) }

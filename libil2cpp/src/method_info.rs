@@ -67,7 +67,7 @@ impl MethodInfo {
         A: Arguments<N>,
         R: Returned,
     {
-        match unsafe { self.invoke_raw(this.invokable(), args.invokable().as_mut()) } {
+        match unsafe { self.invoke_raw(this.receiver(self), args.invokable().as_mut()) } {
             Ok(r) => Ok(R::from_object(unsafe {
                 transmute::<Option<&mut raw::Il2CppObject>, Option<&mut Il2CppObject>>(r)
             })),
@@ -80,7 +80,8 @@ impl MethodInfo {
     ///
     /// # Safety
     /// To be safe, the provided instance and arguments have to match the method
-    /// signature
+    /// signature. `this` has to point to the value itself if the method is
+    /// declared by a value type, and to an object otherwise
     pub unsafe fn invoke_raw<'ok, 'err>(
         &self,
         this: *mut c_void,
