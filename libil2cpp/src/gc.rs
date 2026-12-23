@@ -5,7 +5,8 @@ use std::ops::{ControlFlow, Deref, DerefMut, FromResidual, Not, Try};
 use std::ptr::NonNull;
 
 use crate::typecheck::ty::receiver_behind;
-use crate::{Il2CppClass, RefType, SafePtr, Type};
+use crate::unity::BeforeDeref;
+use crate::{Il2CppClass, Il2CppObject, RefType, SafePtr, Type};
 
 /// Error returned by the runtime-checked casts, [`Gc::cast`],
 /// [`NonNullGc::cast`] and [`SafePtr::cast`], when the object is not an
@@ -78,6 +79,9 @@ unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
 ///   with a [`SafePtr<T>`], for as long as the `Gc<T>` is used.
 /// - A `Gc<T>` made from a `&T` must not be used to mutate the value, unless
 ///   something else allows it, such as the object being owned by the GC.
+///
+/// If `T` is a [`UnityObject`](crate::UnityObject), dereferencing null or a
+/// destroyed object throws a C# exception instead.
 ///
 /// # Thread safety
 /// A `Gc<T>` can be sent to and shared between threads only if `T` is an
@@ -232,7 +236,7 @@ where
     /// Unity's `!= null` checks
     pub fn as_alive(&self) -> Option<NonNullGc<T>> {
         self.as_nonnull()
-            .filter(|object| !T::as_object(object).is_destroyed())
+            .filter(|object| !object.as_object_unchecked().is_destroyed())
     }
 
     /// Converts the current `Gc` instance to a `SafePtr` instance of the same
@@ -373,6 +377,7 @@ where
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
+        T::before_deref(*self);
         if self.is_null() {
             panic!(
                 "Attempted to dereference a null type {}::{}",
@@ -388,6 +393,7 @@ where
     T: for<'a> Type<Held<'a> = Option<&'a mut T>>,
 {
     fn deref_mut(&mut self) -> &mut Self::Target {
+        T::before_deref(*self);
         if self.is_null() {
             panic!(
                 "Attempted to dereference a null type {}::{}",
@@ -587,7 +593,9 @@ impl<T> NonNullGc<T> {
     where
         T: AsMut<U>, // ensures T is convertible to U
     {
-        NonNullGc::from_mut(T::as_mut(&mut self))
+        // SAFETY: the same as for dereferencing. This doesn't, as an object which
+        // was destroyed can still be cast
+        NonNullGc::from_mut(T::as_mut(unsafe { self.0.as_mut() }))
     }
 }
 
@@ -612,7 +620,7 @@ where
     where
         U: RefType,
     {
-        let actual = T::as_object(&self).class();
+        let actual = self.as_object_unchecked().class();
         let target = U::class();
 
         if !target.is_assignable_from(actual) {
@@ -621,6 +629,14 @@ where
 
         // we verified the type is correct, so we can safely cast the pointer
         Ok(NonNullGc(self.0.cast()))
+    }
+
+    /// The object's header, even if it is a destroyed
+    /// [`UnityObject`](crate::UnityObject), as the managed half stays valid
+    pub(crate) fn as_object_unchecked(&self) -> &Il2CppObject {
+        self.debug_assert_non_null();
+        // SAFETY: the same as for dereferencing
+        T::as_object(unsafe { self.0.as_ref() })
     }
 
     /// Converts this into a [`SafePtr`] of the same type, which keeps the
@@ -727,6 +743,7 @@ impl<T> Deref for NonNullGc<T> {
 
     fn deref(&self) -> &Self::Target {
         self.debug_assert_non_null();
+        T::before_deref(self.as_gc());
         unsafe { self.0.as_ref() }
     }
 }
@@ -734,6 +751,7 @@ impl<T> Deref for NonNullGc<T> {
 impl<T> DerefMut for NonNullGc<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.debug_assert_non_null();
+        T::before_deref(self.as_gc());
         unsafe { self.0.as_mut() }
     }
 }

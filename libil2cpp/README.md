@@ -47,6 +47,8 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `FieldInfo` | Metadata for a single managed field |
 | `Gc<T>` | Garbage-collected pointer wrapper |
 | `SafePtr<T>` | Keeps an object alive for as long as it exists |
+| `GcTracked` | Trait of the pointers above |
+| `UnityObject` | Marks a type as a `UnityEngine.Object`, so that the pointers check whether it was destroyed |
 | `ByRef<T>` / `ByRefMut<T>` | Pass managed values by reference across the FFI boundary |
 
 ## Usage
@@ -127,6 +129,7 @@ libil2cpp/
 │   ├── string.rs         # Il2CppString
 │   ├── thread.rs         # Attaching threads to il2cpp and the JVM
 │   ├── ty.rs             # Il2CppType / Il2CppReflectionType
+│   ├── unity.rs          # UnityObject, GcTracked
 │   ├── valuetype.rs      # ValueType helpers
 │   ├── typecheck/        # Argument/Parameter/Return type checking
 │   └── raw/              # Raw C types and dynamically loaded functions

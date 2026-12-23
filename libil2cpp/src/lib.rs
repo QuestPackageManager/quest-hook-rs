@@ -3,6 +3,10 @@
 #![feature(allocator_api)]
 // For `?` on `Gc`
 #![feature(try_trait_v2)]
+// Only used by `unity::BeforeDeref`. The specialized types are all `'static`,
+// so it doesn't depend on lifetimes, which is what is unsound about it
+#![feature(specialization)]
+#![allow(incomplete_features)]
 #![doc(html_root_url = "https://stackdoubleflow.github.io/quest-hook-rs/libil2cpp")]
 #![warn(
     clippy::all,
@@ -148,6 +152,7 @@ mod string;
 pub mod thread;
 mod ty;
 mod typecheck;
+mod unity;
 
 #[doc(inline)]
 pub use quest_hook_proc_macros::{unsafe_impl_reference_type, unsafe_impl_value_type};
@@ -174,6 +179,7 @@ pub use typecheck::callee::{Parameter, Parameters, Return, ThisParameter};
 pub use typecheck::caller::{Argument, Arguments, Returned, ThisArgument};
 pub use typecheck::generic::Generics;
 pub use typecheck::ty::Type;
+pub use unity::{GcTracked, UnityObject};
 pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 
 #[cfg(feature = "xref")]

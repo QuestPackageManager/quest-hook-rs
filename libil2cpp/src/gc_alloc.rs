@@ -166,7 +166,7 @@ where
     {
         let allocator = GcAllocator::new().expect("GcAllocator not initialized");
         let handle = ptr.into();
-        let mut root = Box::new_in(NonNullGc::from_ref(T::as_object(&handle)), allocator);
+        let mut root = Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
         // An incremental collection which is already under way won't look at
         // the new root again unless it is told about the write
         write_barrier(&mut *root);
@@ -229,6 +229,12 @@ where
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer.
     pub fn as_gc(&self) -> Gc<T> {
         self.handle.as_gc()
+    }
+
+    /// The object, or `None` if it is a `UnityEngine.Object` which was
+    /// destroyed, see [`Gc::as_alive`]. Its managed half stays valid either way
+    pub fn as_alive(&self) -> Option<NonNullGc<T>> {
+        self.as_gc().as_alive()
     }
 
     /// Returns a weak reference to the underlying [`Gc<T>`] pointer, wrapped in
