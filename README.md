@@ -19,7 +19,7 @@ Despite its name and initial target and scope, this library supports modding mos
 | `unity2018`    | Unity 2018 (legacy alias) |
 
 Exactly one version feature must be enabled. The default is `il2cpp_v31`.
-For v39, disable default features and enable `il2cpp_v39`, which always generates bindings.
+`il2cpp_v29` and `il2cpp_v39` always generate bindings; to use either, disable default features first.
 
 ### Unity versions
 
@@ -107,6 +107,10 @@ See more info here [<https://www.hboehm.info/ismm/04tutorial.pdf>].
 
 `SafePtr<T>` is what actually solves the dangling-pointer problem. It roots the object so it's guaranteed to survive for as long as the `SafePtr<T>` (or any of its clones) exists. It's cheap to `Clone` and safe to hold across collections, store in a struct, or share across threads. Reach for it whenever you need to keep an object alive past the call. It is safe to `Send` and `Sync`, as it is an `Arc` under the hood.
 
+A Unity object can also be destroyed (`Object.Destroy`) while its managed half is still alive, which is what C#'s `obj == null` checks for. `Gc::as_alive` returns `None` for both a null pointer and a destroyed object.
+
+To use il2cpp from a thread you create, attach it with `thread::spawn_attached`, or `thread::run_attached` to `.await` the result.
+
 ```rust
 use quest_hook::libil2cpp::{Gc, Il2CppObject, SafePtr};
 
@@ -183,7 +187,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 |---------|---------|-------------|
 | `il2cpp_v39` | | Target il2cpp metadata v39 (Unity 6000.3) |
 | `il2cpp_v31` | ✓ | Target il2cpp from Unity 2021+ |
-| `il2cpp_v29` | | Target il2cpp from Unity 2019–2020 |
+| `il2cpp_v29` | | Target il2cpp from Unity 2019–2020. Enables `bindgen` |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
