@@ -41,6 +41,7 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `Il2CppString` | Managed UTF-16 string |
 | `Il2CppChar` | A C# `char`: one UTF-16 code unit |
 | `Il2CppArray<T>` | Managed array |
+| `Il2CppList<T>` | Managed `System.Collections.Generic.List<T>` |
 | `Il2CppException` | Managed exception returned from method invocations |
 | `MethodInfo` | Metadata for a single managed method |
 | `FieldInfo` | Metadata for a single managed field |
@@ -115,6 +116,7 @@ libil2cpp/
 │   ├── exception.rs      # Il2CppException
 │   ├── field_info.rs     # FieldInfo
 │   ├── gc.rs             # Gc<T> garbage-collected pointer
+│   ├── list.rs           # Il2CppList<T>
 │   ├── method_info.rs    # MethodInfo, Result, Void
 │   ├── object.rs         # Il2CppObject
 │   ├── string.rs         # Il2CppString
