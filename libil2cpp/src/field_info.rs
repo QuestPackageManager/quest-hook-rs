@@ -55,21 +55,7 @@ impl FieldInfo {
         T: Type,
     {
         self.assert_is_in(instance);
-        // `load_unchecked` copies the field's size into a `T::Held`, so the
-        // two have to agree, not just be assignable
-        let class = self.ty().class();
-        let (matches, size) = if class.is_value_type() {
-            (T::matches_value_argument(self.ty()), class.value_size())
-        } else {
-            (
-                T::class().is_assignable_from(class),
-                size_of::<*const c_void>(),
-            )
-        };
-        assert!(
-            matches && size_of::<T::Held<'a>>() == size,
-            "T does not match {self:?}'s type"
-        );
+        self.assert_holds::<T>();
         unsafe { self.load_unchecked::<T>(instance) }
     }
 
@@ -95,6 +81,27 @@ impl FieldInfo {
             T::CLASS_NAME
         );
         unsafe { val.assume_init() }
+    }
+
+    /// Asserts that values of the field are held as `T::Held`. Loading copies
+    /// the field's size into one, so the two have to agree, not just be
+    /// assignable
+    fn assert_holds<T: Type>(&self) {
+        let class = self.ty().class();
+        let (matches, size) = if class.is_value_type() {
+            (T::matches_value_argument(self.ty()), class.value_size())
+        } else {
+            (
+                // not just assignable: a `ByRef` has the class of its target,
+                // but points to a variable rather than to the object
+                T::matches_reference_parameter(self.ty()),
+                size_of::<*const c_void>(),
+            )
+        };
+        assert!(
+            matches && size_of::<T::Held<'static>>() == size,
+            "T does not match {self:?}'s type"
+        );
     }
 
     /// Asserts that the field is stored in `instance`: anywhere else, its

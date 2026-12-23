@@ -1,6 +1,6 @@
 use crate::{
     Il2CppClass, Il2CppException, Il2CppObject, Il2CppReflectionMethod, Il2CppReflectionType,
-    Il2CppString, Il2CppType, MethodInfo,
+    Il2CppString, Il2CppType, MethodInfo, RefType,
 };
 
 /// Trait implemented by Rust types that are also C# types
@@ -148,8 +148,9 @@ pub(crate) unsafe fn is_invalid_null<T: Type>(held: *const T::Held<'_>) -> bool 
     T::HELD_NON_NULL && unsafe { held.cast::<*const ()>().read() }.is_null()
 }
 
-// implement type for pointers
-unsafe impl<T: Type> Type for *mut T {
+// Pointers to reference types are how variables of them are held. C# holds
+// value types themselves, so a pointer to one is not a value of any type here
+unsafe impl<T: RefType> Type for *mut T {
     type Held<'a> = Option<&'a mut T>;
     type HeldRaw = *mut T;
 
@@ -173,10 +174,10 @@ unsafe impl<T: Type> Type for *mut T {
     }
 
     fn matches_value_parameter(ty: &Il2CppType) -> bool {
-        T::matches_value_argument(ty)
+        T::matches_value_parameter(ty)
     }
 }
-unsafe impl<T: Type> Type for *const T {
+unsafe impl<T: RefType> Type for *const T {
     type Held<'a> = Option<&'a mut T>;
     type HeldRaw = *mut T;
 
@@ -200,7 +201,7 @@ unsafe impl<T: Type> Type for *const T {
     }
 
     fn matches_value_parameter(ty: &Il2CppType) -> bool {
-        T::matches_value_argument(ty)
+        T::matches_value_parameter(ty)
     }
 }
 
