@@ -3,6 +3,7 @@ use std::fmt::{self, Debug, Formatter};
 use std::ops::{Deref, DerefMut, FromResidual, Not, Try};
 use std::ptr::NonNull;
 
+use crate::typecheck::ty::receiver_behind;
 use crate::{Il2CppClass, RefType, SafePtr, Type};
 
 /// Error returned by the runtime-checked casts, [`Gc::cast`],
@@ -266,6 +267,13 @@ where
 
     fn class() -> &'static crate::Il2CppClass {
         T::class()
+    }
+
+    unsafe fn receiver(
+        this: *mut std::ffi::c_void,
+        method: &crate::MethodInfo,
+    ) -> *mut std::ffi::c_void {
+        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn type_() -> &'static crate::Il2CppType {
@@ -652,6 +660,13 @@ where
 
     fn class() -> &'static crate::Il2CppClass {
         T::class()
+    }
+
+    unsafe fn receiver(
+        this: *mut std::ffi::c_void,
+        method: &crate::MethodInfo,
+    ) -> *mut std::ffi::c_void {
+        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn type_() -> &'static crate::Il2CppType {

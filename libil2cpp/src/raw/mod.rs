@@ -114,8 +114,17 @@ pub unsafe fn unbox<T: ValueType>(object: &Il2CppObject) -> T {
 ///
 /// `Object::Box` (the underlying il2cpp function) allocates memory for the
 /// boxed object, so the returned pointer is managed by the il2cpp GC
+///
+/// # Panics
+/// Panics if `T` is a reference held by value, such as a [`Gc`], which boxing
+/// doesn't change
 #[inline]
 pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
+    assert!(
+        T::class().is_value_type(),
+        "{} is not a value type",
+        std::any::type_name::<T>()
+    );
     // TODO: WrapRaw for T?
     let object = unsafe {
         functions::value_box(

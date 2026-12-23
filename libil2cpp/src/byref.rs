@@ -1,6 +1,7 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
+use crate::typecheck::ty::receiver_behind;
 use crate::{Argument, Type, write_barrier};
 
 /// TODO: Add lifetime param
@@ -82,6 +83,13 @@ where
 
     fn class() -> &'static crate::Il2CppClass {
         <T as Type>::class()
+    }
+
+    unsafe fn receiver(
+        this: *mut std::ffi::c_void,
+        method: &crate::MethodInfo,
+    ) -> *mut std::ffi::c_void {
+        unsafe { receiver_behind::<T>(this, method) }
     }
 
     fn type_() -> &'static crate::Il2CppType {
