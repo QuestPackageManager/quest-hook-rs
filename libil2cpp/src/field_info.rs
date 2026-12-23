@@ -276,6 +276,12 @@ impl FieldInfo {
         self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_STATIC != 0
     }
 
+    /// Whether [`name`](Self::name) is `name`, without converting it
+    pub(crate) fn has_name(&self, name: &str) -> bool {
+        // SAFETY: il2cpp's names are valid C strings
+        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
+    }
+
     /// Name of the field
     pub fn name(&self) -> Cow<'_, str> {
         let name = self.raw().name;

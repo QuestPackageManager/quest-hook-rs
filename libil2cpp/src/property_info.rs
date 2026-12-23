@@ -98,6 +98,12 @@ impl PropertyInfo {
         unsafe { MethodInfo::wrap_ptr(self.raw().set) }
     }
 
+    /// Whether [`name`](Self::name) is `name`, without converting it
+    pub(crate) fn has_name(&self, name: &str) -> bool {
+        // SAFETY: il2cpp's names are valid C strings
+        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
+    }
+
     /// Name of the property
     pub fn name(&self) -> Cow<'_, str> {
         let name = self.raw().name;

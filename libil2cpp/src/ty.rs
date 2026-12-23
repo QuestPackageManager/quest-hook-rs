@@ -332,7 +332,7 @@ impl Il2CppReflectionType {
         unsafe { Il2CppType::wrap(&*self.raw().type_) }
     }
 
-    /// Instanciates a generic type template with the provided generic
+    /// Instantiates a generic type template with the provided generic
     /// arguments
     pub fn make_generic<G>(&self) -> Result<Option<&Self>, Gc<Il2CppException>>
     where
@@ -341,7 +341,7 @@ impl Il2CppReflectionType {
         self.make_generic_with(&G::classes())
     }
 
-    /// Instanciates a generic type template with generic arguments found at
+    /// Instantiates a generic type template with generic arguments found at
     /// runtime (e.g. via [`Il2CppClass::find`](crate::Il2CppClass::find))
     /// rather than a compile-time `G: Generics`
     pub fn make_generic_with(

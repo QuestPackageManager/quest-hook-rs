@@ -3,7 +3,7 @@ use std::ffi::{CStr, CString};
 use std::fmt::Display;
 use std::marker::PhantomData;
 use std::mem::transmute;
-use std::{fmt, ptr, slice, vec};
+use std::{fmt, ptr, slice};
 
 use crate::{
     Argument, Arguments, FieldInfo, Gc, Generics, Il2CppException, Il2CppType, MethodInfo,
@@ -36,7 +36,7 @@ impl Il2CppClass {
                 namespace: namespace.into(),
                 name: name.into(),
             };
-            if let Some(class) = cache::CLASS_CACHE.with(|c| c.borrow().get(&key).copied()) {
+            if let Some(class) = cache::CLASS_CACHE.read().unwrap().get(&key).copied() {
                 debug!("cache hit");
                 return Some(class);
             }
@@ -71,7 +71,10 @@ impl Il2CppClass {
                 debug!("class found: {class}", class = class);
 
                 #[cfg(feature = "cache")]
-                cache::CLASS_CACHE.with(move |c| c.borrow_mut().insert(key.into(), class));
+                cache::CLASS_CACHE
+                    .write()
+                    .unwrap()
+                    .insert(key.into(), class);
 
                 return Some(class);
             }
@@ -231,7 +234,7 @@ impl Il2CppClass {
             );
             debug!("R::matches(mi.return_ty()): {}", R::matches(mi.return_ty()));
             debug!("");
-            mi.name() == name
+            mi.has_name(name)
                 && T::matches(mi)
                 && P::matches_method(mi)
                 && R::matches(mi.return_ty())
@@ -254,10 +257,10 @@ impl Il2CppClass {
         let mut matching = candidates.into_iter();
         match (matching.next(), matching.next()) {
             // one method found
-            (Some(mi), None) | (None, Some(mi)) => Ok(mi),
+            (Some(mi), None) => Ok(mi),
             // multiple methods found
             (Some(mi1), Some(mi2)) => {
-                let found: Vec<FindMethodParameters> = vec![mi1, mi2]
+                let found: Vec<FindMethodParameters> = [mi1, mi2]
                     .into_iter()
                     .chain(matching)
                     .map(|mi| FindMethodParameters {
@@ -310,7 +313,7 @@ impl Il2CppClass {
             let mut matching = c
                 .methods()
                 .iter()
-                .filter(|mi| mi.name() == name && mi.parameters().len() == parameters_count)
+                .filter(|mi| mi.has_name(name) && mi.parameters().len() == parameters_count)
                 .copied();
 
             match (matching.next(), matching.next()) {
@@ -318,7 +321,7 @@ impl Il2CppClass {
                 (Some(mi), None) => return Ok(mi),
                 // multiple matches
                 (Some(mi), Some(mi2)) => {
-                    let found = vec![mi, mi2]
+                    let found = [mi, mi2]
                         .into_iter()
                         .chain(matching)
                         .map(|mi| FindMethodParameters {
@@ -420,17 +423,15 @@ impl Il2CppClass {
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/find.cpp#L426-L457>
     #[crate::instrument(level = "debug")]
     pub fn find_field(&self, name: &str) -> Option<&FieldInfo> {
-        for c in self.hierarchy() {
-            let mut matching = c.fields().iter().filter(|fi| fi.name() == name);
+        let find = || {
+            self.hierarchy()
+                .find_map(|c| c.fields().iter().find(|fi| fi.has_name(name)))
+        };
 
-            match matching.next() {
-                // If we have no matches, we continue to the parent
-                None => continue,
-                Some(fi) => return Some(fi),
-            }
-        }
-
-        None
+        #[cfg(feature = "cache")]
+        return cache::FIELD_CACHE.get_or_find(self, name, find);
+        #[cfg(not(feature = "cache"))]
+        find()
     }
 
     /// Find a property belonging to the class or its parents by name
@@ -438,17 +439,15 @@ impl Il2CppClass {
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/find.cpp#L390-L419>
     #[crate::instrument(level = "debug")]
     pub fn find_property(&self, name: &str) -> Option<&PropertyInfo> {
-        for c in self.hierarchy() {
-            let mut matching = c.properties().iter().filter(|pi| pi.name() == name);
+        let find = || {
+            self.hierarchy()
+                .find_map(|c| c.properties().iter().find(|pi| pi.has_name(name)))
+        };
 
-            match matching.next() {
-                // If we have no matches, we continue to the parent
-                None => continue,
-                Some(pi) => return Some(pi),
-            }
-        }
-
-        None
+        #[cfg(feature = "cache")]
+        return cache::PROPERTY_CACHE.get_or_find(self, name, find);
+        #[cfg(not(feature = "cache"))]
+        find()
     }
 
     /// Every method declared on `self` or any of its parents, in hierarchy
@@ -458,7 +457,7 @@ impl Il2CppClass {
         self.hierarchy().flat_map(|c| c.methods().iter().copied())
     }
 
-    /// Instanciates a generic class template with the provided generic
+    /// Instantiates a generic class template with the provided generic
     /// arguments
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/types.cpp#L113-L133>
@@ -469,7 +468,7 @@ impl Il2CppClass {
         self.make_generic_with(&G::classes())
     }
 
-    /// Instanciates a generic class template with generic arguments found
+    /// Instantiates a generic class template with generic arguments found
     /// at runtime (e.g. via [`find`](Self::find)) rather than a
     /// compile-time `G: Generics`.
     pub fn make_generic_with(
@@ -485,7 +484,7 @@ impl Il2CppClass {
         }
     }
 
-    /// Instanciates an object of the class
+    /// Instantiates an object of the class
     #[rustfmt::skip]
     pub fn instantiate<T>(&self) -> &'static mut T
     where
@@ -569,6 +568,12 @@ impl Il2CppClass {
     pub(crate) fn expect_field(&self, name: &str) -> &FieldInfo {
         self.find_field(name)
             .unwrap_or_else(|| panic!("{self} has no field {name}"))
+    }
+
+    /// Whether [`name`](Self::name) is `name`, without converting it
+    pub(crate) fn has_name(&self, name: &str) -> bool {
+        // SAFETY: il2cpp's names are valid C strings
+        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
     }
 
     /// Name of the class
@@ -692,7 +697,7 @@ impl Il2CppClass {
     pub fn find_nested(&self, name: &str) -> Option<&'static Self> {
         self.nested_types()
             .iter()
-            .find(|c| c.name() == name)
+            .find(|c| c.has_name(name))
             .copied()
     }
 
@@ -1117,7 +1122,7 @@ where
         let generics = G::classes();
 
         let candidates = self.class.hierarchy_methods().filter_map(|mi| {
-            let is_candidate = mi.name() == self.name
+            let is_candidate = mi.has_name(self.name)
                 // any method is fine unless the caller specifically asked
                 // for a static one
                 && (mi.is_static() || !static_only)
@@ -1198,11 +1203,11 @@ where
             // Keyed on the class itself: generic instances and nested
             // classes can share a namespace and name
             let key = cache::MethodCacheKey {
-                class: self.class,
+                class: self.class.into(),
                 name: self.name.into(),
                 ty,
             };
-            if let Some(method) = cache::METHOD_CACHE.with(|c| c.borrow().get(&key).copied()) {
+            if let Some(method) = cache::METHOD_CACHE.read().unwrap().get(&key).copied() {
                 debug!("cache hit");
                 return Ok(method);
             }
@@ -1213,7 +1218,10 @@ where
         let method = self.resolve_caller_method::<R>(static_only)?;
 
         #[cfg(feature = "cache")]
-        cache::METHOD_CACHE.with(move |c| c.borrow_mut().insert(key.into(), method));
+        cache::METHOD_CACHE
+            .write()
+            .unwrap()
+            .insert(key.into(), method);
 
         Ok(method)
     }
@@ -1223,8 +1231,10 @@ where
 mod cache {
     use std::any::TypeId;
     use std::borrow::{Borrow, Cow};
-    use std::cell::RefCell;
     use std::collections::HashMap;
+    use std::sync::{LazyLock, RwLock};
+
+    use super::{FieldInfo, Il2CppClass, MethodInfo, PropertyInfo};
 
     #[derive(PartialEq, Eq, Hash)]
     pub(super) struct ClassCacheKey<'a> {
@@ -1251,7 +1261,7 @@ mod cache {
 
     #[derive(PartialEq, Eq, Hash)]
     pub(super) struct MethodCacheKey<'a> {
-        pub(super) class: *const super::Il2CppClass,
+        pub(super) class: ClassAddress,
         pub(super) name: Cow<'a, str>,
         pub(super) ty: TypeId,
     }
@@ -1272,9 +1282,60 @@ mod cache {
         }
     }
 
-    thread_local! {
-        pub(super) static CLASS_CACHE: RefCell<HashMap<StaticClassCacheKey, &'static super::Il2CppClass>> = Default::default();
-        pub(super) static METHOD_CACHE: RefCell<HashMap<StaticMethodCacheKey, &'static super::MethodInfo>> = Default::default();
+    /// Address of a class, which il2cpp never frees or moves
+    #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+    pub(super) struct ClassAddress(usize);
+
+    impl From<&Il2CppClass> for ClassAddress {
+        fn from(class: &Il2CppClass) -> Self {
+            Self(std::ptr::from_ref(class) as usize)
+        }
+    }
+
+    // Shared between threads, so that each lookup is only done once. No lock is
+    // held while calling il2cpp
+    type Cache<K, V> = LazyLock<RwLock<HashMap<K, &'static V>>>;
+
+    pub(super) static CLASS_CACHE: Cache<StaticClassCacheKey, Il2CppClass> =
+        LazyLock::new(Default::default);
+    pub(super) static METHOD_CACHE: Cache<StaticMethodCacheKey, MethodInfo> =
+        LazyLock::new(Default::default);
+    pub(super) static FIELD_CACHE: MemberCache<FieldInfo> = MemberCache::new();
+    pub(super) static PROPERTY_CACHE: MemberCache<PropertyInfo> = MemberCache::new();
+
+    /// Members found by name in a class or its parents
+    pub(super) struct MemberCache<T: 'static>(
+        LazyLock<RwLock<HashMap<ClassAddress, HashMap<Box<str>, &'static T>>>>,
+    );
+
+    impl<T> MemberCache<T> {
+        const fn new() -> Self {
+            Self(LazyLock::new(Default::default))
+        }
+
+        pub(super) fn get_or_find<'a>(
+            &self,
+            class: &'a Il2CppClass,
+            name: &str,
+            find: impl FnOnce() -> Option<&'a T>,
+        ) -> Option<&'a T> {
+            let address = class.into();
+            let members = self.0.read().unwrap();
+            if let Some(member) = members.get(&address).and_then(|m| m.get(name)) {
+                return Some(member);
+            }
+            drop(members);
+
+            // SAFETY: il2cpp never frees a class, or its members
+            let member: &'static T = unsafe { &*std::ptr::from_ref(find()?) };
+            self.0
+                .write()
+                .unwrap()
+                .entry(address)
+                .or_default()
+                .insert(name.into(), member);
+            Some(member)
+        }
     }
 }
 
@@ -1494,6 +1555,11 @@ mod tests {
         let derived = fake_class_with_vtable(0, Some(base), &[], &[], &[], []);
 
         assert_eq!(derived.find_property("Health").unwrap().name(), "Health");
+        // from the cache, if there is one
+        assert!(ptr::eq(
+            derived.find_property("Health").unwrap(),
+            &base.properties()[0]
+        ));
         assert!(derived.find_property("Missing").is_none());
     }
 
