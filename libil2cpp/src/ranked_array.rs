@@ -1,3 +1,4 @@
+use crate::array::element_class;
 use crate::{Il2CppArray, Il2CppClass, Il2CppObject, Il2CppType, Type, WrapRaw, raw};
 
 /// A rectangular managed array, e.g. `RankedArray<i32, 2>` for `int[,]`.
@@ -80,7 +81,7 @@ unsafe impl<T: Type, const RANK: u32> Type for RankedArray<T, RANK> {
             (1..=255).contains(&RANK),
             "invalid IL2CPP array rank {RANK}"
         );
-        let element = T::class().raw();
+        let element = element_class::<T>().raw();
         let class = if RANK == 1 {
             unsafe { raw::bounded_array_class_get(element, RANK, true) }
         } else {

@@ -4,7 +4,33 @@ use std::ops::{Deref, DerefMut};
 use std::{fmt, ptr, slice};
 
 use crate::typecheck::ty::is_invalid_null;
-use crate::{Gc, Il2CppClass, Il2CppObject, Type, WrapRaw, raw, write_barrier};
+use crate::{Gc, Il2CppClass, Il2CppObject, RefType, Type, WrapRaw, raw, write_barrier};
+
+/// Class of the elements of an array of `T`
+///
+/// # Panics
+///
+/// Panics if the elements aren't stored as `T::Held`, so that every array of
+/// `T` whose class was checked can be accessed as a slice of them
+pub(crate) fn element_class<T: Type>() -> &'static Il2CppClass {
+    let class = T::class();
+    let (matches, size) = if class.is_value_type() {
+        (T::matches_value_argument(class.ty()), class.value_size())
+    } else {
+        (
+            T::matches_reference_argument(class.ty()),
+            size_of::<*const Il2CppObject>(),
+        )
+    };
+    let held = size_of::<T::Held<'static>>();
+    assert!(
+        matches && held == size,
+        "{} takes up {held} bytes, but can't be stored in an array of {class}, whose elements \
+         take up {size}",
+        std::any::type_name::<T::Held<'static>>()
+    );
+    class
+}
 
 /// An il2cpp array
 #[repr(transparent)]
@@ -12,6 +38,10 @@ pub struct Il2CppArray<T: Type>(raw::Il2CppArray, PhantomData<[T]>);
 
 impl<T: Type> Il2CppArray<T> {
     /// Creates an array from an iterator
+    ///
+    /// # Panics
+    ///
+    /// Panics if `T` doesn't have the layout il2cpp gives the array's elements
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L38-L57>
     pub fn new<'a, I>(items: I) -> Gc<Self>
@@ -21,9 +51,7 @@ impl<T: Type> Il2CppArray<T> {
     {
         let items = items.into_iter();
         let len = items.len();
-        let arr = unsafe { raw::array_new(T::class().raw(), len) }.unwrap();
-        let data_ptr =
-            ((arr as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize)) as *mut T::Held<'a>;
+        let (arr, data_ptr) = Self::allocate::<T::Held<'a>>(len);
         unsafe { Self::fill(data_ptr, len, items) };
         unsafe { Self::wrap_mut(arr).into() }
     }
@@ -35,19 +63,39 @@ impl<T: Type> Il2CppArray<T> {
     /// exclusive access a freshly created or claimed value would have), this
     /// only ever copies each reference's pointer into the array, so a plain
     /// shared `&T` is enough.
+    ///
+    /// Only for reference types, as value types are stored in the array
+    /// themselves:
+    ///
+    /// ```compile_fail,E0271
+    /// let _ = libil2cpp::Il2CppArray::<i32>::of_refs([&1, &2]);
+    /// ```
     pub fn of_refs<'a, I>(items: I) -> Gc<Self>
     where
+        T: RefType,
         I: IntoIterator<Item = &'a T>,
         I::IntoIter: ExactSizeIterator<Item = &'a T>,
         'static: 'a,
     {
         let items = items.into_iter();
         let len = items.len();
-        let arr = unsafe { raw::array_new(T::class().raw(), len) }.unwrap();
-        let data_ptr =
-            ((arr as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize)) as *mut &'a T;
+        let (arr, data_ptr) = Self::allocate::<&'a T>(len);
         unsafe { Self::fill(data_ptr, len, items) };
         unsafe { Self::wrap_mut(arr).into() }
+    }
+
+    /// Allocates an array of `len` elements, each held as a `V`, returning it
+    /// with a pointer to its data
+    fn allocate<V>(len: usize) -> (&'static mut raw::Il2CppArray, *mut V) {
+        let arr = unsafe { raw::array_new(element_class::<T>().raw(), len) }.unwrap();
+        // SAFETY: the elements follow the header in the same allocation
+        let data = unsafe {
+            ptr::from_mut(arr)
+                .cast::<u8>()
+                .add(raw::kIl2CppSizeOfArray)
+                .cast()
+        };
+        (arr, data)
     }
 
     /// Stores `value` at `index`, telling the GC about it
@@ -186,7 +234,7 @@ unsafe impl<T: Type> Type for Il2CppArray<T> {
     const CLASS_NAME: &'static str = "Array";
 
     fn class() -> &'static Il2CppClass {
-        let class = unsafe { raw::array_class_get(T::class().raw(), 1) };
+        let class = unsafe { raw::array_class_get(element_class::<T>().raw(), 1) };
         unsafe { Il2CppClass::wrap(class) }
     }
 
@@ -262,7 +310,7 @@ impl<T: Type> DerefMut for Il2CppArray<T> {
 mod serde {
     use crate::Gc;
 
-    use super::{Il2CppArray, PhantomData, Type, WrapRaw, fmt, ptr, raw};
+    use super::{Il2CppArray, PhantomData, Type, WrapRaw, fmt, ptr};
 
     use crate::write_barrier;
     use serde::de::{Deserialize, Deserializer, Error, SeqAccess, Visitor};
@@ -278,9 +326,7 @@ mod serde {
         where
             A: SeqAccess<'de>,
         {
-            let arr = unsafe { raw::array_new(T::class().raw(), len) }.unwrap();
-            let data_ptr = ((arr as *mut _ as isize) + (raw::kIl2CppSizeOfArray as isize))
-                as *mut T::Held<'de>;
+            let (arr, data_ptr) = Il2CppArray::<T>::allocate::<T::Held<'de>>(len);
             for i in 0..len {
                 unsafe {
                     let ptr = data_ptr.add(i);
