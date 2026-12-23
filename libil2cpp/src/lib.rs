@@ -149,6 +149,7 @@ mod gc_alloc;
 )]
 mod parameter_info;
 pub mod raw;
+mod str;
 mod string;
 pub mod thread;
 mod ty;
@@ -174,6 +175,7 @@ pub use parameter_info::ParameterInfo;
 pub use property_info::PropertyInfo;
 pub use ranked_array::RankedArray;
 pub use raw::{IL2CPP_BINARY, WrapRaw, unbox, value_box_alloc};
+pub use str::{Il2CppStr, Il2CppStrPattern};
 pub use string::Il2CppString;
 pub use ty::{Builtin, Il2CppReflectionType, Il2CppType};
 pub use typecheck::callee::{Parameter, Parameters, Return, ThisParameter};

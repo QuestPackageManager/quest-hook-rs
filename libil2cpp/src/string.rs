@@ -1,13 +1,17 @@
 use std::convert::{Infallible, TryFrom};
 use std::fmt;
 use std::hash::{Hash, Hasher};
-use std::ops::{Deref, DerefMut};
+use std::ops::Deref;
 use std::str::FromStr;
 use std::string::FromUtf16Error;
 
-use crate::{Gc, Il2CppObject, WrapRaw, raw};
+use crate::{Arguments, Gc, Il2CppObject, Il2CppStr, RefType, Returned, WrapRaw, raw};
 
 /// An il2cpp string
+///
+/// This dereferences to [`Il2CppStr`], which has methods such as
+/// [`starts_with`](Il2CppStr::starts_with). It is also an [`Il2CppObject`], see
+/// [`as_object`](crate::RefType::as_object).
 #[repr(transparent)]
 pub struct Il2CppString(raw::Il2CppString);
 
@@ -32,14 +36,22 @@ impl Il2CppString {
         unsafe { Self::wrap_mut(raw::string_new_utf16(units.as_ptr(), len)).into() }
     }
 
-    /// Number of UTF-16 code units in the string, as C#'s `Length`
-    pub fn len(&self) -> usize {
-        self.as_utf16().len()
+    /// Invokes the method with the given name, see [`Il2CppObject::invoke`]
+    pub fn invoke<A, R, const N: usize>(&mut self, name: &str, args: A) -> crate::Result<R>
+    where
+        A: Arguments<N>,
+        R: Returned,
+    {
+        self.as_object_mut().invoke(name, args)
     }
 
-    /// Whether the string is empty
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
+    /// Invokes the `void` method with the given name, see
+    /// [`Il2CppObject::invoke_void`]
+    pub fn invoke_void<A, const N: usize>(&mut self, name: &str, args: A) -> crate::Result<()>
+    where
+        A: Arguments<N>,
+    {
+        self.as_object_mut().invoke_void(name, args)
     }
 
     /// Converts the string to a Rust string, returning an error if its utf-16
@@ -57,16 +69,7 @@ impl Il2CppString {
         String::from_utf16_lossy(self.as_utf16())
     }
 
-    /// Returns the string's utf-16 data as a slice, which has the standard
-    /// library's methods to search, compare and join it:
-    ///
-    /// ```no_run
-    /// # use libil2cpp::Il2CppString;
-    /// # fn f(a: &Il2CppString, b: &Il2CppString) {
-    /// let is_prefix = a.as_utf16().starts_with(b.as_utf16());
-    /// let joined = Il2CppString::from_utf16(&[a.as_utf16(), b.as_utf16()].concat());
-    /// # }
-    /// ```
+    /// Returns the string's utf-16 data as a slice
     pub fn as_utf16(&self) -> &[u16] {
         let raw = self.raw();
         unsafe { raw.chars.as_slice(raw.length as _) }
@@ -102,16 +105,10 @@ impl AsMut<Il2CppObject> for Il2CppString {
 }
 
 impl Deref for Il2CppString {
-    type Target = Il2CppObject;
+    type Target = Il2CppStr;
 
-    fn deref(&self) -> &Self::Target {
-        self.as_ref()
-    }
-}
-
-impl DerefMut for Il2CppString {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        self.as_mut()
+    fn deref(&self) -> &Il2CppStr {
+        Il2CppStr::new(self.as_utf16())
     }
 }
 
