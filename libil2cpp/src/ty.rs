@@ -9,12 +9,11 @@ use crate::raw::{
     Il2CppTypeEnum_IL2CPP_TYPE_ARRAY, Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN,
     Il2CppTypeEnum_IL2CPP_TYPE_CHAR, Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST,
     Il2CppTypeEnum_IL2CPP_TYPE_I1, Il2CppTypeEnum_IL2CPP_TYPE_I2, Il2CppTypeEnum_IL2CPP_TYPE_I4,
-    Il2CppTypeEnum_IL2CPP_TYPE_I8, Il2CppTypeEnum_IL2CPP_TYPE_MVAR,
-    Il2CppTypeEnum_IL2CPP_TYPE_OBJECT, Il2CppTypeEnum_IL2CPP_TYPE_PTR,
-    Il2CppTypeEnum_IL2CPP_TYPE_R4, Il2CppTypeEnum_IL2CPP_TYPE_R8,
+    Il2CppTypeEnum_IL2CPP_TYPE_I8, Il2CppTypeEnum_IL2CPP_TYPE_OBJECT,
+    Il2CppTypeEnum_IL2CPP_TYPE_PTR, Il2CppTypeEnum_IL2CPP_TYPE_R4, Il2CppTypeEnum_IL2CPP_TYPE_R8,
     Il2CppTypeEnum_IL2CPP_TYPE_STRING, Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
     Il2CppTypeEnum_IL2CPP_TYPE_U1, Il2CppTypeEnum_IL2CPP_TYPE_U2, Il2CppTypeEnum_IL2CPP_TYPE_U4,
-    Il2CppTypeEnum_IL2CPP_TYPE_U8, Il2CppTypeEnum_IL2CPP_TYPE_VAR, Il2CppTypeEnum_IL2CPP_TYPE_VOID,
+    Il2CppTypeEnum_IL2CPP_TYPE_U8, Il2CppTypeEnum_IL2CPP_TYPE_VOID,
 };
 use crate::{
     Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject, RefType, WrapRaw, raw,
@@ -65,9 +64,13 @@ impl Il2CppType {
     /// parameters against caller-supplied types possible at all - see
     /// [`Il2CppClass::find_method`](crate::Il2CppClass::find_method)'s
     /// generic-method substitution.
+    ///
+    /// Not available for Unity 2018, where the type only has an index into the
+    /// metadata of all generic parameters
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     pub fn generic_parameter_index(&self) -> Option<u16> {
         let ty = self.raw().type_();
-        if ty != Il2CppTypeEnum_IL2CPP_TYPE_VAR && ty != Il2CppTypeEnum_IL2CPP_TYPE_MVAR {
+        if ty != raw::Il2CppTypeEnum_IL2CPP_TYPE_VAR && ty != raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR {
             return None;
         }
 
@@ -92,13 +95,6 @@ impl Il2CppType {
                     v39_metadata::generic_container_index_size(),
                 )
             })
-        }
-
-        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-        {
-            // No handle indirection on these versions - the union holds the
-            // index directly.
-            Some(unsafe { self.raw().data.genericParameterIndex } as u16)
         }
     }
 }
@@ -163,7 +159,10 @@ pub(crate) mod v39_metadata {
 
 /// A leaked generic parameter record at position `num`, in the layout of the
 /// selected metadata version, for use as a handle
-#[cfg(test)]
+#[cfg(all(
+    test,
+    any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29")
+))]
 pub(crate) fn fake_generic_parameter_record(num: u16) -> *const std::ffi::c_void {
     #[cfg(feature = "il2cpp_v39")]
     {
@@ -244,7 +243,7 @@ macro_rules! builtins {
         pub enum Builtin {
             $(
                 #[doc = concat!("`", $name, "`")]
-                $variant = $const as u32,
+                $variant = $const as _,
             )*
         }
 
@@ -417,6 +416,7 @@ mod tests {
 
     use super::*;
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     fn fake_generic_param_type(kind: raw::Il2CppTypeEnum, num: u16) -> raw::Il2CppType {
         let handle = fake_generic_parameter_record(num).cast();
 
@@ -426,20 +426,23 @@ mod tests {
         ty
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     #[test]
     fn generic_parameter_index_reads_an_mvar_placeholders_position() {
-        let raw = fake_generic_param_type(Il2CppTypeEnum_IL2CPP_TYPE_MVAR, 2);
+        let raw = fake_generic_param_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR, 2);
         let ty = unsafe { Il2CppType::wrap(&raw) };
         assert_eq!(ty.generic_parameter_index(), Some(2));
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     #[test]
     fn generic_parameter_index_reads_a_var_placeholders_position() {
-        let raw = fake_generic_param_type(Il2CppTypeEnum_IL2CPP_TYPE_VAR, 0);
+        let raw = fake_generic_param_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_VAR, 0);
         let ty = unsafe { Il2CppType::wrap(&raw) };
         assert_eq!(ty.generic_parameter_index(), Some(0));
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     #[test]
     fn generic_parameter_index_is_none_for_a_concrete_type() {
         let mut raw: raw::Il2CppType = unsafe { mem::zeroed() };

@@ -92,7 +92,7 @@ impl<T: Type> Il2CppArray<T> {
         let data = unsafe {
             ptr::from_mut(arr)
                 .cast::<u8>()
-                .add(raw::kIl2CppSizeOfArray)
+                .add(raw::kIl2CppSizeOfArray as _)
                 .cast()
         };
         (arr, data)
@@ -422,7 +422,10 @@ mod tests {
         }
 
         fn wrap<T: Type>(&mut self) -> &mut Il2CppArray<T> {
-            assert_eq!(std::mem::offset_of!(Self, data), raw::kIl2CppSizeOfArray);
+            assert_eq!(
+                std::mem::offset_of!(Self, data),
+                raw::kIl2CppSizeOfArray as _
+            );
             unsafe { Il2CppArray::wrap_mut(&mut *std::ptr::from_mut(self).cast()) }
         }
     }

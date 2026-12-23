@@ -154,6 +154,29 @@ impl MethodInfo {
         self.generic_container().map_or(0, |c| c.type_argc as u32)
     }
 
+    /// Position of `ty` in the method's own generic parameters, if it is one of
+    /// them
+    pub(crate) fn generic_parameter_position(&self, ty: &Il2CppType) -> Option<usize> {
+        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+        {
+            ty.generic_parameter_index().map(usize::from)
+        }
+
+        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+        {
+            if ty.raw().type_() != raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR {
+                return None;
+            }
+            // An index into the generic parameters of all types and methods,
+            // of which those of the method are next to each other
+            let index = unsafe { ty.raw().data.genericParameterIndex };
+            let container = self.generic_container()?;
+            usize::try_from(index - container.genericParameterStart)
+                .ok()
+                .filter(|&position| position < container.type_argc as usize)
+        }
+    }
+
     fn generic_container(&self) -> Option<&raw::Il2CppGenericContainer> {
         if !self.is_generic() {
             return None;
@@ -464,5 +487,34 @@ mod tests {
             unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
             2
         );
+    }
+}
+
+#[cfg(all(test, any(feature = "il2cpp_v24", feature = "unity2018")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generic_parameters_are_relative_to_the_methods_first() {
+        let mut container: raw::Il2CppGenericContainer = unsafe { std::mem::zeroed() };
+        container.type_argc = 2;
+        container.genericParameterStart = 70_000;
+        let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
+        method.set_is_generic(1);
+        method.__bindgen_anon_2.genericContainer = &container;
+        let method = unsafe { MethodInfo::wrap(&method) };
+
+        let position = |kind, index| {
+            let mut ty: raw::Il2CppType = unsafe { std::mem::zeroed() };
+            ty.set_type(kind);
+            ty.data.genericParameterIndex = index;
+            method.generic_parameter_position(unsafe { Il2CppType::wrap(&ty) })
+        };
+        let mvar = raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR;
+        assert_eq!(position(mvar, 70_000), Some(0));
+        assert_eq!(position(mvar, 70_001), Some(1));
+        assert_eq!(position(mvar, 70_002), None);
+        assert_eq!(position(mvar, 69_999), None);
+        assert_eq!(position(raw::Il2CppTypeEnum_IL2CPP_TYPE_I4, 70_000), None);
     }
 }

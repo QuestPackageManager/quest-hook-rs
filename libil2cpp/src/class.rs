@@ -927,9 +927,9 @@ where
     let mut param_tys = Vec::with_capacity(N);
     for param in mi.parameters() {
         let ty = param.ty();
-        let substituted = match ty.generic_parameter_index() {
+        let substituted = match mi.generic_parameter_position(ty) {
             Some(index) => {
-                let klass = *generics.get(index as usize)?;
+                let klass = *generics.get(index)?;
                 if ty.is_ref() {
                     klass.this_arg_ty()
                 } else {
@@ -1394,14 +1394,9 @@ mod tests {
             type_argc: type_args.len() as u32,
             type_argv: type_args.as_ptr().cast_mut(),
         });
-        raw::Il2CppGenericClass {
-            type_: ptr::null(),
-            context: raw::Il2CppGenericContext {
-                class_inst: inst,
-                method_inst: ptr::null(),
-            },
-            cached_class: ptr::null_mut(),
-        }
+        let mut class: raw::Il2CppGenericClass = unsafe { mem::zeroed() };
+        class.context.class_inst = inst;
+        class
     }
 
     /// A fake `int` - builtin types are the only ones [`Il2CppType::name`]
@@ -1618,6 +1613,7 @@ mod tests {
         );
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     fn fake_mvar_type(num: u16) -> &'static raw::Il2CppType {
         let handle = crate::ty::fake_generic_parameter_record(num).cast();
 
@@ -1627,6 +1623,7 @@ mod tests {
         leak(ty)
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     fn fake_generic_method_with_params(
         name: &'static CStr,
         params: &'static [*const raw::Il2CppType],
@@ -1638,6 +1635,7 @@ mod tests {
         unsafe { MethodInfo::wrap_ptr(leak(raw)) }.unwrap()
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     #[test]
     fn nested_generic_parameters_need_the_concrete_signature() {
         let t = fake_mvar_type(0);
@@ -1657,6 +1655,7 @@ mod tests {
         }
     }
 
+    #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     #[test]
     fn method_weight_none_when_generic_index_out_of_bounds() {
         let concrete = fake_class(0);

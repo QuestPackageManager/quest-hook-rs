@@ -8,7 +8,6 @@ mod gc;
 
 #[cfg(not(feature = "bindgen"))]
 #[cfg_attr(feature = "il2cpp_v31", path = "types_v31/mod.rs")]
-#[cfg_attr(feature = "il2cpp_v29", path = "types_v29.rs")]
 #[cfg_attr(feature = "il2cpp_v24", path = "types_v24.rs")]
 #[cfg_attr(feature = "unity2018", path = "types_2018.rs")]
 mod types;
@@ -164,9 +163,9 @@ pub unsafe fn fake_value_box<T: ValueType>(this: &T) -> *mut Il2CppObject {
 ///
 /// With the `bindgen` feature, this is instead generated directly from that
 /// header (added to `wrapper.h`), which is the same layout by construction;
-/// this hand-written copy only backs the vendored, pre-generated
-/// `types_v31`/`types_v24`/`types_2018` fallback used when `bindgen` is off.
-#[cfg(not(feature = "bindgen"))]
+/// this hand-written copy only backs the vendored, pre-generated `types_v31`
+/// used when `bindgen` is off. `types_v24` and `types_2018` have their own.
+#[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
 #[repr(C)]
 pub struct Il2CppGenericParameter {
     pub owner_index: i32,
@@ -191,9 +190,9 @@ pub struct Il2CppGenericParameter {
 ///
 /// With the `bindgen` feature, this is instead generated directly from that
 /// header, which is the same layout by construction; this hand-written copy
-/// only backs the vendored, pre-generated `types_v31`/`types_v24`/
-/// `types_2018` fallback used when `bindgen` is off.
-#[cfg(not(feature = "bindgen"))]
+/// only backs the vendored, pre-generated `types_v31` used when `bindgen` is
+/// off. `types_v24` and `types_2018` have their own.
+#[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
 #[repr(C)]
 pub struct Il2CppGenericContainer {
     pub owner_index: i32,
