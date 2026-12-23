@@ -32,26 +32,6 @@ impl Il2CppString {
         unsafe { Self::wrap_mut(raw::string_new_utf16(units.as_ptr(), len)).into() }
     }
 
-    /// Creates a new string of this one followed by `other`
-    pub fn concat(&self, other: &Self) -> Gc<Self> {
-        Self::from_utf16(&[self.as_utf16(), other.as_utf16()].concat())
-    }
-
-    /// Whether the string starts with `prefix`, comparing code units
-    pub fn starts_with(&self, prefix: &str) -> bool {
-        let mut units = self.as_utf16().iter().copied();
-        prefix.encode_utf16().all(|unit| units.next() == Some(unit))
-    }
-
-    /// Whether the string ends with `suffix`, comparing code units
-    pub fn ends_with(&self, suffix: &str) -> bool {
-        let units = self.as_utf16();
-        units
-            .len()
-            .checked_sub(suffix.encode_utf16().count())
-            .is_some_and(|start| units[start..].iter().copied().eq(suffix.encode_utf16()))
-    }
-
     /// Number of UTF-16 code units in the string, as C#'s `Length`
     pub fn len(&self) -> usize {
         self.as_utf16().len()
@@ -77,7 +57,16 @@ impl Il2CppString {
         String::from_utf16_lossy(self.as_utf16())
     }
 
-    /// Returns the string's utf-16 data as a slice
+    /// Returns the string's utf-16 data as a slice, which has the standard
+    /// library's methods to search, compare and join it:
+    ///
+    /// ```no_run
+    /// # use libil2cpp::Il2CppString;
+    /// # fn f(a: &Il2CppString, b: &Il2CppString) {
+    /// let is_prefix = a.as_utf16().starts_with(b.as_utf16());
+    /// let joined = Il2CppString::from_utf16(&[a.as_utf16(), b.as_utf16()].concat());
+    /// # }
+    /// ```
     pub fn as_utf16(&self) -> &[u16] {
         let raw = self.raw();
         unsafe { raw.chars.as_slice(raw.length as _) }
@@ -273,21 +262,5 @@ mod tests {
         assert_ne!(*a.get(), "h\u{e9}");
         assert_ne!(*c.get(), "h\u{e9}\u{1f3b5}");
         assert_eq!(a.get().len(), 4);
-    }
-
-    #[test]
-    fn matches_prefixes_and_suffixes() {
-        let s = FakeString::new("h\u{e9}llo");
-        let s = s.get();
-        for (affix, prefix, suffix) in [
-            ("", true, true),
-            ("h\u{e9}", true, false),
-            ("llo", false, true),
-            ("h\u{e9}llo", true, true),
-            ("h\u{e9}llo!", false, false),
-        ] {
-            assert_eq!(s.starts_with(affix), prefix, "{affix}");
-            assert_eq!(s.ends_with(affix), suffix, "{affix}");
-        }
     }
 }
