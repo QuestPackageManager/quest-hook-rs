@@ -1332,10 +1332,6 @@ mod tests {
             TypeId::of::<<ByRef<i32> as Arguments<1>>::Type>(),
             TypeId::of::<<i32 as Arguments<1>>::Type>()
         );
-        assert_ne!(
-            TypeId::of::<<ByRef<i32> as Returned>::Type>(),
-            TypeId::of::<<i32 as Returned>::Type>()
-        );
     }
 
     #[test]

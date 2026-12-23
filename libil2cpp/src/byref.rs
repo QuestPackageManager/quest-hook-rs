@@ -1,10 +1,20 @@
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
-use crate::{Argument, Returned, Type, write_barrier};
+use crate::{Argument, Type, write_barrier};
 
 /// TODO: Add lifetime param
 /// Wrapper type which implies the type is ``ByRef`` managed lifetime
+///
+/// This can be passed to methods, and received and returned by hooks. A method
+/// called from Rust can't return one, as il2cpp gives back a copy of what the
+/// `ref` it returned points to. Use `T` as the return type to receive that:
+///
+/// ```compile_fail,E0277
+/// # fn f(object: &mut libil2cpp::Il2CppObject) {
+/// let count: libil2cpp::ByRef<i32> = object.invoke("get_CountRef", ()).unwrap();
+/// # }
+/// ```
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/byref.hpp>
 #[repr(transparent)]
@@ -16,8 +26,8 @@ where
 pub type ByRefMut<T> = ByRef<T>;
 
 /// Trait alias for types that can be used with the `ByRef` wrapper.
-pub trait ReffableType: Type + Returned + Argument {}
-impl<T: Type + Returned + Argument> ReffableType for T {}
+pub trait ReffableType: Type + Argument {}
+impl<T: Type + Argument> ReffableType for T {}
 
 impl<'a, T> ByRef<T>
 where

@@ -395,21 +395,10 @@ where
         <&mut T as Returned>::from_object(object).into()
     }
 }
-// Can we even return refs?
-#[rustfmt::skip]
-unsafe impl<T> Returned for ByRef<T>
-where T: ReffableType,
-{
-    type Type = Self;
+// Not implemented for `ByRef<T>`: `runtime_invoke` follows a `ref` return
+// itself and gives back the value, boxed if it's a value type, so there is no
+// reference to return. `T` receives the value
 
-    fn matches(ty: &Il2CppType) -> bool {
-        T::matches_returned(ty)
-    }
-
-    fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
-    }
-}
 #[rustfmt::skip]
 unsafe impl<T> Returned for *mut T
 where
