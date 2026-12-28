@@ -62,6 +62,10 @@ name = "custom_type"
 crate-type = ["cdylib"]
 required-features = ["util"]
 [[example]]
+name = "typed_hook"
+crate-type = ["cdylib"]
+required-features = ["util"]
+[[example]]
 name = "hook_priority"
 crate-type = ["cdylib"]
 required-features = ["util", "flamingo"]

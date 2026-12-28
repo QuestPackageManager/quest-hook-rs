@@ -41,12 +41,52 @@ fn set_active_scene(scene: &mut Il2CppObject) -> bool {
 set_active_scene.install().unwrap();
 ```
 
-The macro accepts exactly three string-literal arguments: namespace, class name, and method name. It generates:
+It takes either the namespace, class name, and method name as string literals, or a [path to a method](#hookclassmethod). It generates:
 
 - A hidden inner function with the actual hook body.
 - A unit struct named after the function (in PascalCase).
 - A `static` instance of that struct with the same name as the function.
 - An impl of the `quest_hook::Hook` trait on the struct.
+
+### `#[hook(Class::Method)]`
+
+Hooks a method by its path, such as one from the `bs_cordl` bindings, and checks the hook's signature against it at compile time. This is the equivalent of beatsaber-hook's `MAKE_HOOK_MATCH`.
+
+```rust
+#[hook(PauseController::get_canPause)]
+fn can_pause(this: &mut PauseController) -> bool {
+    can_pause.original(this)
+}
+```
+
+Declaring the wrong type is an error at that type:
+
+```text
+error[E0277]: hook signature doesn't match the method it targets
+   | the method has `Gc<NoteData>` here, but the hook declares `Gc<SliderData>`
+```
+
+Only the C# type has to match, not how it is written: `Gc<T>`, `NonNullGc<T>`, `&mut T`, `Option<&mut T>` and `*mut T` are interchangeable, and the `Result` which bindings return counts as the type inside it.
+
+To opt out of the check:
+
+| Write | To skip checking |
+|-------|------------------|
+| `#[untyped]` on a parameter (or `this`) | that parameter's type; it still counts towards the number of parameters |
+| `#[hook(Class::Method, untyped_return)]` | the return type |
+| `#[hook(Class::Method, unchecked)]` | everything; `Method` doesn't have to exist in Rust |
+| `#[hook("Namespace", "Class", "Method")]` | everything, without needing a type for the class |
+
+`install` still looks for a method which the declared types can be used for, so an untyped parameter has to be a type C# could pass there: a base class such as `Il2CppObject`, or a `ValueTypePadding` of the right size.
+
+Bindings rename overloads and constructors, so give the C# name of those with `method`:
+
+```rust
+#[hook(SceneManager::LoadScene_Il2CppString1, method = "LoadScene")]
+fn load_scene(name: Gc<Il2CppString>) {
+    load_scene.original(name)
+}
+```
 
 ### `unsafe_impl_value_type!`
 

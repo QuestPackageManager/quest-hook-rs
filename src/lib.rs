@@ -75,6 +75,9 @@ mod cfg;
 mod hook;
 pub use hook::*;
 
+#[doc(hidden)]
+pub mod signature;
+
 feature! { #[feature = "util"]
     mod util;
     pub use util::*;

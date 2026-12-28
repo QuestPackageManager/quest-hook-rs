@@ -1,11 +1,28 @@
-error[E0308]: mismatched types
-  --> tests/ui/hook_typecheck/wrong_this_type.rs:37:8
+error[E0277]: hook signature doesn't match the method it targets
+  --> tests/ui/hook_typecheck/wrong_this_type.rs:38:18
    |
-37 | #[hook(MyClass::MyMethod)]
-   | -------^^^^^^^^^^^^^^^^^--
-   | |      |
-   | |      expected fn pointer, found fn item
-   | expected because of the type of the constant
+38 | fn my_hook(this: &mut Il2CppString, value: &mut Il2CppObject) -> bool {
+   |                  ^^^^^^^^^^^^^^^^^ the method has `Option<&mut quest_hook::libil2cpp::Il2CppObject>` here, but the hook declares `Option<&mut quest_hook::libil2cpp::Il2CppString>`
    |
-   = note: expected fn pointer `for<'a, 'b> fn(&'a mut quest_hook::libil2cpp::Il2CppString, &'b mut Il2CppObject) -> bool`
-                 found fn item `for<'a, 'b> fn(&'a mut quest_hook::libil2cpp::Il2CppObject, &'b mut Il2CppObject) -> bool {MyClass::MyMethod}`
+   = help: the trait `quest_hook::signature::Accepts<Option<&mut quest_hook::libil2cpp::Il2CppString>>` is not implemented for `Option<&mut quest_hook::libil2cpp::Il2CppObject>`
+   = note: to skip this check, put `#[untyped]` on the parameter, or `untyped_return` (for the return type) or `unchecked` (for the whole signature) in `#[hook(...)]`
+help: `Option<&mut T>` implements trait `quest_hook::signature::Accepts<H>`
+  --> src/signature.rs
+   |
+   | impl<T> Accepts<Gc<T>> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<Gc<T>>`
+   | impl<T> Accepts<Option<NonNullGc<T>>> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<Option<NonNullGc<T>>>`
+   | impl<T> Accepts<*mut T> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<*mut T>`
+   | // `this` of a struct's method
+   | impl<T: Type + Argument> Accepts<ByRef<T>> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<ByRef<T>>`
+note: required by a bound in `quest_hook::signature::check_this`
+  --> src/signature.rs
+   |
+   | pub fn check_this<M, H>(_: PhantomData<M>)
+   |        ---------- required by a bound in this function
+...
+   |     M::Actual: Accepts<H::Actual>,
+   |                ^^^^^^^^^^^^^^^^^^ required by this bound in `check_this`

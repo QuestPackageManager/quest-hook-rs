@@ -1,0 +1,28 @@
+error[E0277]: hook signature doesn't match the method it targets
+  --> tests/ui/hook_typecheck/untyped_wrong_parameter.rs:38:55
+   |
+38 | fn my_hook(#[untyped] this: &mut Il2CppString, value: &mut Il2CppString) -> bool {
+   |                                                       ^^^^^^^^^^^^^^^^^ the method has `Option<&mut quest_hook::libil2cpp::Il2CppObject>` here, but the hook declares `Option<&mut quest_hook::libil2cpp::Il2CppString>`
+   |
+   = help: the trait `quest_hook::signature::Accepts<Option<&mut quest_hook::libil2cpp::Il2CppString>>` is not implemented for `Option<&mut quest_hook::libil2cpp::Il2CppObject>`
+   = note: to skip this check, put `#[untyped]` on the parameter, or `untyped_return` (for the return type) or `unchecked` (for the whole signature) in `#[hook(...)]`
+help: `Option<&mut T>` implements trait `quest_hook::signature::Accepts<H>`
+  --> src/signature.rs
+   |
+   | impl<T> Accepts<Gc<T>> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<Gc<T>>`
+   | impl<T> Accepts<Option<NonNullGc<T>>> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<Option<NonNullGc<T>>>`
+   | impl<T> Accepts<*mut T> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<*mut T>`
+   | // `this` of a struct's method
+   | impl<T: Type + Argument> Accepts<ByRef<T>> for Option<&mut T> {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `quest_hook::signature::Accepts<ByRef<T>>`
+note: required by a bound in `quest_hook::signature::check_parameter`
+  --> src/signature.rs
+   |
+   | pub fn check_parameter<M, H>(_: PhantomData<M>)
+   |        --------------- required by a bound in this function
+...
+   |     M::Actual: Accepts<H::Actual>,
+   |                ^^^^^^^^^^^^^^^^^^ required by this bound in `check_parameter`

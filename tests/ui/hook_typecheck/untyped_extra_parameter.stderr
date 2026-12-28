@@ -1,0 +1,18 @@
+error[E0593]: function is expected to take 3 arguments, but it takes 2 arguments
+  --> tests/ui/hook_typecheck/untyped_extra_parameter.rs:37:8
+   |
+29 |     fn MyMethod(this: &mut Il2CppObject, value: &mut Il2CppObject) -> bool {
+   |     ---------------------------------------------------------------------- takes 2 arguments
+...
+37 | #[hook(MyClass::MyMethod)]
+   | -------^^^^^^^^^^^^^^^^^--
+   | |      |
+   | |      expected function that takes 3 arguments
+   | required by a bound introduced by this call
+   |
+note: required by a bound in `signature`
+  --> tests/ui/hook_typecheck/untyped_extra_parameter.rs:37:1
+   |
+37 | #[hook(MyClass::MyMethod)]
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `signature`
+   = note: this error originates in the attribute macro `hook` (in Nightly builds, run with -Z macro-backtrace for more info)

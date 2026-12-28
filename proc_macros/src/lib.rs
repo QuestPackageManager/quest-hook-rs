@@ -93,15 +93,11 @@ use syn::{parse_macro_input, Error, Expr, ExprLit, ExprRange, ItemFn, Lit, Range
 ///   tool derived from an il2cpp dump: `#[hook(SceneManager::SetActiveScene)]`.
 ///   `SceneManager` (every segment but the last) must implement
 ///   `quest_hook::libil2cpp::Type`, which supplies the namespace/class name;
-///   the last segment's text (`SetActiveScene`) is the method name. This hook's
-///   declared `this`/parameter/return types are then checked against
-///   `SceneManager::SetActiveScene`'s real signature at compile time - a
-///   mismatch is a compile error naming both signatures directly, not a runtime
-///   one. This does not fill in or change the types the hook declares; they
-///   must still be written out in full.
+///   the last segment's text (`SetActiveScene`) is the method name. The
+///   signature the hook declares is checked against the method's, see
+///   [below](#checking-the-signature).
 ///
-/// Either form may be followed by any of these optional `key = "value"`
-/// arguments:
+/// Either form may be followed by any of these optional arguments:
 ///
 /// * `namespace`: overrides the hook's own namespace (used to reference it from
 ///   another hook's `before`/`after`), which otherwise defaults to the crate
@@ -113,6 +109,44 @@ use syn::{parse_macro_input, Error, Expr, ExprLit, ExprRange, ItemFn, Lit, Range
 ///   be repeated (including a mix of `before` and `after`) to add more
 ///   constraints. Only meaningfully enforced by backends that support multiple
 ///   hooks per target (currently `flamingo`).
+///
+/// And these only apply when given a path to a method:
+///
+/// * `method = "Name"`: the C# name of the method, for when the Rust one is
+///   different. Bindings rename overloads and constructors:
+///   `#[hook(SceneManager::LoadScene_Il2CppString1, method = "LoadScene")]`.
+/// * `untyped_return`: don't check the return type.
+/// * `unchecked`: don't check the signature at all. The path then only gives
+///   the class and the method name, so the method doesn't have to exist in
+///   Rust.
+///
+/// # Checking the signature
+///
+/// Given a path to a method, it is a compile error for the hook to declare
+/// another number of parameters, or a `this`, parameter or return type which
+/// stands for a different C# type. This does not fill in or change the types
+/// the hook declares; they must still be written out in full.
+///
+/// How a type is written doesn't matter: `Gc<T>`, `NonNullGc<T>`, `&mut T`,
+/// `Option<&mut T>` and `*mut T` are the same C# type, and a `Result<T, E>`
+/// is returned as a `T`.
+///
+/// Put `#[untyped]` on a parameter to leave it out of the check, such as to
+/// take an `Il2CppObject` instead of the class:
+///
+/// ```ignore
+/// #[hook(BeatmapObjectSpawnController::HandleNoteDataCallback)]
+/// fn handle_note(
+///     this: &mut BeatmapObjectSpawnController,
+///     #[untyped] note: Gc<Il2CppObject>,
+/// ) {
+///     handle_note.original(this, note)
+/// }
+/// ```
+///
+/// All of this is about the check at compile time. Installing a hook always
+/// looks for a method the hook's types can be used for, and fails with
+/// `MethodNotFound` if there is none.
 ///
 /// # Exceptions and panics
 ///

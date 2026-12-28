@@ -12,7 +12,7 @@ use syn::{
 /// The parsed argument list of a `#[hook(...)]` attribute: either the three
 /// required target identifiers, or (mutually exclusively) a single path to a
 /// real method on a class, e.g. `SceneManager::SetActiveScene` - either way
-/// followed by any number of optional `key = "value"` arguments.
+/// followed by any number of optional arguments.
 pub enum HookArgs {
     /// `#[hook("Namespace", "Class", "Method", ...)]`
     Explicit {
@@ -101,8 +101,8 @@ pub fn expand(args: &HookArgs, input: ItemFn) -> Result<TokenStream, Error> {
     Ok(ts.into())
 }
 
-/// A single optional `key = "value"` argument in a `#[hook(...)]`
-/// attribute, following the target identifiers.
+/// A single optional argument in a `#[hook(...)]` attribute, following the
+/// target: either `key = "value"` or a bare flag.
 pub enum HookArg {
     /// Overrides the hook's own namespace
     Namespace(LitStr),
@@ -110,11 +110,23 @@ pub enum HookArg {
     Before(LitStr),
     /// A `Priority::after` filter
     After(LitStr),
+    /// C# name of the method, if its Rust path ends in a different one
+    Method(LitStr),
+    /// Don't check the hook's signature against the target's
+    Unchecked(Ident),
+    /// Don't check the hook's return type against the target's
+    UntypedReturn(Ident),
 }
 
 impl Parse for HookArg {
     fn parse(input: ParseStream<'_>) -> Result<Self, Error> {
         let key: Ident = input.parse()?;
+        match key.to_string().as_str() {
+            "unchecked" => return Ok(Self::Unchecked(key)),
+            "untyped_return" => return Ok(Self::UntypedReturn(key)),
+            _ => (),
+        }
+
         input.parse::<Token![=]>()?;
         let value: LitStr = input.parse()?;
 
@@ -122,6 +134,7 @@ impl Parse for HookArg {
             "namespace" => Ok(Self::Namespace(value)),
             "before" => Ok(Self::Before(value)),
             "after" => Ok(Self::After(value)),
+            "method" => Ok(Self::Method(value)),
             other => Err(Error::new_spanned(
                 key,
                 format!("unknown hook argument `{other}`"),
@@ -209,6 +222,10 @@ enum Location {
         class_path: Path,
         method_path: Path,
         method_name: String,
+        /// Whether to skip checking the signature
+        unchecked: bool,
+        /// Whether to skip checking the return type
+        untyped_return: bool,
     },
 }
 
@@ -246,7 +263,7 @@ pub struct Metadata {
 
 impl Metadata {
     fn new(args: &HookArgs, input: ItemFn) -> Result<Self, Error> {
-        let (location, extra) = match args {
+        let (mut location, extra) = match args {
             HookArgs::Explicit {
                 namespace,
                 class,
@@ -267,6 +284,8 @@ impl Metadata {
                         class_path,
                         method_path: target.clone(),
                         method_name: method.to_string(),
+                        unchecked: false,
+                        untyped_return: false,
                     },
                     extra,
                 )
@@ -276,6 +295,7 @@ impl Metadata {
         let mut hook_namespace = None;
         let mut before = Vec::new();
         let mut after = Vec::new();
+        let mut renamed = false;
 
         for arg in extra {
             match arg {
@@ -287,6 +307,24 @@ impl Metadata {
                 }
                 HookArg::Before(value) => before.push(HookFilter::parse(value)?),
                 HookArg::After(value) => after.push(HookFilter::parse(value)?),
+                HookArg::Method(value) => match &mut location {
+                    Location::Explicit { .. } => return Err(needs_path(value)),
+                    Location::Method { .. } if renamed => {
+                        return Err(Error::new_spanned(value, "duplicate hook argument"));
+                    }
+                    Location::Method { method_name, .. } => {
+                        *method_name = value.value();
+                        renamed = true;
+                    }
+                },
+                HookArg::Unchecked(flag) => match &mut location {
+                    Location::Explicit { .. } => return Err(needs_path(flag)),
+                    Location::Method { unchecked, .. } => *unchecked = true,
+                },
+                HookArg::UntypedReturn(flag) => match &mut location {
+                    Location::Explicit { .. } => return Err(needs_path(flag)),
+                    Location::Method { untyped_return, .. } => *untyped_return = true,
+                },
             }
         }
 
@@ -330,14 +368,6 @@ impl Metadata {
         match &self.location {
             Location::Explicit { method, .. } => quote!(#method),
             Location::Method { method_name, .. } => quote!(#method_name),
-        }
-    }
-
-    /// The real method this hook's location was given as a path to, if any
-    fn method_path(&self) -> Option<&Path> {
-        match &self.location {
-            Location::Explicit { .. } => None,
-            Location::Method { method_path, .. } => Some(method_path),
         }
     }
 
@@ -410,16 +440,19 @@ impl Metadata {
                         "Cannot hook functions taking a `self` parameter",
                     ))
                 }
-                FnArg::Typed(PatType { attrs, .. }) if i != 0 => {
-                    let has_this_attr = attrs.iter().any(|a| attr_is(a, "this"));
-                    if has_this_attr {
+                FnArg::Typed(PatType { attrs, .. }) => {
+                    if i != 0 && has_attr(attrs, "this") {
                         return Err(Error::new_spanned(
                             arg,
                             "`this` can only be the first parameter",
                         ));
                     }
+                    if has_attr(attrs, "untyped")
+                        && matches!(self.location, Location::Explicit { .. })
+                    {
+                        return Err(needs_path(arg));
+                    }
                 }
-                FnArg::Typed(_) => (),
             }
         }
 
@@ -461,7 +494,7 @@ impl Metadata {
 
         let is_this = match &*first_input.pat {
             Pat::Ident(ident) if ident.ident == "this" => true,
-            _ => first_input.attrs.iter().any(|a| attr_is(a, "this")),
+            _ => has_attr(&first_input.attrs, "this"),
         };
         if !is_this {
             return None;
@@ -541,13 +574,19 @@ impl Metadata {
     fn inner_fn(&self) -> TokenStream2 {
         let attrs = self.filtered_attrs();
         let unsafety = &self.input.sig.unsafety;
-        let inputs = &self.input.sig.inputs;
+        // `#[this]` and `#[untyped]` are only meant for this macro
+        let inputs = self.input.sig.inputs.iter().cloned().map(|mut arg| {
+            if let FnArg::Typed(PatType { attrs, .. }) = &mut arg {
+                attrs.retain(|a| !attr_is(a, "this") && !attr_is(a, "untyped"));
+            }
+            arg
+        });
         let return_ty = self.return_ty();
         let block = &self.input.block;
 
         quote! {
             #(#attrs) *
-            #unsafety fn inner(#inputs) -> #return_ty #block
+            #unsafety fn inner(#(#inputs),*) -> #return_ty #block
         }
     }
 
@@ -638,7 +677,7 @@ impl Metadata {
         let hook_name_str = self.hook_name().to_string();
 
         quote! {
-            #vis fn install(&self) -> Result<::quest_hook::HookHandle, quest_hook::HookInstallError> {
+            #vis fn install(&self) -> ::std::result::Result<::quest_hook::HookHandle, ::quest_hook::HookInstallError> {
                 use ::std::ptr::null_mut;
                 use ::std::sync::atomic::Ordering;
                 use ::quest_hook::HookInstallError;
@@ -788,7 +827,7 @@ impl Metadata {
                 const HOOK_NAMESPACE: &'static str = #hook_namespace;
                 const HOOK_NAME: &'static str = #hook_name_str;
 
-                fn install(&self) -> Result<::quest_hook::HookHandle, ::quest_hook::HookInstallError> {
+                fn install(&self) -> ::std::result::Result<::quest_hook::HookHandle, ::quest_hook::HookInstallError> {
                     self.install()
                 }
 
@@ -809,17 +848,89 @@ impl Metadata {
     /// Add a compile-time check that this hook's declared types match the
     /// target method's actual signature, if the target was given as a path
     /// to a real method instead of as string literals.
+    ///
+    /// Each type is checked separately, so that the error points at the one
+    /// which is wrong, and so that a single one can be left out. The number of
+    /// parameters is checked either way.
     fn method_check(&self) -> Option<TokenStream2> {
-        let method_path = self.method_path()?;
+        let Location::Method {
+            method_path,
+            unchecked: false,
+            untyped_return,
+            ..
+        } = &self.location
+        else {
+            return None;
+        };
 
-        let this_ty = self.this_ty().map(|t| quote!(#t,));
-        let params_ty = self.params_ty().map(|t| quote!(#t,));
+        let inputs: Vec<_> = self.this().into_iter().chain(self.params()).collect();
+        let types: Vec<_> = (0..inputs.len()).map(|i| format_ident!("M{i}")).collect();
+        // Spanned like the types, for errors to point at those
+        let vars: Vec<_> = inputs
+            .iter()
+            .enumerate()
+            .map(|(i, input)| format_ident!("m{i}", span = input.ty.span()))
+            .collect();
+
+        let input_checks = inputs
+            .iter()
+            .zip(&vars)
+            .enumerate()
+            .filter_map(|(i, (input, var))| {
+                if has_attr(&input.attrs, "untyped") {
+                    return None;
+                }
+                let ty = &input.ty;
+                let check = if i == 0 && self.has_this() {
+                    quote_spanned!(ty.span()=> check_this)
+                } else {
+                    quote_spanned!(ty.span()=> check_parameter)
+                };
+                Some(quote_spanned!(ty.span()=> ::quest_hook::signature::#check::<_, #ty>(#var);))
+            });
+
         let return_ty = self.return_ty();
+        // Without a `->` there is no type to point at
+        let return_span = match &self.input.sig.output {
+            ReturnType::Default => self.hook_name().span(),
+            ReturnType::Type(_, ty) => ty.span(),
+        };
+        let return_var = format_ident!("r", span = return_span);
+        let return_check = (!untyped_return).then(|| {
+            quote_spanned! {return_span=>
+                ::quest_hook::signature::check_return::<_, #return_ty>(#return_var);
+            }
+        });
 
         Some(quote! {
-            const _: fn(#this_ty #(#params_ty)*) -> #return_ty = #method_path;
+            #[allow(unused_variables)]
+            const _: fn() = || {
+                use ::std::marker::PhantomData;
+
+                // Infers the types from the method
+                fn signature<F, #(#types,)* R>(_: F) -> (#(PhantomData<#types>,)* PhantomData<R>)
+                where
+                    F: ::std::ops::FnOnce(#(#types),*) -> R,
+                {
+                    (#(PhantomData::<#types>,)* PhantomData)
+                }
+
+                let (#(#vars,)* #return_var) = signature(#method_path);
+                #(#input_checks)*
+                #return_check
+            };
         })
     }
+}
+
+/// The error for an option which is about checking the signature being used on
+/// a hook without a path to a method
+fn needs_path(tokens: impl ToTokens) -> Error {
+    Error::new_spanned(
+        tokens,
+        "this only applies to hooks targeting a path to a method, e.g. \
+         `SceneManager::SetActiveScene`",
+    )
 }
 
 fn unit_ty() -> Type {
@@ -831,6 +942,10 @@ fn unit_ty() -> Type {
 
 fn attr_is(attr: &Attribute, ident: &str) -> bool {
     matches!(attr.path().get_ident(), Some(ai) if ai == ident)
+}
+
+fn has_attr(attrs: &[Attribute], ident: &str) -> bool {
+    attrs.iter().any(|a| attr_is(a, ident))
 }
 
 fn staticify(tokens: impl ToTokens) -> TokenStream2 {
@@ -855,10 +970,11 @@ fn staticify(tokens: impl ToTokens) -> TokenStream2 {
 
 #[cfg(test)]
 mod tests {
+    use proc_macro2::TokenStream as TokenStream2;
     use quote::quote;
     use syn::LitStr;
 
-    use super::{split_method_path, HookArgs, HookFilter};
+    use super::{split_method_path, HookArgs, HookFilter, Metadata};
 
     fn lit(value: &str) -> LitStr {
         LitStr::new(value, proc_macro2::Span::call_site())
@@ -992,6 +1108,63 @@ mod tests {
         let hook = super::Metadata::new(&args, input).unwrap();
         let getter = quote!(<List::<i32> as ::quest_hook::libil2cpp::Type>::class());
         assert!(hook.install_fn().to_string().contains(&getter.to_string()));
+    }
+
+    fn metadata(args: TokenStream2, input: TokenStream2) -> syn::Result<Metadata> {
+        let metadata = Metadata::new(&syn::parse2(args)?, syn::parse2(input)?)?;
+        metadata.validate()?;
+        Ok(metadata)
+    }
+
+    #[test]
+    fn method_argument_overrides_the_name_from_the_path() {
+        let args = quote!(SceneManager::LoadScene_1, method = "LoadScene");
+        let hook = metadata(
+            args,
+            quote!(
+                fn load() {}
+            ),
+        )
+        .unwrap();
+        assert_eq!(hook.method_expr().to_string(), "\"LoadScene\"");
+        assert!(hook.method_check().is_some());
+    }
+
+    #[test]
+    fn unchecked_removes_the_signature_check() {
+        let args = quote!(SceneManager::LoadScene, unchecked);
+        let hook = metadata(
+            args,
+            quote!(
+                fn load() {}
+            ),
+        )
+        .unwrap();
+        assert!(hook.method_check().is_none());
+    }
+
+    #[test]
+    fn options_for_the_signature_check_need_a_path() {
+        for option in [
+            quote!(unchecked),
+            quote!(untyped_return),
+            quote!(method = "Other"),
+        ] {
+            let args = quote!("", "Class", "Method", #option);
+            assert!(metadata(
+                args,
+                quote!(
+                    fn hook() {}
+                )
+            )
+            .is_err());
+        }
+
+        let args = quote!("", "Class", "Method");
+        let input = quote!(
+            fn hook(#[untyped] value: i32) {}
+        );
+        assert!(metadata(args, input).is_err());
     }
 
     #[test]

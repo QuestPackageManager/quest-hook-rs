@@ -14,8 +14,8 @@ struct SceneManager;
 unsafe_impl_reference_type!(in quest_hook::libil2cpp for SceneManager => UnityEngine.SceneManagement.SceneManager);
 
 impl SceneManager {
-    /// The actual method - genuinely callable, with the exact signature any
-    /// `#[hook]` targeting it must declare. `public static bool
+    /// The actual method - genuinely callable, with the signature any
+    /// `#[hook]` targeting it is checked against. `public static bool
     /// SetActiveScene(Scene scene)` per Unity's docs - a static method, so
     /// it's called through `Self::class()` rather than taking `this`. Never
     /// called in this example, which only demonstrates the
