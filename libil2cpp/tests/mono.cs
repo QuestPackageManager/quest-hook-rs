@@ -38,6 +38,8 @@ namespace Tests {
     public struct Mixed { public int number; public string text; }
     public struct Nested { public Vector3 a; public IntPtr b; public DayOfWeek c; }
 
+    public class Mingled { public int a; public string b; public byte c; public object d; public long e; }
+
     public class Statics {
         public const int Constant = 42;
         public const string Text = "constant";

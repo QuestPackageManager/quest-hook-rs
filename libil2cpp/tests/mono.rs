@@ -141,6 +141,17 @@ fn fields() {
     assert_eq!(v, Vector3 { y: 5.0, ..V });
 }
 
+fn classes_have_their_references_first() {
+    let offset = |name| {
+        let field = class("Mingled").find_field(name).unwrap();
+        field.raw().offset
+    };
+    let mut names = ["a", "b", "c", "d", "e"];
+    names.sort_by_key(|name| offset(name));
+    // structs keep the declared order, see `value_types`
+    assert_eq!(names, ["b", "d", "a", "c", "e"]);
+}
+
 fn statics() {
     // only the static constructor sets it
     let statics = class("Statics");
@@ -316,6 +327,7 @@ fn lists() {
         list.push(i);
     }
     assert_eq!(list.len(), 100);
+    assert_eq!(list.as_slice()[99], 99);
     let count: i32 = list.as_object_mut().invoke("get_Count", ()).unwrap();
     assert_eq!(count, 100);
     assert!(
@@ -458,6 +470,7 @@ fn main() {
             holds_references,
             types,
             fields,
+            classes_have_their_references_first,
             statics,
             a_throwing_static_constructor_unwinds,
             methods,
