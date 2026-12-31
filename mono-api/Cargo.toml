@@ -1,0 +1,13 @@
+[package]
+name = "mono-api"
+version = "0.1.0"
+authors = ["StackDoubleFlow <ojaslandge@gmail.com>"]
+repository = "https://github.com/StackDoubleFlow/quest-hook-rs.git"
+license = "MIT"
+edition = "2024"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+libloading = "0.9"
