@@ -1,5 +1,7 @@
 use std::{
-    env, fs,
+    env,
+    ffi::OsString,
+    fs,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -7,6 +9,60 @@ use std::{
 /// Returns the path to the QPM2 binary.
 pub fn qpm_bin() -> PathBuf {
     PathBuf::from(env::var_os("QPM2_PATH").unwrap_or_else(|| "qpm2".into()))
+}
+
+/// Environment variable naming an already restored QPM2 dependencies directory
+/// (the one containing `includes` and `libs`), shared by every crate that
+/// looks its dependencies up through [`extern_dir`].
+pub const QPM_EXTERN: &str = "QPM_EXTERN";
+
+/// Returns the QPM2 dependencies directory (the one containing `includes` and
+/// `libs`) for the package at `path`.
+///
+/// The first of these that is set and not empty is used:
+/// 1. the environment variable `crate_var`, which overrides the directory for a
+///    single crate, e.g. `LIBIL2CPP_EXTERN_DIR`
+/// 2. [`QPM_EXTERN`], which a mod sets once for all of its dependencies
+///
+/// Both must be absolute paths to an existing directory, and QPM2 is not run
+/// for them. If neither is set, the package is restored to `OUT_DIR/qpm`, as
+/// [`restore`] does with `copy_to_out`.
+pub fn extern_dir(path: &Path, crate_var: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let vars = [crate_var, QPM_EXTERN];
+    for var in vars {
+        println!("cargo:rerun-if-env-changed={var}");
+    }
+    match extern_override(vars.map(|var| (var, env::var_os(var))))? {
+        Some(dir) => Ok(dir),
+        None => Ok(restore(path, true)?.join("extern")),
+    }
+}
+
+/// Picks the first variable that has a value and validates it.
+fn extern_override<'a>(
+    vars: impl IntoIterator<Item = (&'a str, Option<OsString>)>,
+) -> Result<Option<PathBuf>, String> {
+    let Some((var, dir)) = vars.into_iter().find_map(|(var, value)| {
+        let value = value.filter(|value| !value.is_empty())?;
+        Some((var, PathBuf::from(value)))
+    }) else {
+        return Ok(None);
+    };
+    // Build scripts run in their own package's directory, so a relative path
+    // would mean something different for every crate.
+    if !dir.is_absolute() {
+        return Err(format!(
+            "{var} must be an absolute path, got {}",
+            dir.display()
+        ));
+    }
+    if !dir.is_dir() {
+        return Err(format!(
+            "{var} is not a directory: {} (has `qpm2 restore` been run?)",
+            dir.display()
+        ));
+    }
+    Ok(Some(dir))
 }
 
 /// Options for [`restore_with`].
@@ -123,6 +179,33 @@ fn drop_ndk(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extern_override_prefers_the_first_variable_with_a_value() {
+        let shared = env::temp_dir();
+        let own = env::current_dir().unwrap();
+        let pick = |own: Option<&Path>, shared: Option<&Path>| {
+            extern_override([
+                ("OWN", own.map(|dir| dir.as_os_str().to_owned())),
+                (QPM_EXTERN, shared.map(|dir| dir.as_os_str().to_owned())),
+            ])
+            .unwrap()
+        };
+
+        assert_eq!(pick(Some(&own), Some(&shared)), Some(own.clone()));
+        assert_eq!(pick(None, Some(&shared)), Some(shared.clone()));
+        assert_eq!(pick(Some(Path::new("")), Some(&shared)), Some(shared));
+        assert_eq!(pick(None, None), None);
+    }
+
+    #[test]
+    fn extern_override_rejects_unusable_paths() {
+        let check = |dir: PathBuf| extern_override([(QPM_EXTERN, Some(dir.into()))]).unwrap_err();
+
+        assert!(check("extern".into()).contains("QPM_EXTERN must be an absolute path"));
+        let missing = env::temp_dir().join("quest-build-helper-missing-extern");
+        assert!(check(missing).contains("QPM_EXTERN is not a directory"));
+    }
 
     #[test]
     fn drop_ndk_removes_only_the_pin() {

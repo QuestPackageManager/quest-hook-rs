@@ -75,9 +75,26 @@ All methods return `&mut Self` so they can be chained.
 | Function | Description |
 |----------|-------------|
 | `qpm_bin() -> PathBuf` | Returns the QPM2 binary path (`QPM2_PATH` env var or `"qpm2"`) |
+| `extern_dir(path, crate_var) -> Result<PathBuf>` | Returns the directory containing `includes` and `libs`: `$crate_var` if set, else `$QPM_EXTERN` if set, else the package at `path` restored in `$OUT_DIR/qpm`. For build scripts of library crates. |
 | `restore(path, copy_to_out) -> Result<PathBuf>` | Restore the QPM2 project at `path`. With `copy_to_out`, restore a copy of its manifest and lockfile in `$OUT_DIR/qpm`. Returns the directory where packages were restored. |
 
 `restore` tells Cargo to rerun the build script when `qpm2.json`, its existing lockfile, or `QPM2_PATH` changes.
+
+#### Sharing one `extern` directory
+
+By default, every crate with QPM2 dependencies restores its own copy. A mod that already restores them can set `QPM_EXTERN` to its dependencies directory, and crates that use `qpm::extern_dir` take their dependencies from there without running QPM2:
+
+```toml
+# .cargo/config.toml of the mod
+[env]
+QPM_EXTERN = { value = "extern", relative = true }
+```
+
+- The path must be absolute; Cargo makes it so when `relative = true` is given.
+- Run `qpm2 restore` before `cargo build`. Dependencies are built before the mod's own `build.rs` runs, so restoring there is too late.
+- The mod's `qpm2.json` must provide the packages the crates need, in matching versions. For `libil2cpp` with `bindgen`, that is the `libil2cpp` package for the selected `il2cpp_v*` feature.
+- Crates with a `link` feature, such as `flamingo_rs` and `scotland2_rs`, only use this directory when `link` is off (`default-features = false`). With `link`, which is on by default, they restore and link their own pinned version.
+- To use another directory for one crate, set that crate's own variable, which takes precedence: `LIBIL2CPP_EXTERN_DIR` for `libil2cpp`.
 
 #### QPM2 binary
 

@@ -32,6 +32,8 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `serde` | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | `tracing` instrumentation inside library internals |
 
+With `bindgen`, the build script restores the headers with QPM2. To use already restored ones, set `QPM_EXTERN` (shared by all crates that support it) or `LIBIL2CPP_EXTERN_DIR` (this crate only) to the absolute path of a QPM2 `extern` directory. See [`quest_build_helper`](../quest_build_helper/README.md#sharing-one-extern-directory).
+
 ## Key types
 
 | Type | Description |

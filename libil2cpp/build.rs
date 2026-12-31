@@ -23,8 +23,19 @@ fn run_bindgen() {
     } else {
         manifest.join("qpm/v31")
     };
-    let restore_dir = qpm::restore(&manifest, true).expect("Failed to restore QPM2 dependencies");
-    let headers = restore_dir.join("extern/includes/libil2cpp");
+    let extern_dir = qpm::extern_dir(&manifest, "LIBIL2CPP_EXTERN_DIR")
+        .expect("Failed to locate QPM2 dependencies");
+    let headers = extern_dir.join("includes/libil2cpp");
+    assert!(
+        headers.is_dir(),
+        "libil2cpp headers not found at {}",
+        headers.display()
+    );
+    // Headers restored into OUT_DIR are written while this script runs, so
+    // watching them would rerun it on every build.
+    if !extern_dir.starts_with(env::var_os("OUT_DIR").unwrap()) {
+        println!("cargo:rerun-if-changed={}", headers.display());
+    }
 
     println!("cargo:rerun-if-changed=wrapper.h");
     println!("cargo:rerun-if-env-changed=CARGO_NDK_SYSROOT_PATH");
