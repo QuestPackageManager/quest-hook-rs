@@ -11,7 +11,7 @@ edition = "2021"
 cfg-if = "1"
 
 [target.'cfg(all(target_arch = "aarch64", target_os = "android"))'.dependencies]
-flamingo_rs = { git = "https://github.com/QuestPackageManager/flamingo_rs.git", optional = true }
+flamingo_rs = { git = "https://github.com/QuestPackageManager/flamingo_rs.git", default-features = false, optional = true }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 retour = { version = "0.4.0-alpha.3", optional = true }
@@ -24,5 +24,7 @@ cc = "1"
 inline_hook = []
 # flamingo_rs backend (AArch64 Android only)
 flamingo = ["dep:flamingo_rs"]
+# Restore libflamingo.so with QPM2 and link it, if `flamingo` is enabled
+flamingo_link = ["flamingo_rs?/link"]
 # retour backend, used on non-Android targets
 retour = ["dep:retour"]

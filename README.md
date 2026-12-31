@@ -208,6 +208,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
 | `inline_hook` | ✓ | Function hooking on Android via a vendored inline-hook backend |
 | `flamingo` | | Function hooking on Android `AArch64` via the Flamingo native hooking library |
+| `flamingo_link` | ✓ | With `flamingo`, restores `libflamingo.so` with QPM2 and links it. Without it, the mod has to link the library itself |
 | `retour` | ✓ | Function hooking on Windows/Linux/macOS via the `retour` crate |
 | `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2 |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |

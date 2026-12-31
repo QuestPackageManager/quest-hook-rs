@@ -56,4 +56,6 @@ if let Some(original) = MY_HOOK.original() {
 
 ## `flamingo` build requirement
 
-The `flamingo` feature uses [QPM](https://github.com/QuestPackageManager/QPM.CLI) to restore its native dependency (`libflamingo.so`) at build time. QPM must be installed and available on `PATH` (or pointed to via the `QPM2_PATH` environment variable) before building for Android with this feature.
+Mods that use the `flamingo` feature must link `libflamingo.so`. The `flamingo_link` feature does that. It is one of `quest_hook`'s default features, so with `default-features = false`, enable it or link the library yourself. It has no effect without `flamingo`.
+
+With `flamingo_link`, the build script of `flamingo_rs` uses [QPM](https://github.com/QuestPackageManager/QPM.CLI) to restore the library. Without it, only the headers are needed, which can come from [an existing `extern` directory](../quest_build_helper/README.md#sharing-one-extern-directory). Unless they do, QPM must be installed and available on `PATH` (or pointed to via the `QPM2_PATH` environment variable) before building for Android with this feature.

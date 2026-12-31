@@ -36,7 +36,7 @@ tracing-subscriber = { version = "0.3", features = [
 trybuild = "1"
 
 [features]
-default = ["util", "cache", "il2cpp_v31", "bindgen", "inline_hook", "retour"]
+default = ["util", "cache", "il2cpp_v31", "bindgen", "inline_hook", "retour", "flamingo_link"]
 il2cpp_v39 = ["libil2cpp/il2cpp_v39"]
 il2cpp_v31 = ["libil2cpp/il2cpp_v31"]
 il2cpp_v29 = ["libil2cpp/il2cpp_v29"]
@@ -49,6 +49,8 @@ trace = ["libil2cpp/trace"]
 bindgen = ["libil2cpp/bindgen"]
 inline_hook = ["hook_backend/inline_hook"]
 flamingo = ["hook_backend/flamingo"]
+# Links libflamingo.so. Without it, the mod has to link the library itself.
+flamingo_link = ["hook_backend/flamingo_link"]
 retour = ["hook_backend/retour"]
 
 xref = ["libil2cpp/xref"]
@@ -68,7 +70,7 @@ required-features = ["util"]
 [[example]]
 name = "hook_priority"
 crate-type = ["cdylib"]
-required-features = ["util", "flamingo"]
+required-features = ["util", "flamingo", "flamingo_link"]
 [[example]]
 name = "gc_alloc"
 crate-type = ["cdylib"]
