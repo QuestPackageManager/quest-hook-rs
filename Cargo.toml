@@ -1,5 +1,5 @@
 [workspace]
-members = ["proc_macros", "hook_backend", "libil2cpp", "quest_build_helper"]
+members = ["proc_macros", "hook_backend", "libil2cpp", "libil2cpp-api", "mono-api", "quest_build_helper"]
 
 [package]
 name = "quest_hook"

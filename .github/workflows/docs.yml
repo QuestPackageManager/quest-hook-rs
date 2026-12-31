@@ -27,7 +27,7 @@ jobs:
 
       - uses: Fernthedev/qpm-action@v2
         with:
-          package_path: libil2cpp/qpm/v31
+          package_path: libil2cpp-api/qpm/v31
           restore: false
 
       - name: Generate docs

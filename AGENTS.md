@@ -16,7 +16,7 @@ generally). It wraps the il2cpp C++ runtime's C ABI with a safer Rust API,
 plus a `#[hook]` macro for function hooking. Most of the actual work happens
 across FFI into a game's own `libil2cpp.so`/`GameAssembly.{so,dll,dylib}`,
 loaded dynamically at runtime (not linked at build time) — see
-`libil2cpp/src/raw/`.
+`libil2cpp-api/`.
 
 The sister project and original source in C++ is https://github.com/QuestPackageManager/beatsaber-hook/
 
@@ -24,7 +24,9 @@ The sister project and original source in C++ is https://github.com/QuestPackage
 
 | Crate | Purpose |
 |-------|---------|
-| `libil2cpp` | Raw il2cpp FFI + safe wrappers (`Il2CppObject`, `Il2CppClass`, ...). The core crate. |
+| `libil2cpp` | Safe wrappers (`Il2CppObject`, `Il2CppClass`, ...). The core crate. `libil2cpp::raw` re-exports the raw bindings. |
+| `libil2cpp-api` | Raw il2cpp FFI: types per version, and the exported functions. |
+| `mono-api` | Raw FFI for the few Mono functions the `mono` feature needs. |
 | `hook_backend` | Cross-platform function hooking, by a backend which the mod chooses or implements. |
 | `proc_macros` | `#[hook]` and the type-mapping macros (`unsafe_impl_value_type!` etc). |
 | `quest_build_helper` | `build.rs` helpers for Quest mod projects (QPM restore, C++ compilation, linker flags). |
@@ -71,7 +73,7 @@ desktop targets, and `InlineHook` and `Flamingo` on Android — see
 
 The default feature set (`default = ["util", "cache", "il2cpp_v31",
 "bindgen", "inline_hook", "retour"]`, in the root `Cargo.toml`) enables
-`bindgen`, which shells out to **QPM** in `libil2cpp/build.rs` to restore
+`bindgen`, which shells out to **QPM** in `libil2cpp-api/build.rs` to restore
 `extern/` dependencies. If QPM isn't installed/on `PATH` (or `QPM_PATH`),
 prefer explicit `--no-default-features --features=...` invocations like the
 ones above over a bare `cargo build`.
@@ -125,7 +127,7 @@ source of truth for feature combinations per platform if this file drifts.
   `# Safety` doc comment or inline comment stating the actual invariant the
   caller/block relies on — this codebase is consistent about that, match it.
 - Feature-gate platform- and version-specific code with `#[cfg(...)]`
-  rather than runtime branching where possible (see `raw/functions.rs`'s
+  rather than runtime branching where possible (see `libil2cpp-api/src/functions.rs`'s
   per-`target_os` `IL2CPP_BINARY` constants for the pattern).
 - The canonical references for il2cpp internals are the actual libil2cpp
   C++ source and [beatsaber-hook](https://github.com/QuestPackageManager/beatsaber-hook)

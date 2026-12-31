@@ -227,7 +227,9 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 
 | Crate | Description |
 |-------|-------------|
-| [`libil2cpp`](./libil2cpp/) | Safe wrappers and raw bindings for Unity's libil2cpp |
+| [`libil2cpp`](./libil2cpp/) | Safe wrappers for Unity's libil2cpp |
+| [`libil2cpp-api`](./libil2cpp-api/) | Raw bindings to libil2cpp |
+| [`mono-api`](./mono-api/) | Minimal raw bindings to Unity's Mono |
 | [`hook_backend`](./hook_backend/) | What makes the hooks: a trait for backends, and some to choose from |
 | [`proc_macros`](./proc_macros/) | The `#[hook]` macro and other derive helpers |
 | [`quest_build_helper`](./quest_build_helper/) | Build-script utilities for Quest mod projects |

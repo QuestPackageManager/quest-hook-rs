@@ -83,7 +83,7 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
     pub fn gc_wbarrier_set_field(obj: *mut Il2CppObject, target: *mut *mut c_void, object: *mut c_void);
     // Exported directly on IL2CPP v29 and later. On Unity 2018 and IL2CPP v24 it
-    // has to be found by xref instead (see `crate::raw::GcFunctions`).
+    // has to be found by xref instead (see `libil2cpp::raw::GcFunctions`).
     #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
     pub fn gc_alloc_fixed(size: usize) -> *mut c_void;
 }
@@ -95,8 +95,7 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
 /// rather than a callable wrapper - it's meant for xref use, where a known
 /// symbol is used as a disassembly starting point to locate a function that
 /// isn't itself exported.
-#[allow(unused)]
-pub(crate) fn symbol_addr(name: &[u8]) -> Option<usize> {
+pub fn symbol_addr(name: &[u8]) -> Option<usize> {
     unsafe { LIBIL2CPP.get::<*const ()>(name) }
         .ok()
         .map(|sym| *sym as usize)

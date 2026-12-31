@@ -1,0 +1,28 @@
+[package]
+name = "libil2cpp-api"
+version = "0.1.0"
+authors = [
+    "StackDoubleFlow <ojaslandge@gmail.com>",
+    "Raphaël Thériault <self@raftar.io>",
+]
+repository = "https://github.com/StackDoubleFlow/quest-hook-rs.git"
+license = "MIT"
+edition = "2024"
+
+[dependencies]
+quest_hook_proc_macros = { path = "../proc_macros" }
+libloading = "0.9"
+
+[features]
+default = []
+il2cpp_v39 = ["bindgen"]
+il2cpp_v31 = []
+il2cpp_v29 = ["bindgen"]
+il2cpp_v24 = []
+unity2018 = []
+# whether to use bindgen to generate bindings at build time
+bindgen = ["dep:bindgen", "dep:quest_build_helper"]
+
+[build-dependencies]
+bindgen = { version = "0.72", optional = true }
+quest_build_helper = { path = "../quest_build_helper", optional = true }

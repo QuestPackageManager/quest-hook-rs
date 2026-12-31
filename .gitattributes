@@ -1,1 +1,1 @@
-libil2cpp/src/raw/types* -diff linguist-generated=true
+libil2cpp-api/src/types* -diff linguist-generated=true
