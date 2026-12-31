@@ -80,16 +80,32 @@
 #![allow(clippy::single_component_path_imports)]
 #![allow(clippy::needless_continue)]
 
-//! Wrappers and raw bindings for Unity's libil2cpp
+//! Wrappers and raw bindings for Unity's libil2cpp, or for its Mono with the
+//! `mono` feature
 
 #[cfg(not(any(
     feature = "il2cpp_v39",
     feature = "il2cpp_v31",
     feature = "il2cpp_v29",
     feature = "il2cpp_v24",
-    feature = "unity2018"
+    feature = "unity2018",
+    feature = "mono"
 )))]
 compile_error!("No Unity version selected");
+
+#[cfg(all(
+    feature = "mono",
+    any(
+        feature = "il2cpp_v39",
+        feature = "il2cpp_v31",
+        feature = "il2cpp_v29",
+        feature = "il2cpp_v24",
+        feature = "unity2018",
+        feature = "bindgen",
+        feature = "xref"
+    )
+))]
+compile_error!("mono cannot be combined with an IL2CPP version, bindgen or xref");
 
 #[cfg(all(
     feature = "il2cpp_v39",
@@ -144,7 +160,12 @@ mod gc_alloc;
     path = "parameter_info.rs"
 )]
 #[cfg_attr(
-    any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"),
+    any(
+        feature = "il2cpp_v29",
+        feature = "il2cpp_v31",
+        feature = "il2cpp_v39",
+        feature = "mono"
+    ),
     path = "parameter_info_stub.rs"
 )]
 mod parameter_info;

@@ -267,12 +267,12 @@ impl FieldInfo {
 
     /// Whether the field is a constant, which is static too
     pub fn is_literal(&self) -> bool {
-        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_LITERAL != 0
+        raw::access::field_flags(self.raw()) & raw::FIELD_ATTRIBUTE_LITERAL != 0
     }
 
     /// Whether the field is static
     pub fn is_static(&self) -> bool {
-        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_STATIC != 0
+        raw::access::field_flags(self.raw()) & raw::FIELD_ATTRIBUTE_STATIC != 0
     }
 
     /// Whether [`name`](Self::name) is `name`, without converting it
@@ -299,6 +299,13 @@ impl FieldInfo {
     }
 }
 
+#[cfg(feature = "mono")]
+impl FieldInfo {
+    pub(crate) fn from_raw(raw: raw::FieldInfo) -> Self {
+        Self(raw)
+    }
+}
+
 unsafe impl WrapRaw for FieldInfo {
     type Raw = raw::FieldInfo;
 }
@@ -312,7 +319,7 @@ impl fmt::Debug for FieldInfo {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use super::*;
 

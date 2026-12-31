@@ -158,7 +158,7 @@ fn throw_not_awake<T: UnityObject>(object: Gc<T>) -> ! {
     unsafe { Il2CppException::null_reference(&message).throw() }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use super::*;
     use crate::Il2CppObject;

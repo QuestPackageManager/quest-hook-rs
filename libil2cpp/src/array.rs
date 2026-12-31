@@ -1,5 +1,5 @@
 use std::marker::PhantomData;
-use std::mem::{MaybeUninit, transmute};
+use std::mem::MaybeUninit;
 use std::ops::{Deref, DerefMut};
 use std::{fmt, ptr, slice};
 
@@ -188,10 +188,9 @@ impl<T: Type> Il2CppArray<T> {
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L96>
     pub fn len(&self) -> usize {
         let raw = self.raw();
-        let bounds: Option<&raw::Il2CppArrayBounds> = unsafe { transmute(raw.bounds) };
-        match bounds {
-            Some(bounds) => bounds.length,
-            None => raw.max_length,
+        match unsafe { raw.bounds.as_ref() } {
+            Some(bounds) => raw::access::bound_len(bounds),
+            None => raw::access::array_len(raw),
         }
     }
 
@@ -414,7 +413,7 @@ mod serde {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use std::ptr::NonNull;
 

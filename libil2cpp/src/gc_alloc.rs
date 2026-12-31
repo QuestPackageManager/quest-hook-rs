@@ -8,7 +8,9 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType, write_barrier};
+#[cfg(not(feature = "mono"))]
+use crate::write_barrier;
+use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -28,7 +30,9 @@ impl GcAllocator {
     ///
     /// On Unity 2018 (`il2cpp_v24`) this fails unless the `xref` feature is
     /// enabled and `xref_init` has been called. Later versions export the GC
-    /// functions, and it always succeeds
+    /// functions, and it always succeeds. Unity's Mono only exports them on
+    /// Linux and macOS, so it always fails on Windows. [`SafePtr`] works on
+    /// all of them
     pub fn new() -> Result<Self, String> {
         let gc_functions = GcFunctions::get().ok_or("GC functions not initialized")?;
         gc_functions
@@ -150,7 +154,64 @@ where
     handle: NonNullGc<T>,
     // The `Arc` is outside the `GcBox`, as cloning an `Arc` which is itself in
     // a custom allocator needs the unstable `AllocatorClone`
-    root: Arc<GcBox<NonNullGc<Il2CppObject>>>,
+    root: Arc<Root>,
+}
+
+/// Memory which the GC finds the object in
+#[cfg(not(feature = "mono"))]
+type Root = GcBox<NonNullGc<Il2CppObject>>;
+
+/// A handle that keeps an object alive, as not every Mono has functions to
+/// allocate memory which its GC looks at
+#[cfg(feature = "mono")]
+struct Root(GcHandle);
+
+#[cfg(feature = "mono")]
+#[derive(Clone, Copy)]
+enum GcHandle {
+    /// From `mono_gchandle_new`
+    Index(u32),
+    /// From `mono_gchandle_new_v2`
+    Pointer(*mut c_void),
+}
+
+// SAFETY: handles belong to no thread
+#[cfg(feature = "mono")]
+unsafe impl Send for Root {}
+#[cfg(feature = "mono")]
+unsafe impl Sync for Root {}
+
+#[cfg(feature = "mono")]
+impl Root {
+    fn new(object: &Il2CppObject) -> Self {
+        let object = std::ptr::from_ref(object).cast_mut().cast();
+        // Unity's GC never moves objects, but others do unless they are pinned
+        const PINNED: i32 = 1;
+        // SAFETY: a reference is a valid object
+        Self(unsafe {
+            match mono_api::mono_gchandle_new_v2() {
+                Some(new) => GcHandle::Pointer(new(object, PINNED)),
+                None => GcHandle::Index(mono_api::mono_gchandle_new(object, PINNED)),
+            }
+        })
+    }
+}
+
+#[cfg(feature = "mono")]
+impl Drop for Root {
+    fn drop(&mut self) {
+        // SAFETY: the handle isn't used after this
+        unsafe {
+            match self.0 {
+                GcHandle::Pointer(handle) => {
+                    if let Some(free) = mono_api::mono_gchandle_free_v2() {
+                        free(handle);
+                    }
+                }
+                GcHandle::Index(handle) => mono_api::mono_gchandle_free(handle),
+            }
+        }
+    }
 }
 
 impl<T> SafePtr<T>
@@ -166,12 +227,19 @@ where
     where
         Ptr: Into<NonNullGc<T>>,
     {
-        let allocator = GcAllocator::new().expect("GcAllocator not initialized");
         let handle = ptr.into();
-        let mut root = Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
-        // An incremental collection which is already under way won't look at
-        // the new root again unless it is told about the write
-        write_barrier(&mut *root);
+        #[cfg(not(feature = "mono"))]
+        let root = {
+            let allocator = GcAllocator::new().expect("GcAllocator not initialized");
+            let mut root =
+                Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
+            // An incremental collection which is already under way won't look at
+            // the new root again unless it is told about the write
+            write_barrier(&mut *root);
+            root
+        };
+        #[cfg(feature = "mono")]
+        let root = Root::new(handle.as_object_unchecked());
 
         Self {
             handle,
@@ -321,7 +389,7 @@ where
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 // See the matching comment in gc.rs's test module - the `unimplemented!()`
 // bodies below are deliberate stand-ins, not oversights.
 #[allow(clippy::unimplemented)]

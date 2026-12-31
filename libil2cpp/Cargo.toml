@@ -11,7 +11,8 @@ edition = "2024"
 
 [dependencies]
 quest_hook_proc_macros = { path = "../proc_macros" }
-libil2cpp-api = { path = "../libil2cpp-api" }
+libil2cpp-api = { path = "../libil2cpp-api", optional = true }
+mono-api = { path = "../mono-api", optional = true }
 thiserror = "2"
 paste = "1"
 serde = { version = "1", optional = true }
@@ -28,14 +29,25 @@ libc = { version = "0.2", optional = true }
 
 [features]
 default = []
-il2cpp_v39 = ["bindgen", "libil2cpp-api/il2cpp_v39"]
-il2cpp_v31 = ["libil2cpp-api/il2cpp_v31"]
-il2cpp_v29 = ["bindgen", "libil2cpp-api/il2cpp_v29"]
-il2cpp_v24 = ["libil2cpp-api/il2cpp_v24"]
-unity2018 = ["libil2cpp-api/unity2018"]
+# Unity's Mono instead of il2cpp, not to be combined with an il2cpp version
+mono = ["dep:mono-api"]
+il2cpp_v39 = ["bindgen", "dep:libil2cpp-api", "libil2cpp-api/il2cpp_v39"]
+il2cpp_v31 = ["dep:libil2cpp-api", "libil2cpp-api/il2cpp_v31"]
+il2cpp_v29 = ["bindgen", "dep:libil2cpp-api", "libil2cpp-api/il2cpp_v29"]
+il2cpp_v24 = ["dep:libil2cpp-api", "libil2cpp-api/il2cpp_v24"]
+unity2018 = ["dep:libil2cpp-api", "libil2cpp-api/unity2018"]
 # whether to use bindgen to generate bindings at build time
-bindgen = ["libil2cpp-api/bindgen"]
+bindgen = ["libil2cpp-api?/bindgen"]
 cache = []
 trace = ["tracing"]
 
 xref = ["dep:bad64", "dep:libc"]
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "0.2"
+
+# Needs a Mono runtime, see `tests/mono_runtime`
+[[test]]
+name = "mono"
+harness = false
+required-features = ["mono"]

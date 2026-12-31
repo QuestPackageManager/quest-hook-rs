@@ -17,6 +17,38 @@ between versions, so the Mono side only calls exported functions. The exceptions
 are the headers of objects, strings and arrays, which are the same as il2cpp's,
 and `MonoException` and the reflection objects, which C# declares too.
 
+`libil2cpp::raw` keeps il2cpp's names for both runtimes. Its private `access`
+module has everything the wrappers would read from a struct, once for each
+runtime, so the wrappers themselves have few `#[cfg]`s.
+
+## Where Mono differs from il2cpp
+
+Everything here is *tested* by `libil2cpp/tests/mono.rs`.
+
+- `mono_assembly_foreach` goes through the newest assemblies first.
+- `mono_class_get_method_from_name` doesn't look in base classes.
+- `mono_runtime_invoke` doesn't pick the implementation of an abstract method,
+  and wants the value rather than the box if a struct implements it.
+- Static fields need a vtable, and don't run the static constructor. The function
+  that does, `mono_runtime_class_init`, raises exceptions through its caller, so
+  `RuntimeHelpers.RunClassConstructor` is invoked instead.
+- Nothing is exported to ask about generics (only `mono_unity_*` functions, which
+  not every build has). `System.Type` and `MethodBase` are asked instead.
+- Nothing is exported for vtables, so `slot`, `find_method_by_slot` and
+  `find_method_by_vtable` don't exist with the `mono` feature.
+- `mono_type_get_name` returns a string the caller has to free, and writes generic
+  types as ``List`1<int>``.
+- `mono_gc_alloc_fixed` is not exported. `SafePtr` uses GC handles. `GcAllocator`
+  uses `GC_malloc_uncollectable`, which Unity's Mono exports on Linux but not in
+  its Windows DLLs, so `GcAllocator::new()` returns an error there.
+- `mono_thread_current` aborts on a thread which isn't attached.
+
+## Finding the runtime
+
+Unity's `libmonobdwgc-2.0.so` has the SONAME `libmonoboehm-2.0.so.1`, so
+`dlopen("libmonobdwgc-2.0.so")` doesn't find the one which is already loaded.
+`mono-api` goes through the list of loaded libraries instead.
+
 ## Calling Rust from a hooked method
 
 JIT-compiled methods do not follow the C calling convention (from

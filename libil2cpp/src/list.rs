@@ -400,7 +400,7 @@ impl<'a, T: Type> IntoIterator for &'a Il2CppList<T> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use std::mem::offset_of;
 

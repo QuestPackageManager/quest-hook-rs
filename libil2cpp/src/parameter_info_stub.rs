@@ -10,6 +10,11 @@ unsafe impl Send for ParameterInfo {}
 unsafe impl Sync for ParameterInfo {}
 
 impl ParameterInfo {
+    #[cfg(feature = "mono")]
+    pub(crate) fn from_ty(ty: &'static Il2CppType) -> Self {
+        Self(ty)
+    }
+
     /// Type of the parameter
     pub fn ty(&self) -> &Il2CppType {
         self.0

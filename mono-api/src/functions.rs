@@ -45,6 +45,10 @@ macro_rules! mono_functions {
             #[inline]
             pub fn $opt_name() -> Option<unsafe extern "C" fn($($opt_ty),*) $(-> $opt_ret)?> {
                 static FN: OnceLock<Option<unsafe extern "C" fn($($opt_ty),*) $(-> $opt_ret)?>> = OnceLock::new();
+                if !crate::library::is_loaded() {
+                    // it may still be, so don't remember that it's missing
+                    return None;
+                }
                 *FN.get_or_init(|| {
                     // SAFETY: Mono's function has this signature
                     symbol(concat!(stringify!($opt_name), "\0")).map(|address| unsafe {
@@ -63,6 +67,7 @@ pub type MonoAssemblyFunc = unsafe extern "C" fn(*mut MonoAssembly, *mut c_void)
 mono_functions! {
     fn mono_get_root_domain() -> *mut MonoDomain;
     fn mono_domain_get() -> *mut MonoDomain;
+    fn mono_thread_current() -> *mut MonoThread;
     fn mono_thread_attach(domain: *mut MonoDomain) -> *mut MonoThread;
     fn mono_thread_detach(thread: *mut MonoThread);
     fn mono_free(ptr: *mut c_void);

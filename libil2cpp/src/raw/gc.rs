@@ -12,6 +12,7 @@ use std::ffi::c_void;
 
 #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
 use super::gc_alloc_fixed;
+#[cfg(not(feature = "mono"))]
 use super::gc_free_fixed;
 
 /// `GcAllocFixed` allocates a fixed-size object in the Boehm GC heap. The
@@ -32,13 +33,14 @@ unsafe extern "C" fn gc_alloc_fixed_shim(size: usize) -> *mut c_void {
 }
 
 /// Same as [`gc_alloc_fixed_shim`], for `gc_free_fixed`.
+#[cfg(not(feature = "mono"))]
 unsafe extern "C" fn gc_free_fixed_shim(obj: *mut c_void) {
     unsafe { gc_free_fixed(obj) };
 }
 
 /// Boehm GC functions used by libil2cpp. `gc_alloc_fixed` is `None` if it
 /// couldn't be resolved (only possible on `unity2018/il2cpp_v24` without the
-/// `xref` feature).
+/// `xref` feature, and on Mono, which doesn't export the functions on Windows).
 pub struct GcFunctions {
     /// `GarbageCollector::AllocateFixed` (or equivalent) function pointer.
     pub gc_alloc_fixed: Option<GcAllocFixedFn>,
@@ -63,7 +65,17 @@ impl GcFunctions {
             gc_alloc_fixed = crate::xref::arch::gc::find_gc_alloc_fixed(libil2cpp);
         }
 
+        #[cfg(not(feature = "mono"))]
         let gc_free_fixed = Some(gc_free_fixed_shim as GcFreeFixedFn);
+
+        // Mono exports no counterpart of `GarbageCollector::AllocateFixed`, so
+        // these are the collector's own
+        #[cfg(feature = "mono")]
+        let gc_free_fixed = mono_api::GC_free();
+        #[cfg(feature = "mono")]
+        {
+            gc_alloc_fixed = mono_api::GC_malloc_uncollectable();
+        }
 
         Self {
             gc_alloc_fixed,
@@ -86,7 +98,11 @@ impl GcFunctions {
         {
             Some(Self::init(&[]))
         }
-        #[cfg(not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")))]
+        #[cfg(feature = "mono")]
+        {
+            mono_api::library::is_loaded().then(|| Self::init(&[]))
+        }
+        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
         {
             GC_FUNCTIONS.get()
         }

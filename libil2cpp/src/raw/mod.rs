@@ -1,12 +1,21 @@
 //! Raw il2cpp types and functions
 //!
-//! This module contains the raw C types and functions from [`libil2cpp_api`],
-//! and helpers to convert between those and the safe wrappers.
+//! This module contains the raw C types and functions of il2cpp, or stand-ins
+//! for them with the `mono` feature, and helpers to convert between those and
+//! the safe wrappers.
 
+// What the wrappers read from structs in il2cpp, and ask Mono for
+#[cfg_attr(feature = "mono", path = "access_mono.rs")]
+pub(crate) mod access;
 mod gc;
+#[cfg(feature = "mono")]
+mod mono;
 
 pub use gc::*;
+#[cfg(not(feature = "mono"))]
 pub use libil2cpp_api::*;
+#[cfg(feature = "mono")]
+pub use mono::*;
 
 use std::{
     ffi::c_void,
@@ -115,7 +124,7 @@ pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
     );
     // TODO: WrapRaw for T?
     let object = unsafe {
-        libil2cpp_api::value_box(
+        value_box(
             T::class().raw() as *const Il2CppClass as *mut Il2CppClass,
             (this as *const T).cast::<c_void>(),
         )

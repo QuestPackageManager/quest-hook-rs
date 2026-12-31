@@ -3,11 +3,12 @@ use std::ffi::{CStr, CString};
 use std::fmt::Display;
 use std::marker::PhantomData;
 use std::mem::transmute;
-use std::{fmt, ptr, slice};
+use std::{fmt, ptr};
 
 use crate::{
     Argument, Arguments, FieldInfo, Gc, Generics, Il2CppException, Il2CppType, MethodInfo,
-    Parameters, PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw, raw,
+    Parameters, PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw,
+    raw::{self, access},
 };
 
 /// An il2cpp class
@@ -44,24 +45,12 @@ impl Il2CppClass {
             key
         };
 
-        let domain = unsafe { raw::domain_get() };
+        let images = access::images();
 
-        let mut assemblies_count = 0;
-        let assemblies = unsafe {
-            let first = raw::domain_get_assemblies(domain, &mut assemblies_count);
-            std::slice::from_raw_parts(first, assemblies_count)
-        };
-
-        debug!("assemblies_count: {}", assemblies_count);
+        debug!("images: {}", images.len());
         debug!("Looking for class: {}.{}", namespace, name);
 
-        for assembly in assemblies {
-            // For some reason, an assembly might not have an image
-            let image = match unsafe { raw::assembly_get_image(assembly) } {
-                Some(image) => image,
-                None => continue,
-            };
-
+        for image in images {
             let class = Self::find_in_image_by_parts(image, namespace, name, &[]);
 
             debug!("class: {class:?} in assembly image {image:?}",);
@@ -88,21 +77,11 @@ impl Il2CppClass {
     pub fn find_in_assembly(assembly: &str, namespace: &str, name: &str) -> Option<&'static Self> {
         let wanted = assembly.strip_suffix(".dll").unwrap_or(assembly);
 
-        let domain = unsafe { raw::domain_get() };
-        let mut assemblies_count = 0;
-        let assemblies = unsafe {
-            let first = raw::domain_get_assemblies(domain, &mut assemblies_count);
-            std::slice::from_raw_parts(first, assemblies_count)
-        };
-
-        let image = assemblies
-            .iter()
-            .filter_map(|a| unsafe { raw::assembly_get_image(a) })
-            .find(|image| {
-                let image_name = unsafe { CStr::from_ptr(raw::image_get_name(image)) };
-                let image_name = image_name.to_string_lossy();
-                image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
-            })?;
+        let image = access::images().into_iter().find(|image| {
+            let image_name = unsafe { CStr::from_ptr(raw::image_get_name(image)) };
+            let image_name = image_name.to_string_lossy();
+            image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
+        })?;
 
         Self::find_in_image_by_parts(image, namespace, name, &[])
     }
@@ -138,21 +117,8 @@ impl Il2CppClass {
 
         let class = unsafe { raw::class_from_name(image, namespace.as_ptr(), name.as_ptr()) }?;
         let class = unsafe { Self::wrap(class) };
-        class.ensure_initialized();
+        access::ensure_initialized(class.raw());
         Some(class)
-    }
-
-    /// Has il2cpp set the class up, if it hasn't yet. Until then its parent,
-    /// methods, fields, properties and nested types are missing
-    ///
-    /// Classes which il2cpp hands out aren't always initialized: those of a
-    /// type, an image or a nested type may not be
-    fn ensure_initialized(&self) {
-        if self.raw().initialized() != 0 {
-            return;
-        }
-        // `Class::Init` isn't exported, but looking a method up calls it
-        let _ = unsafe { raw::class_get_method_from_name(&self.0, c"".as_ptr().cast(), 0) };
     }
 
     /// Finds a generic method by namespace, name and generic parameters
@@ -361,6 +327,7 @@ impl Il2CppClass {
         Err(FindMethodError::None(info))
     }
 
+    #[cfg(not(feature = "mono"))]
     /// Find a method declared directly on this class (not its parents) by
     /// its vtable slot
     ///
@@ -373,6 +340,7 @@ impl Il2CppClass {
         self.methods().iter().find(|mi| mi.slot() == slot).copied()
     }
 
+    #[cfg(not(feature = "mono"))]
     /// Resolves the method that `self` (as an instance of some concrete
     /// type) actually runs for the virtual/interface method declared at
     /// `slot` in `declaring_class`, following the vtable the same way a
@@ -584,91 +552,53 @@ impl Il2CppClass {
     /// Whether [`name`](Self::name) is `name`, without converting it
     pub(crate) fn has_name(&self, name: &str) -> bool {
         // SAFETY: il2cpp's names are valid C strings
-        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
+        unsafe { CStr::from_ptr(access::class_name(self.raw())) }.to_bytes() == name.as_bytes()
     }
 
     /// Name of the class
     pub fn name(&self) -> Cow<'_, str> {
-        let name = self.raw().name;
+        let name = access::class_name(self.raw());
         assert!(!name.is_null());
         unsafe { CStr::from_ptr(name) }.to_string_lossy()
     }
 
     /// Namespace containing the class
     pub fn namespace(&self) -> Cow<'_, str> {
-        let namespace = self.raw().namespaze;
+        let namespace = access::class_namespace(self.raw());
         assert!(!namespace.is_null());
         unsafe { CStr::from_ptr(namespace) }.to_string_lossy()
     }
 
     /// Methods of the class
     pub fn methods(&self) -> &[&'static MethodInfo] {
-        self.ensure_initialized();
-        let raw = self.raw();
-        let methods = raw.methods;
-        if !methods.is_null() {
-            unsafe { slice::from_raw_parts(methods as _, raw.method_count as _) }
-        } else {
-            &[]
-        }
+        access::class_methods(self.raw())
     }
 
     /// Fields of the class
     pub fn fields(&self) -> &[FieldInfo] {
-        self.ensure_initialized();
-        let raw = self.raw();
-        let fields = raw.fields;
-        if !fields.is_null() {
-            unsafe { slice::from_raw_parts(fields as _, raw.field_count as _) }
-        } else {
-            &[]
-        }
+        access::class_fields(self.raw())
     }
 
     /// Properties of the class
     pub fn properties(&self) -> &[PropertyInfo] {
-        self.ensure_initialized();
-        let raw = self.raw();
-        let properties = raw.properties;
-        if !properties.is_null() {
-            unsafe { slice::from_raw_parts(properties.cast(), raw.property_count as _) }
-        } else {
-            &[]
-        }
+        access::class_properties(self.raw())
     }
 
     /// Parent of the class, if it inherits from any
     pub fn parent(&self) -> Option<&Self> {
-        self.ensure_initialized();
-        unsafe { Self::wrap_ptr(self.raw().parent) }
+        unsafe { Self::wrap_ptr(access::class_parent(self.raw())) }
     }
 
     /// The type this one is nested in, if it's a nested type
     pub fn declaring_type(&self) -> Option<&Self> {
-        unsafe { Self::wrap_ptr(self.raw().declaringType) }
+        unsafe { Self::wrap_ptr(access::class_declaring_type(self.raw())) }
     }
 
     /// Generic type arguments this class was instantiated with (e.g. `[Foo,
     /// Bar]` for a `Something<Foo, Bar>`), empty if this isn't a generic
     /// instantiation.
     pub fn generic_arguments(&self) -> &[&Il2CppType] {
-        let generic_class = self.raw().generic_class;
-        let Some(context) = (unsafe { generic_class.as_ref() }).map(|c| &c.context) else {
-            return &[];
-        };
-
-        let inst = if !context.class_inst.is_null() {
-            context.class_inst
-        } else {
-            context.method_inst
-        };
-
-        match unsafe { inst.as_ref() } {
-            Some(inst) => unsafe {
-                slice::from_raw_parts(inst.type_argv as _, inst.type_argc as _)
-            },
-            None => &[],
-        }
+        access::class_generic_arguments(self.raw())
     }
 
     /// Iterator over the class hierarchy, starting with the class itself
@@ -680,26 +610,12 @@ impl Il2CppClass {
 
     /// Interfaces this class implements
     pub fn implemented_interfaces(&self) -> &[&Self] {
-        self.ensure_initialized();
-        let raw = self.raw();
-        let interfaces = raw.implementedInterfaces;
-        if !interfaces.is_null() {
-            unsafe { slice::from_raw_parts(interfaces as _, raw.interfaces_count as _) }
-        } else {
-            &[]
-        }
+        access::class_interfaces(self.raw())
     }
 
     /// Nested types of the class
     pub fn nested_types(&self) -> &[&'static Self] {
-        self.ensure_initialized();
-        let raw = self.raw();
-        let nested = raw.nestedTypes;
-        if !nested.is_null() {
-            unsafe { slice::from_raw_parts(nested as _, raw.nested_type_count as _) }
-        } else {
-            &[]
-        }
+        access::class_nested_types(self.raw())
     }
 
     /// Find a class nested directly inside this one by name
@@ -740,29 +656,31 @@ impl Il2CppClass {
             return true;
         }
         // It aborts if the fields aren't set up yet
-        self.ensure_initialized();
+        access::ensure_initialized(self.raw());
         unsafe { raw::class_has_references(self.raw()) }
     }
 
     /// Whether this class represents a C# interface
     pub fn is_interface(&self) -> bool {
-        self.raw().flags & raw::TYPE_ATTRIBUTE_INTERFACE != 0
+        access::class_flags(self.raw()) & raw::TYPE_ATTRIBUTE_INTERFACE != 0
     }
 
+    #[cfg(not(feature = "mono"))]
     /// This class' vtable, indexed by [`MethodInfo::slot`]
     fn vtable(&self) -> &[raw::VirtualInvokeData] {
-        self.ensure_initialized();
+        access::ensure_initialized(self.raw());
         let raw = self.raw();
         unsafe { raw.vtable.as_slice(raw.vtable_count as _) }
     }
 
+    #[cfg(not(feature = "mono"))]
     /// Offsets of each interface this class implements into [`Self::vtable`]
     fn interface_offsets(&self) -> &[raw::Il2CppRuntimeInterfaceOffsetPair] {
-        self.ensure_initialized();
+        access::ensure_initialized(self.raw());
         let raw = self.raw();
         let offsets = raw.interfaceOffsets;
         if !offsets.is_null() {
-            unsafe { slice::from_raw_parts(offsets, raw.interface_offsets_count as _) }
+            unsafe { std::slice::from_raw_parts(offsets, raw.interface_offsets_count as _) }
         } else {
             &[]
         }
@@ -770,17 +688,24 @@ impl Il2CppClass {
 
     /// [`Il2CppType`] of `this` for the class
     pub fn this_arg_ty(&self) -> &Il2CppType {
-        unsafe { Il2CppType::wrap(&self.raw().this_arg) }
+        unsafe { Il2CppType::wrap(access::class_this_arg(self.raw())) }
     }
 
     /// [`Il2CppType`] of byval arguments for the class
     pub fn byval_arg_ty(&self) -> &Il2CppType {
-        unsafe { Il2CppType::wrap(&self.raw().byval_arg) }
+        unsafe { Il2CppType::wrap(access::class_byval_arg(self.raw())) }
     }
 
     /// [`Il2CppType`] of the class
     pub fn ty(&self) -> &Il2CppType {
         unsafe { Il2CppType::wrap(raw::class_get_type(self.raw())) }
+    }
+
+    /// Whether the class is a generic definition such as `List<>`. Only meant
+    /// to be called by code generated by the `#[hook]` macro
+    #[doc(hidden)]
+    pub fn is_generic_definition(&self) -> bool {
+        access::class_is_generic(self.raw())
     }
 }
 
@@ -1368,7 +1293,7 @@ impl Display for FindMethodParameters {
 
 // These tests build hand-populated raw structs (leaked for a `'static`
 // lifetime) rather than loading a real il2cpp binary
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use std::mem;
 

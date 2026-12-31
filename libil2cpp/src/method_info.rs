@@ -1,10 +1,12 @@
 use std::borrow::Cow;
 use std::ffi::{CStr, c_void};
+use std::fmt;
 use std::mem::transmute;
 use std::ops::{Deref, DerefMut};
-use std::{fmt, slice};
 
-use crate::raw::{METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL};
+use crate::raw::{
+    METHOD_ATTRIBUTE_ABSTRACT, METHOD_ATTRIBUTE_STATIC, METHOD_ATTRIBUTE_VIRTUAL, access,
+};
 use crate::{
     Arguments, Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject,
     Il2CppReflectionType, Il2CppType, ParameterInfo, RefType, Returned, ThisArgument, Type,
@@ -125,122 +127,64 @@ impl MethodInfo {
     /// Whether [`name`](Self::name) is `name`, without converting it
     pub(crate) fn has_name(&self, name: &str) -> bool {
         // SAFETY: il2cpp's names are valid C strings
-        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
+        unsafe { CStr::from_ptr(access::method_name(self.raw())) }.to_bytes() == name.as_bytes()
     }
 
     /// Name of the method
     pub fn name(&self) -> Cow<'_, str> {
-        let name = self.raw().name;
+        let name = access::method_name(self.raw());
         assert!(!name.is_null());
         unsafe { CStr::from_ptr(name) }.to_string_lossy()
     }
 
     /// Class the method is from
     pub fn class(&self) -> &Il2CppClass {
-        unsafe { Il2CppClass::wrap_ptr(self.raw().klass) }.unwrap()
+        unsafe { Il2CppClass::wrap_ptr(access::method_class(self.raw())) }.unwrap()
     }
 
     /// Return type of the method
     pub fn return_ty(&self) -> &Il2CppType {
-        unsafe { Il2CppType::wrap_ptr(self.raw().return_type).unwrap() }
+        unsafe { Il2CppType::wrap_ptr(access::method_return_type(self.raw())).unwrap() }
     }
 
     /// Parameters the method takes
     pub fn parameters(&self) -> &[ParameterInfo] {
-        let parameters = self.raw().parameters;
-        if !parameters.is_null() {
-            unsafe { slice::from_raw_parts(parameters.cast(), self.raw().parameters_count as _) }
-        } else {
-            &[]
-        }
+        access::method_parameters(self.raw())
     }
 
     /// Whether the method is static
     pub fn is_static(&self) -> bool {
-        self.raw().flags as u32 & METHOD_ATTRIBUTE_STATIC != 0
+        access::method_flags(self.raw()) & METHOD_ATTRIBUTE_STATIC != 0
     }
 
     /// Whether the method is abstract
     pub fn is_abstract(&self) -> bool {
-        self.raw().flags as u32 & METHOD_ATTRIBUTE_ABSTRACT != 0
+        access::method_flags(self.raw()) & METHOD_ATTRIBUTE_ABSTRACT != 0
     }
 
     /// Whether the method is virtual
     pub fn is_virtual(&self) -> bool {
-        self.raw().flags as u32 & METHOD_ATTRIBUTE_VIRTUAL != 0
+        access::method_flags(self.raw()) & METHOD_ATTRIBUTE_VIRTUAL != 0
     }
 
     /// Whether the method is generic
     pub fn is_generic(&self) -> bool {
-        self.raw().is_generic() != 0
+        access::method_is_generic(self.raw())
     }
 
     /// Number of the method's own generic type parameters, or zero for a
     /// non-generic method.
     pub fn generic_parameter_count(&self) -> u32 {
-        self.generic_container().map_or(0, |c| c.type_argc as u32)
+        access::method_generic_parameter_count(self.raw())
     }
 
     /// Position of `ty` in the method's own generic parameters, if it is one of
     /// them
-    // Only versions which don't store the position in the type need `self`
-    #[cfg_attr(
-        any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"),
-        allow(clippy::unused_self)
-    )]
     pub(crate) fn generic_parameter_position(&self, ty: &Il2CppType) -> Option<usize> {
-        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
-        {
-            ty.generic_parameter_index().map(usize::from)
-        }
-
-        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-        {
-            if ty.raw().type_() != raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR {
-                return None;
-            }
-            // An index into the generic parameters of all types and methods,
-            // of which those of the method are next to each other
-            let index = unsafe { ty.raw().data.genericParameterIndex };
-            let container = self.generic_container()?;
-            usize::try_from(index - container.genericParameterStart)
-                .ok()
-                .filter(|&position| position < container.type_argc as usize)
-        }
+        access::method_generic_parameter_position(self.raw(), ty.raw())
     }
 
-    fn generic_container(&self) -> Option<&raw::Il2CppGenericContainer> {
-        if !self.is_generic() {
-            return None;
-        }
-
-        // List<int>.ConvertAll<U> is generic and inflated. Its union holds
-        // a generic method whose original definition owns the container.
-        let method = self.raw();
-        let definition = if method.is_inflated() != 0 {
-            // SAFETY: is_inflated selects genericMethod. IL2CPP owns both
-            // this descriptor and its definition for the class lifetime.
-            let generic = unsafe { method.__bindgen_anon_2.genericMethod.as_ref()? };
-            unsafe { generic.methodDefinition.as_ref()? }
-        } else {
-            method
-        };
-
-        // SAFETY: The non-inflated definition stores the container in
-        // this union. Since v29 its handle points into the metadata file.
-        unsafe {
-            #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
-            let container = definition
-                .__bindgen_anon_2
-                .genericContainerHandle
-                .cast::<raw::Il2CppGenericContainer>();
-            #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-            let container = definition.__bindgen_anon_2.genericContainer;
-
-            container.as_ref()
-        }
-    }
-
+    #[cfg(not(feature = "mono"))]
     /// The method's vtable slot
     pub fn slot(&self) -> u16 {
         self.raw().slot
@@ -487,11 +431,7 @@ mod tests {
         container.type_argc = 2;
         let mut definition: raw::MethodInfo = unsafe { std::mem::zeroed() };
         definition.set_is_generic(1);
-        assert!(
-            unsafe { MethodInfo::wrap(&definition) }
-                .generic_container()
-                .is_none()
-        );
+        assert!(access::generic_container(&definition).is_none());
         definition.__bindgen_anon_2.genericContainerHandle = std::ptr::from_ref(&container).cast();
         assert_eq!(
             unsafe { MethodInfo::wrap(&definition) }.generic_parameter_count(),
@@ -503,11 +443,7 @@ mod tests {
         let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
         method.set_is_inflated(1);
         method.set_is_generic(1);
-        assert!(
-            unsafe { MethodInfo::wrap(&method) }
-                .generic_container()
-                .is_none()
-        );
+        assert!(access::generic_container(&method).is_none());
         method.set_is_generic(0);
         method.__bindgen_anon_2.genericMethod = &generic;
         assert_eq!(
