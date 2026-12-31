@@ -47,12 +47,15 @@ impl Il2CppClass {
         let domain = unsafe { raw::domain_get() };
 
         let mut assemblies_count = 0;
-        let assemblies = unsafe { raw::domain_get_assemblies(domain, &mut assemblies_count) };
+        let assemblies = unsafe {
+            let first = raw::domain_get_assemblies(domain, &mut assemblies_count);
+            std::slice::from_raw_parts(first, assemblies_count)
+        };
 
         debug!("assemblies_count: {}", assemblies_count);
         debug!("Looking for class: {}.{}", namespace, name);
 
-        for assembly in assemblies.iter().take(assemblies_count) {
+        for assembly in assemblies {
             // For some reason, an assembly might not have an image
             let image = match unsafe { raw::assembly_get_image(assembly) } {
                 Some(image) => image,
@@ -87,11 +90,13 @@ impl Il2CppClass {
 
         let domain = unsafe { raw::domain_get() };
         let mut assemblies_count = 0;
-        let assemblies = unsafe { raw::domain_get_assemblies(domain, &mut assemblies_count) };
+        let assemblies = unsafe {
+            let first = raw::domain_get_assemblies(domain, &mut assemblies_count);
+            std::slice::from_raw_parts(first, assemblies_count)
+        };
 
         let image = assemblies
             .iter()
-            .take(assemblies_count)
             .filter_map(|a| unsafe { raw::assembly_get_image(a) })
             .find(|image| {
                 let image_name = unsafe { CStr::from_ptr(raw::image_get_name(image)) };

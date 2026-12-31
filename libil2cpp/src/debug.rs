@@ -18,11 +18,13 @@ use crate::{Il2CppClass, WrapRaw, raw};
 pub fn classes(prefix: Option<&str>) -> impl Iterator<Item = &'static Il2CppClass> + '_ {
     let domain = unsafe { raw::domain_get() };
     let mut assemblies_count = 0;
-    let assemblies = unsafe { raw::domain_get_assemblies(domain, &mut assemblies_count) };
+    let assemblies = unsafe {
+        let first = raw::domain_get_assemblies(domain, &mut assemblies_count);
+        std::slice::from_raw_parts(first, assemblies_count)
+    };
 
     assemblies
         .iter()
-        .take(assemblies_count)
         .filter_map(|assembly| unsafe { raw::assembly_get_image(assembly) })
         .flat_map(|image| {
             let count = unsafe { raw::image_get_class_count(image) };

@@ -28,7 +28,9 @@ pub const IL2CPP_BINARY: &str = "GameAssembly.dylib";
 // functions get prefixed with "il2cpp_"
 il2cpp_functions! { pub IL2CPP_BINARY =>
     pub fn domain_get() -> &'static Il2CppDomain;
-    pub fn domain_get_assemblies(domain: &Il2CppDomain, size: &mut usize) -> &'static [&'static Il2CppAssembly];
+    // Not a slice: C returns a thin pointer, and the Windows x64 ABI returns a fat
+    // one through a hidden argument
+    pub fn domain_get_assemblies(domain: &Il2CppDomain, size: &mut usize) -> *const &'static Il2CppAssembly;
     pub fn assembly_get_image(assembly: &Il2CppAssembly) -> Option<&'static Il2CppImage>;
     pub fn image_get_name(image: &Il2CppImage) -> *const c_char;
     pub fn image_get_class_count(image: &Il2CppImage) -> usize;
