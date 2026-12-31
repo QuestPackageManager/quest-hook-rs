@@ -143,14 +143,34 @@ pub fn restore_with(
         path.to_path_buf()
     };
 
+    let lock = lock_restore();
     let status = Command::new(qpm_bin())
         .current_dir(&restore_dir)
         .arg("restore")
         .status()?;
+    drop(lock);
     if !status.success() {
         return Err(format!("QPM2 restore failed with {status}").into());
     }
     Ok(restore_dir)
+}
+
+/// Waits until no other build script is restoring, and keeps others waiting
+/// until the returned file is dropped.
+///
+/// Cargo runs build scripts in parallel, but QPM2 rewrites the index of its
+/// package cache in place, so a restore fails if it reads the index while
+/// another one writes it. If the lock is unavailable, such as when the file
+/// belongs to another user, the restore runs without it.
+fn lock_restore() -> Option<fs::File> {
+    let path = env::temp_dir().join("quest-build-helper-qpm2.lock");
+    let file = fs::File::options()
+        .create(true)
+        .append(true)
+        .open(path)
+        .ok()?;
+    file.lock().ok()?;
+    Some(file)
 }
 
 /// Removes `workspace.ndk` from a copy of a package manifest, leaving the

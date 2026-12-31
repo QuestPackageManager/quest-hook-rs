@@ -78,7 +78,7 @@ All methods return `&mut Self` so they can be chained.
 | `extern_dir(path, crate_var) -> Result<PathBuf>` | Returns the directory containing `includes` and `libs`: `$crate_var` if set, else `$QPM_EXTERN` if set, else the package at `path` restored in `$OUT_DIR/qpm`. For build scripts of library crates. |
 | `restore(path, copy_to_out) -> Result<PathBuf>` | Restore the QPM2 project at `path`. With `copy_to_out`, restore a copy of its manifest and lockfile in `$OUT_DIR/qpm`. Returns the directory where packages were restored. |
 
-`restore` tells Cargo to rerun the build script when `qpm2.json`, its existing lockfile, or `QPM2_PATH` changes.
+`restore` runs one QPM2 at a time, because Cargo runs build scripts in parallel and QPM2 does not support parallel restores. It tells Cargo to rerun the build script when `qpm2.json`, its existing lockfile, or `QPM2_PATH` changes.
 
 #### Sharing one `extern` directory
 
