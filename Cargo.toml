@@ -42,6 +42,9 @@ libc = "0.2"
 [features]
 default = ["util", "cache", "il2cpp_v31", "bindgen", "inline_hook", "retour", "flamingo_link"]
 # Unity's Mono instead of il2cpp, so none of the il2cpp versions
+mono_v6 = ["mono", "libil2cpp/mono_v6"]
+mono_v5 = ["mono", "libil2cpp/mono_v5"]
+# Enabled by the above, and not enough by itself
 mono = ["libil2cpp/mono", "hook_backend/mono"]
 il2cpp_v39 = ["libil2cpp/il2cpp_v39"]
 il2cpp_v31 = ["libil2cpp/il2cpp_v31"]

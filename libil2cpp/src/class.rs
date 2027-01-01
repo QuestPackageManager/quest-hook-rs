@@ -327,7 +327,6 @@ impl Il2CppClass {
         Err(FindMethodError::None(info))
     }
 
-    #[cfg(not(feature = "mono"))]
     /// Find a method declared directly on this class (not its parents) by
     /// its vtable slot
     ///
@@ -340,7 +339,6 @@ impl Il2CppClass {
         self.methods().iter().find(|mi| mi.slot() == slot).copied()
     }
 
-    #[cfg(not(feature = "mono"))]
     /// Resolves the method that `self` (as an instance of some concrete
     /// type) actually runs for the virtual/interface method declared at
     /// `slot` in `declaring_class`, following the vtable the same way a
@@ -359,33 +357,11 @@ impl Il2CppClass {
     ) -> Option<&'static MethodInfo> {
         // concrete type
         if !declaring_class.is_interface() {
-            let entry = self.vtable().get(slot as usize)?;
-            let method = unsafe { MethodInfo::wrap_ptr(entry.method) }?;
-
-            // A vtable entry can point at a MethodInfo with a different
-            // slot for abstract methods with no direct implementation -
-            // fall back to a plain slot search in that case.
-            if method.slot() != slot {
-                return self.find_method_by_slot(slot);
-            }
-
-            return Some(method);
+            return self.class_method(slot);
         }
 
-        // `declaring_class` is an interface: find where its vtable is
-        // spliced into `self`'s vtable.
-        for pair in self.interface_offsets() {
-            let interface_t = unsafe { Self::wrap_ptr(pair.interfaceType) };
-            if interface_t == Some(declaring_class) {
-                // The interface's vtable is spliced into `self`'s vtable at the
-                // given offset, so the method at `slot` in the interface is
-                // at `offset + slot` in `self`'s vtable.
-                let index = pair.offset as usize + slot as usize;
-                return self
-                    .vtable()
-                    .get(index)
-                    .and_then(|entry| unsafe { MethodInfo::wrap_ptr(entry.method) });
-            }
+        if let Some(method) = self.interface_method(declaring_class, slot) {
+            return Some(method);
         }
 
         // `self` might be the interface itself, in which case its own
@@ -395,6 +371,62 @@ impl Il2CppClass {
         }
 
         None
+    }
+
+    /// The method at `slot` of the class' vtable
+    #[cfg(not(feature = "mono"))]
+    fn class_method(&self, slot: u16) -> Option<&'static MethodInfo> {
+        let entry = self.vtable().get(slot as usize)?;
+        let method = unsafe { MethodInfo::wrap_ptr(entry.method) }?;
+
+        // A vtable entry can point at a MethodInfo with a different
+        // slot for abstract methods with no direct implementation -
+        // fall back to a plain slot search in that case.
+        if method.slot() != slot {
+            return self.find_method_by_slot(slot);
+        }
+
+        Some(method)
+    }
+
+    /// The method at `slot` of the class' vtable. Mono doesn't give access to
+    /// it, but an override has the slot of what it overrides, so this is the
+    /// most derived method with that slot
+    #[cfg(feature = "mono")]
+    fn class_method(&self, slot: u16) -> Option<&'static MethodInfo> {
+        // what methods which aren't virtual have
+        if slot == u16::MAX {
+            return None;
+        }
+        self.hierarchy()
+            .find_map(|class| class.find_method_by_slot(slot))
+    }
+
+    /// The class' implementation of the method at `slot` of `interface`, if it
+    /// implements that
+    #[cfg(not(feature = "mono"))]
+    fn interface_method(&self, interface: &Self, slot: u16) -> Option<&'static MethodInfo> {
+        // find where the interface's vtable is spliced into `self`'s vtable, so
+        // the method at `slot` in the interface is at `offset + slot` there
+        let offset = self
+            .interface_offsets()
+            .iter()
+            .find(|pair| unsafe { Self::wrap_ptr(pair.interfaceType) } == Some(interface))?
+            .offset;
+        let entry = self.vtable().get(offset as usize + slot as usize)?;
+        unsafe { MethodInfo::wrap_ptr(entry.method) }
+    }
+
+    /// The class' implementation of the method at `slot` of `interface`, if it
+    /// implements that
+    #[cfg(feature = "mono")]
+    fn interface_method(&self, interface: &Self, slot: u16) -> Option<&'static MethodInfo> {
+        if slot == u16::MAX || self.is_interface() {
+            return None;
+        }
+        let method = interface.find_method_by_slot(slot)?;
+        access::class_interface_method(self.raw(), interface.raw(), method.raw())
+            .map(|method| unsafe { MethodInfo::wrap(method) })
     }
 
     /// Find a field belonging to the class or its parents by name

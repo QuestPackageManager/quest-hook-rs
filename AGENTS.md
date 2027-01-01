@@ -40,7 +40,7 @@ crate uses unstable features (`allocator_api`, `never_type`, ...).
 
 Building/checking/testing **always requires selecting exactly one il2cpp
 version feature** (`il2cpp_v31`, `il2cpp_v29`, `il2cpp_v24`, or
-`unity2018`) or `mono` — there is no default, and mixing more than one is a compile
+`unity2018`), or a Mono version (`mono_v6` or `mono_v5`) — there is no default, and mixing more than one is a compile
 error (`compile_error!("No Unity version selected")` if none is picked).
 `cargo check` / `cargo build` with no `--features` will fail; that's
 expected, not a broken build.
@@ -81,11 +81,13 @@ ones above over a bare `cargo build`.
 
 ### Mono
 
-The `mono` feature takes the place of an il2cpp version. `libil2cpp-api` can't be
+`mono_v6` (Unity 2021.3 and later) or `mono_v5` (2018.4 to 2020.3) takes the place of
+an il2cpp version. Both enable `mono`, which is what the code checks unless the
+version matters. `libil2cpp-api` can't be
 built without one of those, so leave it out:
 
 ```sh
-cargo clippy --workspace --exclude libil2cpp-api --examples --tests --no-default-features --features=mono,util,cache
+cargo clippy --workspace --exclude libil2cpp-api --examples --tests --no-default-features --features=mono_v6,util,cache
 ```
 
 Unlike in il2cpp code, don't read fields of `raw` types in the wrappers. Add a
@@ -132,8 +134,8 @@ source of truth for feature combinations per platform if this file drifts.
   # the release of scotland2_mono for BepInEx on Mono and Linux, extracted
   export QUEST_HOOK_TEST_SCOTLAND2=/tmp/scotland2
   export QUEST_HOOK_TEST_MONO=/usr/lib/libmonoboehm-2.0.so.1 QUEST_HOOK_TEST_MONOMOD=/tmp/monomod
-  cargo test -p libil2cpp --features mono,cache --test mono
-  cargo test -p quest_hook --no-default-features --features mono,util,cache --test mono_hooks
+  cargo test -p libil2cpp --features mono_v6,cache --test mono
+  cargo test -p quest_hook --no-default-features --features mono_v6,util,cache --test mono_hooks
   ```
 
   That runtime is `libmonoboehm-2.0-1` on Ubuntu, together with `mono-devel`. See

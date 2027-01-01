@@ -374,7 +374,7 @@ pub unsafe fn runtime_class_init(class: &Il2CppClass) {
 
 /// # Safety
 /// The class has to be valid, and the thread attached to Mono
-unsafe fn vtable(class: *mut Il2CppClass) -> *mut MonoVTable {
+pub(super) unsafe fn vtable(class: *mut Il2CppClass) -> *mut MonoVTable {
     // SAFETY: up to the caller
     unsafe {
         let vtable = mono_class_vtable(ptr_of(domain_get()), class);

@@ -11,3 +11,12 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 libloading = "0.9"
+
+# Exactly one has to be enabled to use this. None is only for building the
+# workspace for il2cpp
+[features]
+default = []
+# Mono 6.13, of Unity 2021.3 and later
+mono_v6 = []
+# Mono 5.11, of Unity 2018.4 to 2020.3
+mono_v5 = []

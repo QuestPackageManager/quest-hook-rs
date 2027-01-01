@@ -30,6 +30,9 @@ libc = { version = "0.2", optional = true }
 [features]
 default = []
 # Unity's Mono instead of il2cpp, not to be combined with an il2cpp version
+mono_v6 = ["mono", "mono-api/mono_v6"]
+mono_v5 = ["mono", "mono-api/mono_v5"]
+# Enabled by the above, and not enough by itself
 mono = ["dep:mono-api"]
 il2cpp_v39 = ["bindgen", "dep:libil2cpp-api", "libil2cpp-api/il2cpp_v39"]
 il2cpp_v31 = ["dep:libil2cpp-api", "libil2cpp-api/il2cpp_v31"]

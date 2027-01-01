@@ -14,7 +14,7 @@ use mono_api::*;
 
 use super::{
     FieldInfo, Il2CppArray, Il2CppArrayBounds, Il2CppClass, Il2CppImage, Il2CppObject, Il2CppType,
-    MethodInfo, ptr_of,
+    METHOD_ATTRIBUTE_VIRTUAL, MethodInfo, TYPE_ATTRIBUTE_INTERFACE, ptr_of,
 };
 use crate::{ParameterInfo, WrapRaw};
 
@@ -236,6 +236,80 @@ pub(crate) fn method_class(method: &MethodInfo) -> *const Il2CppClass {
 
 pub(crate) fn method_flags(method: &MethodInfo) -> u32 {
     unsafe { mono_method_get_flags(ptr_of(method), null_mut()) }
+}
+
+/// Mono has no function for this, so it is read from the method
+pub(crate) fn method_slot(method: &MethodInfo) -> u16 {
+    let mut slot = method.slot();
+    if slot < 0 && method_flags(method) & METHOD_ATTRIBUTE_VIRTUAL != 0 {
+        number_methods(method_class(method));
+        slot = method.slot();
+        // it only numbers the ones of the class, not instances of generic ones
+        if let Some(declaration) = method.declaration().filter(|_| slot < 0) {
+            slot = declaration.slot();
+        }
+    }
+    // both use -1 for none
+    slot as u16
+}
+
+/// Makes Mono give the virtual methods of the class their slots, which it
+/// otherwise does when it first needs them. Those of interfaces have theirs
+/// from the start
+fn number_methods(class: *const Il2CppClass) {
+    static TO_STRING: OnceLock<usize> = OnceLock::new();
+    // SAFETY: the class is valid. Every class which isn't an interface derives
+    // from `object`, so it has the method
+    unsafe {
+        if mono_class_get_flags(class.cast_mut()) & TYPE_ATTRIBUTE_INTERFACE != 0 {
+            return;
+        }
+        let to_string = *TO_STRING.get_or_init(|| {
+            let object =
+                mono_class_from_name(mono_get_corlib(), c"System".as_ptr(), c"Object".as_ptr());
+            mono_class_get_method_from_name(object, c"ToString".as_ptr(), 0) as usize
+        });
+        // numbers them before it looks the method up
+        virtual_method(class.cast_mut(), to_string as *mut MonoMethod);
+    }
+}
+
+/// The method that objects of the class run for the given one
+///
+/// # Safety
+/// The class has to be valid and not an interface, and has to have or implement
+/// the method
+unsafe fn virtual_method(class: *mut Il2CppClass, method: *mut MonoMethod) -> *mut MonoMethod {
+    // Mono only looks at the class of the object, which is in the vtable. A real
+    // one would be finalized without its constructor having run, and abstract
+    // classes have none
+    // SAFETY: up to the caller
+    unsafe {
+        let mut object = MonoObject {
+            vtable: super::mono::vtable(class),
+            synchronisation: null_mut(),
+        };
+        mono_object_get_virtual_method(&raw mut object, method)
+    }
+}
+
+/// The method that objects of the class run for the one of the interface.
+/// Returns `None` if the class doesn't implement the interface. The class can't
+/// be an interface
+pub(crate) fn class_interface_method(
+    class: &Il2CppClass,
+    interface: &Il2CppClass,
+    method: &MethodInfo,
+) -> Option<&'static MethodInfo> {
+    // the offsets are made together with the slots
+    number_methods(class);
+    // SAFETY: the references are valid, and the class implements the interface
+    unsafe {
+        // there are always methods of `object` before those of interfaces
+        (mono_class_interface_offset(ptr_of(class), ptr_of(interface)) > 0)
+            .then(|| virtual_method(ptr_of(class), ptr_of(method)))?
+            .as_ref()
+    }
 }
 
 fn method_signature(method: &MethodInfo) -> &'static Signature {

@@ -1,12 +1,55 @@
-//! Finding the functions of the garbage collector which allocate memory that it
-//! scans, but doesn't free by itself
+//! Keeping objects alive: handles to them, and the functions of the garbage
+//! collector which allocate memory that it scans, but doesn't free by itself
 //!
-//! Most builds of Unity's Mono for Windows have them without exporting them.
-//! There, they are searched for in the machine code.
+//! Most builds of Unity's Mono for Windows have those functions without
+//! exporting them. There, they are searched for in the machine code.
 
-use std::ffi::c_void;
+use std::ffi::{c_int, c_void};
 
-use crate::{GC_free, GC_malloc_uncollectable};
+use crate::{
+    GC_free, GC_malloc_uncollectable, MonoObject, mono_gchandle_free, mono_gchandle_free_v2,
+    mono_gchandle_new, mono_gchandle_new_v2,
+};
+
+/// Keeps an object alive until this is dropped, which has to be on a thread
+/// that is attached to the runtime
+#[derive(Debug)]
+pub struct GcHandle(*mut c_void);
+
+// SAFETY: Mono's functions for handles may be called from any attached thread
+unsafe impl Send for GcHandle {}
+unsafe impl Sync for GcHandle {}
+
+impl GcHandle {
+    /// Makes a handle, which also keeps the object from being moved
+    ///
+    /// # Safety
+    /// The object has to be valid, and the thread has to be attached to the
+    /// runtime
+    pub unsafe fn new(object: *mut MonoObject) -> Self {
+        const PINNED: c_int = 1;
+        // SAFETY: up to the caller
+        unsafe {
+            Self(match mono_gchandle_new_v2() {
+                Some(new) => new(object, PINNED),
+                None => mono_gchandle_new(object, PINNED) as usize as *mut c_void,
+            })
+        }
+    }
+}
+
+impl Drop for GcHandle {
+    fn drop(&mut self) {
+        // SAFETY: this was made by the function that belongs to the one called,
+        // and can't be used after this
+        unsafe {
+            match mono_gchandle_free_v2() {
+                Some(free) => free(self.0),
+                None => mono_gchandle_free(self.0 as usize as u32),
+            }
+        }
+    }
+}
 
 /// The functions found by [`gc_functions`]
 #[derive(Clone, Copy, Debug)]

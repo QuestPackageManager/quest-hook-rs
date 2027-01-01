@@ -25,6 +25,22 @@ namespace Tests {
         public class Collar { public class Tag { public static int id = 11; } }
     }
 
+    public interface IShape<T> { void Unused(); T Area(T scale); }
+    public abstract class Shape<T> : IShape<T>, INamed {
+        public void Plain() {}
+        public void Unused() {}
+        public abstract T Area(T scale);
+        public virtual int Sides() { return 0; }
+        public virtual U Generic<U>(U value) { return value; }
+        string INamed.Name() { return "shape"; }
+        ~Shape() { Finalized.Count += 1000; }
+    }
+    public class Square : Shape<int> {
+        public override int Area(int scale) { return scale; }
+        public override int Sides() { return 4; }
+    }
+    public class Tile : Square { public new virtual int Sides() { return 5; } }
+
     public struct Vector3 : INamed {
         public float x, y, z;
         public static Vector3 up = new Vector3(0, 1, 0);

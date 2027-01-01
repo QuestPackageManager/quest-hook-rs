@@ -184,10 +184,9 @@ impl MethodInfo {
         access::method_generic_parameter_position(self.raw(), ty.raw())
     }
 
-    #[cfg(not(feature = "mono"))]
-    /// The method's vtable slot
+    /// The method's vtable slot, or [`u16::MAX`] if it isn't virtual
     pub fn slot(&self) -> u16 {
-        self.raw().slot
+        access::method_slot(self.raw())
     }
 
     /// Address of the method's code. Only meant to be called by code generated

@@ -9,7 +9,7 @@ use std::panic::catch_unwind;
 
 use libil2cpp::{
     BoxedValue, ByRefMut, Gc, Il2CppArray, Il2CppClass, Il2CppException, Il2CppList, Il2CppObject,
-    Il2CppString, ObjectExt, RankedArray, RefType, SafePtr, WrapRaw, debug, thread,
+    Il2CppString, MethodInfo, ObjectExt, RankedArray, RefType, SafePtr, WrapRaw, debug, thread,
     unsafe_impl_reference_type, unsafe_impl_value_type,
 };
 
@@ -209,6 +209,70 @@ fn methods() {
     assert_eq!(legs.to_string(), "virtual int Legs()");
     assert_eq!(legs.class(), class("Animal"));
     assert_eq!(legs.reflection_object().method_info().name(), "Legs");
+}
+
+fn virtual_methods() {
+    let method = |class: &'static Il2CppClass, name: &str| {
+        let mut methods = class.methods().iter();
+        *methods.find(|m| m.name() == name).unwrap()
+    };
+    let resolve =
+        |on: &Il2CppClass, base: &MethodInfo| on.find_method_by_vtable(base.class(), base.slot());
+    let same = |a: Option<&'static MethodInfo>, class: &str, name: &str| {
+        let a = a.unwrap_or_else(|| panic!("{class}.{name} not found"));
+        assert_eq!((a.class().name(), a.name()), (class.into(), name.into()));
+    };
+
+    let (tile, square) = (class("Tile"), class("Square"));
+    let shape = square.parent().unwrap();
+    let before = collect();
+
+    // instances of generic methods have the slot of the definition
+    let generic = method(shape, "Generic");
+    let instance = generic.make_generic::<i32>().unwrap().unwrap();
+    assert_eq!(instance.slot(), generic.slot());
+    assert_ne!(generic.slot(), u16::MAX);
+
+    // overrides have the slot of what they override
+    let (area, sides) = (method(shape, "Area"), method(shape, "Sides"));
+    assert_ne!(area.slot(), sides.slot());
+    assert_eq!(area.slot(), method(square, "Area").slot());
+    assert_eq!(sides.slot(), method(square, "Sides").slot());
+    assert_ne!(sides.slot(), method(tile, "Sides").slot());
+    assert_eq!(method(shape, "Plain").slot(), u16::MAX);
+    assert!(resolve(square, method(shape, "Plain")).is_none());
+
+    same(square.find_method_by_slot(area.slot()), "Square", "Area");
+    assert!(tile.find_method_by_slot(area.slot()).is_none());
+
+    same(resolve(tile, area), "Square", "Area");
+    same(resolve(tile, sides), "Square", "Sides");
+    same(resolve(tile, method(tile, "Sides")), "Tile", "Sides");
+    same(resolve(shape, sides), "Shape`1", "Sides");
+
+    // interfaces, implemented publicly and explicitly, also by an abstract class
+    let (ishape, inamed) = (
+        *shape
+            .implemented_interfaces()
+            .iter()
+            .find(|i| i.name() == "IShape`1")
+            .unwrap(),
+        class("INamed"),
+    );
+    assert_eq!(method(ishape, "Unused").slot(), 0);
+    assert_eq!(method(ishape, "Area").slot(), 1);
+    let name = method(inamed, "Name");
+    same(resolve(tile, method(ishape, "Area")), "Square", "Area");
+    same(resolve(tile, method(ishape, "Unused")), "Shape`1", "Unused");
+    same(resolve(shape, name), "Shape`1", "Tests.INamed.Name");
+    same(resolve(class("Dog"), name), "Dog", "Name");
+    same(resolve(class("Vector3"), name), "Vector3", "Name");
+    same(resolve(inamed, name), "INamed", "Name");
+    assert!(resolve(class("Dog"), method(ishape, "Area")).is_none());
+    assert!(resolve(class("Statics"), name).is_none());
+
+    // none of this made an object
+    assert_eq!(collect(), before);
 }
 
 fn value_types() {
@@ -474,6 +538,7 @@ fn main() {
             statics,
             a_throwing_static_constructor_unwinds,
             methods,
+            virtual_methods,
             value_types,
             properties,
             strings,

@@ -151,6 +151,10 @@ pub(crate) fn method_flags(method: &MethodInfo) -> u32 {
     method.flags.into()
 }
 
+pub(crate) fn method_slot(method: &MethodInfo) -> u16 {
+    method.slot
+}
+
 pub(crate) fn method_return_type(method: &MethodInfo) -> *const Il2CppType {
     method.return_type
 }

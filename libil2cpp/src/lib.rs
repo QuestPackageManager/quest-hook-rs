@@ -81,7 +81,7 @@
 #![allow(clippy::needless_continue)]
 
 //! Wrappers and raw bindings for Unity's libil2cpp, or for its Mono with the
-//! `mono` feature
+//! `mono_v6` or `mono_v5` feature
 
 #[cfg(not(any(
     feature = "il2cpp_v39",
@@ -92,6 +92,9 @@
     feature = "mono"
 )))]
 compile_error!("No Unity version selected");
+
+#[cfg(all(feature = "mono", not(any(feature = "mono_v6", feature = "mono_v5"))))]
+compile_error!("mono isn't a version, enable mono_v6 or mono_v5");
 
 #[cfg(all(
     feature = "mono",
@@ -105,7 +108,7 @@ compile_error!("No Unity version selected");
         feature = "xref"
     )
 ))]
-compile_error!("mono cannot be combined with an IL2CPP version, bindgen or xref");
+compile_error!("Mono cannot be combined with an IL2CPP version, bindgen or xref");
 
 #[cfg(all(
     feature = "il2cpp_v39",

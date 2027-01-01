@@ -100,6 +100,7 @@ mono_functions! {
     fn mono_class_is_assignable_from(class: *mut MonoClass, other: *mut MonoClass) -> c_int;
     fn mono_class_is_valuetype(class: *mut MonoClass) -> c_int;
     fn mono_class_value_size(class: *mut MonoClass, align: *mut u32) -> i32;
+    fn mono_class_interface_offset(class: *mut MonoClass, interface: *mut MonoClass) -> c_int;
     fn mono_class_vtable(domain: *mut MonoDomain, class: *mut MonoClass) -> *mut MonoVTable;
 
     fn mono_type_get_type(ty: *mut MonoType) -> c_int;
@@ -152,8 +153,8 @@ mono_functions! {
     fn mono_gchandle_free(handle: u32);
 
     optional:
-    // Handles are pointers in these, added by Unity. The others truncate them
-    // to 32 bits, which Unity's collector makes up for
+    // Unity added these in 2021. Their handles are pointers, which the others
+    // would truncate to 32 bits
     fn mono_gchandle_new_v2(*mut MonoObject, c_int) -> *mut c_void;
     fn mono_gchandle_free_v2(*mut c_void);
     // Not part of Mono's API, and most versions of Unity don't export them on

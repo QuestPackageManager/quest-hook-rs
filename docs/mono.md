@@ -34,8 +34,8 @@ Everything here is *tested* by `libil2cpp/tests/mono.rs`.
   `RuntimeHelpers.RunClassConstructor` is invoked instead.
 - Nothing is exported to ask about generics (only `mono_unity_*` functions, which
   not every build has). `System.Type` and `MethodBase` are asked instead.
-- Nothing is exported for vtables, so `slot`, `find_method_by_slot` and
-  `find_method_by_vtable` don't exist with the `mono` feature.
+- Nothing is exported for the vtable slot of a method, so it is
+  [read from `MonoMethod`](#slots-of-methods).
 - `mono_type_get_name` returns a string the caller has to free, and writes generic
   types as ``List`1<int>``.
 - `mono_gc_alloc_fixed` is not exported. `SafePtr` uses GC handles. `GcAllocator`
@@ -51,6 +51,23 @@ Everything here is *tested* by `libil2cpp/tests/mono.rs`.
 Unity's `libmonobdwgc-2.0.so` has the SONAME `libmonoboehm-2.0.so.1`, so
 `dlopen("libmonobdwgc-2.0.so")` doesn't find the one which is already loaded.
 `mono-api` goes through the list of loaded libraries instead.
+
+## Slots of methods
+
+`slot`, `find_method_by_slot` and `find_method_by_vtable` need the slot, which is in the
+private `MonoMethod`. It shares 32 bits with flags: 15 of them come first in Mono 5.11
+(Unity 2018.4 to 2020.3), and 16 in 6.13 (2021.3 and later). That's why there are
+`mono_v5` and `mono_v6`. With the wrong one, slots are wrong. The rest of the struct is
+the same in Unity's source of all these versions.
+
+- Mono only sets slots when it needs the vtable. `mono_class_vtable` isn't always enough,
+  but `mono_object_get_virtual_method` always sets those of the class first.
+- Instances of generic methods don't get one. It is taken from their definition.
+- That function also finds the implementation of an interface's method. It only reads the
+  vtable pointer of the object, so a header without an object is enough.
+
+*Tested* by `virtual_methods` in `libil2cpp/tests/mono.rs`, which also ran with the six
+Windows DLLs below in Wine.
 
 ## The collector's functions on Windows
 
@@ -240,8 +257,9 @@ can still implement one, which has to get the code from `target.method()` itself
 
 - A real game, with BepInEx or BSIPA. Everything was tested with an embedded
   runtime and the libraries of the loaders.
-- Windows and macOS. Windows was only compiled, except for `GcAllocator`.
-- Other versions of Unity than 6000.3, except for `GcAllocator` on Windows. The tests also pass with the Mono 6.8 of
+- Windows and macOS. Windows was only compiled, except for `GcAllocator`,
+  `SafePtr` and vtable lookups.
+- Other versions of Unity than 6000.3, except for the same on Windows. The tests also pass with the Mono 6.8 of
   Ubuntu 24.04, which is what CI uses.
 
 ## Embedding Unity's Mono in a test

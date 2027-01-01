@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       QUEST_HOOK_TEST_MONO: /usr/lib/libmonoboehm-2.0.so.1
-      features: --no-default-features --features=mono,util,cache
+      features: --no-default-features --features=mono_v6,util,cache
       scotland2_mono: 00d27763f8fb21a59ad6638b9cc9effbc5622771
 
     steps:
@@ -113,7 +113,11 @@ jobs:
         run: unzip -q ~/scotland2/scotland2-bepinex.mono-linux-x64.zip -d "$RUNNER_TEMP/scotland2"
 
       - name: Run tests
-        run: cargo test -p libil2cpp --features mono,cache
+        run: cargo test -p libil2cpp -p mono-api --features mono_v6,cache
+
+      # the layout of methods depends on the version
+      - name: Run tests of the other version
+        run: cargo test -p mono-api --features mono_v5
 
       - name: Run hook tests with MonoMod 22
         run: cargo test -p quest_hook -p hook_backend ${{ env.features }}
@@ -132,7 +136,9 @@ jobs:
         run: cargo clippy --workspace --exclude libil2cpp-api --examples --tests ${{ env.features }} -- -D warnings
 
       - name: Check Windows
-        run: cargo check -p quest_hook ${{ env.features }} --target x86_64-pc-windows-gnu
+        run: |
+          cargo check -p quest_hook ${{ env.features }} --target x86_64-pc-windows-gnu
+          cargo check -p quest_hook --no-default-features --features=mono_v5,util,cache --target x86_64-pc-windows-gnu
 
   tests-android:
     name: Android Tests

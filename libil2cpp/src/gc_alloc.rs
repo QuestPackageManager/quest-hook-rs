@@ -7,10 +7,12 @@ use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
 use std::sync::Arc;
 
+#[cfg(not(feature = "mono"))]
+use crate::Il2CppObject;
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
 #[cfg(not(feature = "mono"))]
 use crate::write_barrier;
-use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType};
+use crate::{CastError, Gc, NonNullGc, RefType};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -167,55 +169,7 @@ type Root = GcBox<NonNullGc<Il2CppObject>>;
 /// A handle that keeps an object alive, as not every Mono has functions to
 /// allocate memory which its GC looks at
 #[cfg(feature = "mono")]
-struct Root(GcHandle);
-
-#[cfg(feature = "mono")]
-#[derive(Clone, Copy)]
-enum GcHandle {
-    /// From `mono_gchandle_new`
-    Index(u32),
-    /// From `mono_gchandle_new_v2`
-    Pointer(*mut c_void),
-}
-
-// SAFETY: handles belong to no thread
-#[cfg(feature = "mono")]
-unsafe impl Send for Root {}
-#[cfg(feature = "mono")]
-unsafe impl Sync for Root {}
-
-#[cfg(feature = "mono")]
-impl Root {
-    fn new(object: &Il2CppObject) -> Self {
-        let object = std::ptr::from_ref(object).cast_mut().cast();
-        // Unity's GC never moves objects, but others do unless they are pinned
-        const PINNED: i32 = 1;
-        // SAFETY: a reference is a valid object
-        Self(unsafe {
-            match mono_api::mono_gchandle_new_v2() {
-                Some(new) => GcHandle::Pointer(new(object, PINNED)),
-                None => GcHandle::Index(mono_api::mono_gchandle_new(object, PINNED)),
-            }
-        })
-    }
-}
-
-#[cfg(feature = "mono")]
-impl Drop for Root {
-    fn drop(&mut self) {
-        // SAFETY: the handle isn't used after this
-        unsafe {
-            match self.0 {
-                GcHandle::Pointer(handle) => {
-                    if let Some(free) = mono_api::mono_gchandle_free_v2() {
-                        free(handle);
-                    }
-                }
-                GcHandle::Index(handle) => mono_api::mono_gchandle_free(handle),
-            }
-        }
-    }
-}
+type Root = mono_api::GcHandle;
 
 impl<T> SafePtr<T>
 where
@@ -242,7 +196,14 @@ where
             root
         };
         #[cfg(feature = "mono")]
-        let root = Root::new(handle.as_object_unchecked());
+        // SAFETY: the object is valid, as `handle` is never null
+        let root = unsafe {
+            Root::new(
+                std::ptr::from_ref(handle.as_object_unchecked())
+                    .cast_mut()
+                    .cast(),
+            )
+        };
 
         Self {
             handle,

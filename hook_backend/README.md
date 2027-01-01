@@ -12,7 +12,7 @@ Each mod has its own copy of this crate, so this doesn't affect others. It can o
 
 ## Backends
 
-Cargo features add these. They don't choose one, so any number can be enabled, and each only exists on its platforms. None exist with the `mono` feature, where replacing code [works but can break](../docs/mono.md#replacing-the-machine-code):
+Cargo features add these. They don't choose one, so any number can be enabled, and each only exists on its platforms. None exist with `mono_v6` or `mono_v5`, where replacing code [works but can break](../docs/mono.md#replacing-the-machine-code):
 
 | Feature       | Type         | Platform                | Library | Uninstalls |
 |---------------|--------------|-------------------------|---------|---|
@@ -24,7 +24,7 @@ Cargo features add these. They don't choose one, so any number can be enabled, a
 
 Implement `HookBackend` for another hooking library. It always gets the C# method, as `target.method()`:
 
-| | il2cpp | Mono (`mono` feature) |
+| | il2cpp | Mono (`mono_v6` or `mono_v5`) |
 |---|---|---|
 | `target.method()` | `MethodInfo*` | `MonoReflectionMethod*` |
 | `target.code()` | Address of the code | Fails, as replacing the code isn't guaranteed to be safe |

@@ -18,12 +18,17 @@ Despite its name and initial target and scope, this library supports modding mos
 | `il2cpp_v24`   | Unity 2018     |
 | `unity2018`    | Unity 2018 (legacy alias) |
 
-Exactly one version feature must be enabled, or [`mono`](#mono). The default is `il2cpp_v31`.
+Exactly one version feature must be enabled, or [one for Mono](#mono). The default is `il2cpp_v31`.
 `il2cpp_v29` and `il2cpp_v39` always generate bindings; to use either, disable default features first.
 
 ### Mono
 
-Games built with Mono instead of il2cpp work too, with the `mono` feature in place of an il2cpp version. See [Mono games](#mono-games).
+Games built with Mono instead of il2cpp work too, with one of these in place of an il2cpp version. See [Mono games](#mono-games).
+
+| Cargo feature | Unity version |
+|---------------|---------------|
+| `mono_v6`     | Unity 2021.3+ (Mono 6.13) |
+| `mono_v5`     | Unity 2018.4–2020.3 (Mono 5.11) |
 
 ### Unity versions
 
@@ -75,7 +80,7 @@ Mods for Mono games run next to C# ones, with a loader such as BepInEx or BSIPA.
 
 ```toml
 [dependencies]
-quest_hook = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", default-features = false, features = ["mono", "util", "cache"] }
+quest_hook = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", default-features = false, features = ["mono_v6", "util", "cache"] }
 ```
 
 This library doesn't load the mod. Something in the game has to load the native library and call its functions on a thread which is attached to Mono, for example [scotland2_mono](https://github.com/QuestPackageManager/scotland2_mono).
@@ -88,11 +93,9 @@ What else is different:
 
 - **Fields of classes can be in another order.** Mono puts the fields with references first, then the others, unless the class has `[StructLayout(LayoutKind.Sequential)]`. This only matters for classes that declare a reference after another field. A `#[repr(C)]` struct for such a class has to follow that, or only have the header and use `load` and `store`, which look the field up. C# structs keep their order.
 - Generic methods and classes can only be hooked if none of the type arguments are reference types. MonoMod 25 doesn't allow any. BepInEx 6.0.0-be.794 has MonoMod 22, which does.
-- If you call the function from `Hook::original` yourself, C# exceptions don't leave it. Call `HookBackend::take_exception` after each call. The `original` method of each hook already does, and works as usual.
 - `GcAllocator::new` can fail on Windows, where most versions of Unity don't export what it needs. It is searched for in the code of 64-bit games, which works with the tested versions, from 2018.4 to 6000.3. `SafePtr` works everywhere.
-- `slot`, `find_method_by_slot` and `find_method_by_vtable` don't exist.
 
-This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game. On Windows, only `GcAllocator` was. [`docs/mono.md`](./docs/mono.md) has the details.
+This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game. On Windows, only `GcAllocator`, `SafePtr` and the vtable lookups were, with versions from 2018.4 to 6000.3. [`docs/mono.md`](./docs/mono.md) has the details.
 
 ## Example
 
@@ -242,7 +245,8 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `il2cpp_v29` | | Target il2cpp from Unity 2019–2020. Enables `bindgen` |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
-| `mono` | | Target Unity's Mono. Can't be combined with an il2cpp version, `bindgen` or `xref` |
+| `mono_v6` | | Target the Mono of Unity 2021.3+. Can't be combined with an il2cpp version, `bindgen` or `xref` |
+| `mono_v5` | | Target the Mono of Unity 2018.4–2020.3. The same applies |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
 | `inline_hook` | ✓ | Adds the `InlineHook` backend for Android, a vendored inline-hook library |
