@@ -18,8 +18,9 @@ use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType};
 ///
 /// The GC finds references stored in this memory, but it isn't told when they
 /// are written. After storing any in a [`GcBox`], [`GcVec`] or [`GcHashMap`],
-/// call [`write_barrier`] on what was written, or an incremental collection can
-/// free the objects they refer to. [`SafePtr`] does so itself.
+/// call [`write_barrier`](crate::write_barrier) on what was written, or an
+/// incremental collection can free the objects they refer to. [`SafePtr`] does
+/// so itself.
 ///
 /// This has no size, so a [`GcBox`] is as large as a [`Box`].
 #[derive(Clone, Copy, Debug)]
@@ -30,9 +31,11 @@ impl GcAllocator {
     ///
     /// On Unity 2018 (`il2cpp_v24`) this fails unless the `xref` feature is
     /// enabled and `xref_init` has been called. Later versions export the GC
-    /// functions, and it always succeeds. Unity's Mono only exports them on
-    /// Linux and macOS, so it always fails on Windows. [`SafePtr`] works on
-    /// all of them
+    /// functions, and it always succeeds.
+    ///
+    /// Most versions of Unity's Mono don't export them on Windows, where they
+    /// are searched for in the code of 64-bit games. This fails if they aren't
+    /// found. [`SafePtr`] doesn't need them on Mono
     pub fn new() -> Result<Self, String> {
         let gc_functions = GcFunctions::get().ok_or("GC functions not initialized")?;
         gc_functions

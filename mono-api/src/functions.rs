@@ -156,7 +156,8 @@ mono_functions! {
     // to 32 bits, which Unity's collector makes up for
     fn mono_gchandle_new_v2(*mut MonoObject, c_int) -> *mut c_void;
     fn mono_gchandle_free_v2(*mut c_void);
-    // Not part of Mono's API, and not exported on Windows
+    // Not part of Mono's API, and most versions of Unity don't export them on
+    // Windows. `gc_functions` finds them there
     fn GC_malloc_uncollectable(usize) -> *mut c_void;
     fn GC_free(*mut c_void);
 }

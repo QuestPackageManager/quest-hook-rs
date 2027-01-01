@@ -89,10 +89,10 @@ What else is different:
 - **Fields of classes can be in another order.** Mono puts the fields with references first, then the others, unless the class has `[StructLayout(LayoutKind.Sequential)]`. This only matters for classes that declare a reference after another field. A `#[repr(C)]` struct for such a class has to follow that, or only have the header and use `load` and `store`, which look the field up. C# structs keep their order.
 - Generic methods and classes can only be hooked if none of the type arguments are reference types. MonoMod 25 doesn't allow any. BepInEx 6.0.0-be.794 has MonoMod 22, which does.
 - If you call the function from `Hook::original` yourself, C# exceptions don't leave it. Call `HookBackend::take_exception` after each call. The `original` method of each hook already does, and works as usual.
-- `GcAllocator::new` fails on Windows. `SafePtr` works everywhere.
+- `GcAllocator::new` can fail on Windows, where most versions of Unity don't export what it needs. It is searched for in the code of 64-bit games, which works with the tested versions, from 2018.4 to 6000.3. `SafePtr` works everywhere.
 - `slot`, `find_method_by_slot` and `find_method_by_vtable` don't exist.
 
-This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game or on Windows. [`docs/mono.md`](./docs/mono.md) has the details.
+This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game. On Windows, only `GcAllocator` was. [`docs/mono.md`](./docs/mono.md) has the details.
 
 ## Example
 

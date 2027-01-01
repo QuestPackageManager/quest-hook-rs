@@ -39,8 +39,8 @@ Everything here is *tested* by `libil2cpp/tests/mono.rs`.
 - `mono_type_get_name` returns a string the caller has to free, and writes generic
   types as ``List`1<int>``.
 - `mono_gc_alloc_fixed` is not exported. `SafePtr` uses GC handles. `GcAllocator`
-  uses `GC_malloc_uncollectable`, which Unity's Mono exports on Linux but not in
-  its Windows DLLs, so `GcAllocator::new()` returns an error there.
+  uses `GC_malloc_uncollectable` and `GC_free`, which most of Unity's
+  [Windows DLLs don't export](#the-collectors-functions-on-windows).
 - `mono_thread_current` aborts on a thread which isn't attached.
 - Classes can have [another order of fields](#order-of-fields). `List<T>` also has a `_syncRoot` in some versions of `mscorlib` and
   not in others, so `Il2CppList` looks its fields up. A fixed layout worked with
@@ -51,6 +51,29 @@ Everything here is *tested* by `libil2cpp/tests/mono.rs`.
 Unity's `libmonobdwgc-2.0.so` has the SONAME `libmonoboehm-2.0.so.1`, so
 `dlopen("libmonobdwgc-2.0.so")` doesn't find the one which is already loaded.
 `mono-api` goes through the list of loaded libraries instead.
+
+## The collector's functions on Windows
+
+Of the DLLs looked at, only the one of Unity 2019.4.39 exports
+`GC_malloc_uncollectable` and `GC_free`. Those of 2018.4.1, 2022.3.33, 2022.3.62,
+6000.3.15 and 6000.3.28 contain them, but don't export them.
+
+`mono_domain_foreach` is exported by all of them, and uses both functions for a copy
+of the list of domains. 2018.4 and 2019.4 call them through `mono_gc_alloc_fixed` and
+`mono_gc_free_fixed`, the others directly. `mono_api::gc_functions` goes through the
+calls in it, and in what it calls, for functions which start like these:
+
+| Function | Starts with |
+|---|---|
+| `GC_malloc_uncollectable` | `mov edx, 2`, `jmp` |
+| `GC_free` | `test rcx, rcx`, `je`, and soon after an `and` with `-0x1000` |
+
+Searching all of the code for the first one isn't enough, as several functions match.
+If there isn't exactly one match for each, `GcAllocator::new()` returns an error. This
+only exists for x86-64.
+
+*Tested* with these six DLLs in Wine: objects in a `GcVec` are kept, and collected once
+it is dropped.
 
 ## Order of fields
 
@@ -217,8 +240,8 @@ can still implement one, which has to get the code from `target.method()` itself
 
 - A real game, with BepInEx or BSIPA. Everything was tested with an embedded
   runtime and the libraries of the loaders.
-- Windows and macOS. Windows was only compiled.
-- Other versions of Unity than 6000.3. The tests also pass with the Mono 6.8 of
+- Windows and macOS. Windows was only compiled, except for `GcAllocator`.
+- Other versions of Unity than 6000.3, except for `GcAllocator` on Windows. The tests also pass with the Mono 6.8 of
   Ubuntu 24.04, which is what CI uses.
 
 ## Embedding Unity's Mono in a test
