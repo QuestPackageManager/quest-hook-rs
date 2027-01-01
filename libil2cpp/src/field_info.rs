@@ -267,12 +267,12 @@ impl FieldInfo {
 
     /// Whether the field is a constant, which is static too
     pub fn is_literal(&self) -> bool {
-        raw::access::field_flags(self.raw()) & raw::FIELD_ATTRIBUTE_LITERAL != 0
+        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_LITERAL != 0
     }
 
     /// Whether the field is static
     pub fn is_static(&self) -> bool {
-        raw::access::field_flags(self.raw()) & raw::FIELD_ATTRIBUTE_STATIC != 0
+        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_STATIC != 0
     }
 
     /// Whether [`name`](Self::name) is `name`, without converting it

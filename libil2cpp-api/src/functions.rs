@@ -2,7 +2,7 @@
 
 use libloading::{Library, Symbol};
 use quest_hook_proc_macros::il2cpp_functions;
-use std::ffi::c_void;
+use std::ffi::{CStr, c_void};
 use std::os::raw::c_char;
 use std::sync::{LazyLock, OnceLock};
 
@@ -99,4 +99,43 @@ pub fn symbol_addr(name: &[u8]) -> Option<usize> {
     unsafe { LIBIL2CPP.get::<*const ()>(name) }
         .ok()
         .map(|sym| *sym as usize)
+}
+
+/// Images of all loaded assemblies, in the order they were loaded
+pub fn images() -> Vec<&'static Il2CppImage> {
+    let mut count = 0;
+    // SAFETY: il2cpp returns a pointer to as many assemblies as it says
+    let assemblies = unsafe {
+        let first = domain_get_assemblies(domain_get(), &mut count);
+        std::slice::from_raw_parts(first, count)
+    };
+    assemblies
+        .iter()
+        // For some reason, an assembly might not have an image
+        .filter_map(|assembly| unsafe { assembly_get_image(assembly) })
+        .collect()
+}
+
+/// `Namespace.Class: message` of the exception and each of its inner ones
+pub fn exception_text(exception: &Il2CppException) -> String {
+    // SAFETY: the buffer has the size that is passed with it, here and below
+    format_with(|buf, len| unsafe { format_exception(exception, buf, len) })
+}
+
+/// Where the exception was thrown, or empty if it wasn't yet
+pub fn exception_stack_trace(exception: &Il2CppException) -> String {
+    format_with(|buf, len| unsafe { format_stack_trace(exception, buf, len) })
+}
+
+/// Reads a string which `write` puts in the buffer it is given
+fn format_with(write: impl FnOnce(*mut c_char, i32)) -> String {
+    const BUF_SIZE: usize = 4096;
+    let mut buf = [0u8; BUF_SIZE];
+    // il2cpp copies with `strncpy`, which doesn't terminate a string as long as
+    // the buffer, so the last byte is kept as the terminator
+    write(buf.as_mut_ptr().cast(), BUF_SIZE as i32 - 1);
+    CStr::from_bytes_until_nul(&buf)
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
 }

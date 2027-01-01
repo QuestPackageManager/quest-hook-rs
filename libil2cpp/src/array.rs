@@ -186,11 +186,13 @@ impl<T: Type> Il2CppArray<T> {
     /// Length of the array
     ///
     /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/arrayw.hpp#L96>
+    // The lengths have 32 bits on Mono
+    #[allow(clippy::unnecessary_cast)]
     pub fn len(&self) -> usize {
         let raw = self.raw();
         match unsafe { raw.bounds.as_ref() } {
-            Some(bounds) => raw::access::bound_len(bounds),
-            None => raw::access::array_len(raw),
+            Some(bounds) => bounds.length as usize,
+            None => raw.max_length as usize,
         }
     }
 

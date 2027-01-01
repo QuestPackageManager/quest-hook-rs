@@ -93,4 +93,18 @@ namespace Tests {
             for (int i = 0; i < 5; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
         }
     }
+
+    // `Gone` is in an assembly which isn't there
+    public class Incomplete
+    {
+        public static int Count(Gone gone) => 1;
+        public static int Count(int value) => value;
+        public static Gone Get() => null;
+    }
+
+    public class IncompleteField
+    {
+        public int Number;
+        public Gone Gone;
+    }
 }

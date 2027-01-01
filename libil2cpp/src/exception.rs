@@ -49,7 +49,7 @@ impl Il2CppException {
 
     /// Inner exception
     pub fn inner_exception(&self) -> Option<&Self> {
-        unsafe { Self::wrap_ptr(self.raw().inner_ex) }
+        unsafe { Self::wrap_ptr(self.raw().inner_ex.cast()) }
     }
 
     /// Iterator over the inner exceptions, starting with the exception itself
@@ -63,12 +63,16 @@ impl Il2CppException {
     ///
     /// It is cut off if it's very long
     pub fn stack_trace(&self) -> String {
-        raw::access::exception_stack_trace(self.raw())
+        raw::exception_stack_trace(self.raw())
     }
 
     /// Exception source
     pub fn source(&self) -> Option<&Il2CppString> {
-        raw::access::exception_source(self.raw()).map(|s| unsafe { Il2CppString::wrap(s) })
+        #[cfg(not(feature = "mono"))]
+        return unsafe { Il2CppString::wrap_ptr(self.raw().source) };
+        // Mono only finds it out when asked
+        #[cfg(feature = "mono")]
+        raw::exception_source(self.raw()).map(|s| unsafe { Il2CppString::wrap(s) })
     }
 
     /// Throws the exception
@@ -168,7 +172,7 @@ impl DerefMut for Il2CppException {
 // <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/exceptions.cpp#L9-L13>
 impl fmt::Display for Il2CppException {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&raw::access::exception_text(self.raw()))
+        f.write_str(&raw::exception_text(self.raw()))
     }
 }
 

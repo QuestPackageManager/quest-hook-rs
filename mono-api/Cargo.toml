@@ -20,3 +20,9 @@ default = []
 mono_v6 = []
 # Mono 5.11, of Unity 2018.4 to 2020.3
 mono_v5 = []
+# whether to use bindgen to generate the structs at build time, from the source
+# of Mono in MONO_SOURCE_DIR
+bindgen = ["dep:bindgen"]
+
+[build-dependencies]
+bindgen = { version = "0.72", optional = true }

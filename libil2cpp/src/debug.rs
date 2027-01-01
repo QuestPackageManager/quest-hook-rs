@@ -16,7 +16,7 @@ use crate::{Il2CppClass, WrapRaw, raw};
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/debug.cpp#L306-L373>
 pub fn classes(prefix: Option<&str>) -> impl Iterator<Item = &'static Il2CppClass> + '_ {
-    raw::access::images()
+    raw::images()
         .into_iter()
         .flat_map(|image| {
             let count = unsafe { raw::image_get_class_count(image) };

@@ -29,7 +29,7 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `unity2018` | Unity 2018 (legacy alias for `il2cpp_v24`) |
 | `mono_v6` | Mono of Unity 2021.3+, see [Mono games](../README.md#mono-games) |
 | `mono_v5` | Mono of Unity 2018.4–2020.3 |
-| `bindgen` | Generate bindings for v29, v31, or v39 from headers restored with QPM2 (recommended) |
+| `bindgen` | Generate bindings for v29, v31, or v39 from headers restored with QPM2 (recommended), or for Mono from [`MONO_SOURCE_DIR`](../mono-api/README.md) |
 | `cache` | Cache class and method lookups for faster repeated access |
 | `serde` | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | `tracing` instrumentation inside library internals |

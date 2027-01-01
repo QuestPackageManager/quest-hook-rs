@@ -25,7 +25,7 @@ The sister project and original source in C++ is https://github.com/QuestPackage
 | Crate | Purpose |
 |-------|---------|
 | `libil2cpp` | Safe wrappers (`Il2CppObject`, `Il2CppClass`, ...) over either of the two below. The core crate. `libil2cpp::raw` re-exports the chosen one. |
-| `libil2cpp-api` | Everything specific to il2cpp: types per version, the exported functions, reading its structs (`access`), and `xref`. |
+| `libil2cpp-api` | Everything specific to il2cpp: types per version, the exported functions, its GC functions and metadata, and `xref`. |
 | `mono-api` | Everything specific to Mono: the few functions needed, and the same items as `libil2cpp-api` made from them (`il2cpp`). |
 | `hook_backend` | Cross-platform function hooking, by a backend which the mod chooses or implements. |
 | `proc_macros` | `#[hook]` and the type-mapping macros (`unsafe_impl_value_type!` etc). |
@@ -90,10 +90,12 @@ built without one of those, so leave it out:
 cargo clippy --workspace --exclude libil2cpp-api --examples --tests --no-default-features --features=mono_v6,util,cache
 ```
 
-`libil2cpp` shouldn't know which runtime it wraps. Don't read fields of `raw` types
-there, or add a `#[cfg(feature = "mono")]`. Add a function with the same signature to
-both `libil2cpp-api/src/access.rs` and `mono-api/src/il2cpp/access.rs` instead. Those
-crates can't use the wrappers, so they take and return raw types.
+The wrappers in `libil2cpp` read the fields of `raw` types directly, without a function
+in between. Mono's are generated from `mono-api/wrapper.h`, which renames some fields to
+il2cpp's names. Mono only sets many of them once it needs them, such as the
+methods of a class. For those, add a function to `mono-api/src/il2cpp/` and choose with a
+`#[cfg(feature = "mono")]` where it's used. Compare a field you start to read with Mono's
+function for it in `struct_layouts` in `libil2cpp/tests/mono.rs`.
 Read [`docs/mono.md`](./docs/mono.md) first, and add what you find out there.
 
 What makes hooks is up to the mod, which implements `hook_backend::HookBackend`.

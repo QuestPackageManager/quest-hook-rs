@@ -36,7 +36,7 @@ il2cpp_v29 = ["bindgen", "dep:libil2cpp-api", "libil2cpp-api/il2cpp_v29"]
 il2cpp_v24 = ["dep:libil2cpp-api", "libil2cpp-api/il2cpp_v24"]
 unity2018 = ["dep:libil2cpp-api", "libil2cpp-api/unity2018"]
 # whether to use bindgen to generate bindings at build time
-bindgen = ["libil2cpp-api?/bindgen"]
+bindgen = ["libil2cpp-api?/bindgen", "mono-api?/bindgen"]
 cache = []
 trace = ["tracing", "libil2cpp-api?/trace"]
 

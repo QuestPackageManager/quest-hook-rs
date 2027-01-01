@@ -4,7 +4,7 @@ use std::ops::{Bound, Deref, RangeBounds};
 use std::{fmt, ptr, slice};
 
 use crate::typecheck::ty::is_invalid_null;
-use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, raw, write_barrier};
+use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, write_barrier};
 
 /// A `System.Collections.Generic.List<T>`
 ///
@@ -31,11 +31,32 @@ crate::unsafe_impl_reference_type!(in crate for Il2CppList<T>.object => System.C
 const DEFAULT_CAPACITY: usize = 4;
 
 impl<T: Type> Il2CppList<T> {
+    /// Offsets of `_items`, `_size` and `_version`, the same for every `T`
+    #[cfg(not(feature = "mono"))]
+    fn offsets() -> [usize; 3] {
+        const HEADER: usize = size_of::<Il2CppObject>();
+        const PTR: usize = size_of::<usize>();
+        [HEADER, HEADER + PTR, HEADER + PTR + 4]
+    }
+
+    /// Offsets of `_items`, `_size` and `_version`, the same for every `T`.
+    /// Mono puts the references first, and only some versions have a
+    /// `_syncRoot`, so the fields have to be looked up
+    #[cfg(feature = "mono")]
+    fn offsets() -> [usize; 3] {
+        static OFFSETS: std::sync::OnceLock<[usize; 3]> = std::sync::OnceLock::new();
+        if let Some(offsets) = OFFSETS.get() {
+            return *offsets;
+        }
+        let offsets = ["_items", "_size", "_version"]
+            .map(|name| Self::class().expect_field(name).raw().offset as usize);
+        *OFFSETS.get_or_init(|| offsets)
+    }
+
     /// `_items`, `_size` or `_version`
     fn field<F>(&self, index: usize) -> *mut F {
-        let offsets = raw::access::list_offsets(|| Self::class().raw());
         // SAFETY: the object is a list, so it has the field
-        unsafe { ptr::from_ref(self).byte_add(offsets[index]) }
+        unsafe { ptr::from_ref(self).byte_add(Self::offsets()[index]) }
             .cast::<F>()
             .cast_mut()
     }
@@ -438,7 +459,10 @@ impl<'a, T: Type> IntoIterator for &'a Il2CppList<T> {
 
 #[cfg(all(test, not(feature = "mono")))]
 mod tests {
+    use std::mem::offset_of;
+
     use super::*;
+    use crate::raw;
 
     /// A list, as il2cpp lays it out
     #[repr(C)]
@@ -448,6 +472,18 @@ mod tests {
         size: i32,
         version: i32,
         sync_root: usize,
+    }
+
+    #[test]
+    fn has_the_layout_of_the_csharp_list() {
+        assert_eq!(
+            Il2CppList::<i32>::offsets(),
+            [
+                offset_of!(FakeList, items),
+                offset_of!(FakeList, size),
+                offset_of!(FakeList, version),
+            ]
+        );
     }
 
     #[test]

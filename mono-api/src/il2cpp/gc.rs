@@ -1,6 +1,8 @@
 use std::ffi::c_void;
 use std::sync::OnceLock;
 
+pub use crate::GcHandle;
+
 /// Allocates memory which the GC scans, but doesn't free by itself
 pub type GcAllocFixedFn = unsafe extern "C" fn(size: usize) -> *mut c_void;
 /// Frees memory from [`GcAllocFixedFn`]
@@ -35,4 +37,13 @@ impl GcFunctions {
     pub fn get() -> Option<&'static Self> {
         crate::library::is_loaded().then(|| Self::init(&[]))
     }
+}
+
+/// Tells the GC that a reference may have been stored in the word
+///
+/// # Safety
+/// The word has to be valid and aligned
+pub unsafe fn write_barrier(word: *mut *mut c_void) {
+    // SAFETY: up to the caller
+    unsafe { crate::mono_gc_wbarrier_generic_nostore(word.cast()) };
 }

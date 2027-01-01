@@ -245,7 +245,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `il2cpp_v29` | | Target il2cpp from Unity 2019–2020. Enables `bindgen` |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
-| `mono_v6` | | Target the Mono of Unity 2021.3+. Can't be combined with an il2cpp version, `bindgen` or `xref` |
+| `mono_v6` | | Target the Mono of Unity 2021.3+. Can't be combined with an il2cpp version or `xref` |
 | `mono_v5` | | Target the Mono of Unity 2018.4–2020.3. The same applies |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
@@ -253,7 +253,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `flamingo` | | Adds the `Flamingo` backend for Android `AArch64`, the Flamingo native hooking library |
 | `flamingo_link` | ✓ | With `flamingo`, restores `libflamingo.so` with QPM2 and links it. Without it, the mod has to link the library itself |
 | `retour` | ✓ | Adds the `Retour` backend for Windows/Linux/macOS, the `retour` crate |
-| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2 |
+| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2, or for Mono from [`MONO_SOURCE_DIR`](./mono-api/README.md) |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | | `tracing` instrumentation inside the library internals |
 

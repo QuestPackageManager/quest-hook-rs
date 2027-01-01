@@ -11,10 +11,10 @@
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
+use super::Il2CppObject;
 #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
 use super::gc_alloc_fixed;
 use super::gc_free_fixed;
-use super::{Il2CppObject, access};
 
 /// `GcAllocFixed` allocates a fixed-size object in the Boehm GC heap. The
 /// object is not movable and will not be collected until it is explicitly
@@ -97,6 +97,23 @@ impl GcFunctions {
     }
 }
 
+/// Tells the GC that a reference may have been stored in the word. Unity 2018
+/// has no incremental GC, which would need it
+///
+/// # Safety
+/// The word has to be valid and aligned
+#[inline]
+pub unsafe fn write_barrier(word: *mut *mut c_void) {
+    #[cfg(not(any(feature = "il2cpp_v24", feature = "unity2018")))]
+    // SAFETY: up to the caller
+    unsafe {
+        // stores the value it is given, then marks the word as written
+        super::gc_wbarrier_set_field(std::ptr::null_mut(), word, word.read());
+    }
+    #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+    let _ = word;
+}
+
 /// Keeps an object alive until this is dropped, by having a reference to it in
 /// memory which the GC scans, but doesn't free by itself
 ///
@@ -131,7 +148,7 @@ impl GcHandle {
             root.write(object);
             // An incremental collection which is already under way won't look at
             // the new root again unless it is told about the write
-            access::write_barrier(root.as_ptr().cast());
+            write_barrier(root.as_ptr().cast());
             Self(root)
         }
     }

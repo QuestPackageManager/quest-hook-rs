@@ -1,4 +1,5 @@
 use std::ffi::{c_char, c_int, c_void};
+use std::ptr::null_mut;
 use std::sync::OnceLock;
 
 use crate::library::symbol;
@@ -96,6 +97,9 @@ mono_functions! {
     fn mono_class_get_properties(class: *mut MonoClass, iter: *mut *mut c_void) -> *mut MonoProperty;
     fn mono_class_get_interfaces(class: *mut MonoClass, iter: *mut *mut c_void) -> *mut MonoClass;
     fn mono_class_get_nested_types(class: *mut MonoClass, iter: *mut *mut c_void) -> *mut MonoClass;
+    fn mono_class_num_methods(class: *mut MonoClass) -> c_int;
+    fn mono_class_num_fields(class: *mut MonoClass) -> c_int;
+    fn mono_class_num_properties(class: *mut MonoClass) -> c_int;
     fn mono_class_get_method_from_name(class: *mut MonoClass, name: *const c_char, param_count: c_int) -> *mut MonoMethod;
     fn mono_class_is_assignable_from(class: *mut MonoClass, other: *mut MonoClass) -> c_int;
     fn mono_class_is_valuetype(class: *mut MonoClass) -> c_int;
@@ -161,4 +165,20 @@ mono_functions! {
     // Windows. `gc_functions` finds them there
     fn GC_malloc_uncollectable(usize) -> *mut c_void;
     fn GC_free(*mut c_void);
+}
+
+/// Pointer to a value of Mono's, as its functions take it. None of them has
+/// `const` parameters, whether it changes the value or not
+pub fn ptr_of<T>(value: &T) -> *mut T {
+    std::ptr::from_ref(value).cast_mut()
+}
+
+/// Collects what one of Mono's iterators gives
+///
+/// # Safety
+/// `next` has to be such an iterator, with items which are never freed
+pub unsafe fn collect<T: 'static>(next: impl Fn(*mut *mut c_void) -> *mut T) -> Vec<&'static T> {
+    let mut position = null_mut();
+    // SAFETY: up to the caller
+    std::iter::from_fn(|| unsafe { next(&mut position).as_ref() }).collect()
 }

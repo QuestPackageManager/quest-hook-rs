@@ -1,6 +1,6 @@
 use paste::paste;
 use std::borrow::Cow;
-use std::ffi::c_void;
+use std::ffi::{CStr, c_void};
 use std::fmt;
 use std::ops::{Deref, DerefMut};
 use std::ptr::null_mut;
@@ -37,7 +37,18 @@ impl Il2CppType {
             return name.into();
         }
 
-        raw::access::type_name(self.raw())
+        let name = unsafe { raw::type_get_name(self.raw()) };
+        assert!(!name.is_null());
+        let text = unsafe { CStr::from_ptr(name) }.to_string_lossy();
+        #[cfg(not(feature = "mono"))]
+        return text;
+        // Mono makes a new string each time
+        #[cfg(feature = "mono")]
+        {
+            let text = text.into_owned();
+            unsafe { mono_api::mono_free(name.cast_mut().cast()) };
+            text.into()
+        }
     }
 
     /// Whether the type is a ref type
@@ -71,7 +82,7 @@ impl Il2CppType {
         feature = "mono"
     ))]
     pub fn generic_parameter_index(&self) -> Option<u16> {
-        raw::access::generic_parameter_position(self.raw())
+        raw::generic_parameter_position(self.raw())
     }
 }
 
@@ -86,7 +97,31 @@ impl PartialEq for Il2CppType {
             return false;
         }
 
-        raw::access::same_type(self.raw(), other.raw())
+        let (this, other) = (self.raw(), other.raw());
+        #[cfg(feature = "mono")]
+        return unsafe { raw::type_equals(this, other) };
+
+        #[cfg(not(feature = "mono"))]
+        {
+            #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+            let same_data = unsafe { this.data.klassIndex == other.data.klassIndex };
+            #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+            let same_data = unsafe { this.data.dummy == other.data.dummy };
+
+            // Composite types can be described by more than one set of data
+            let composite = matches!(
+                this.type_(),
+                raw::Il2CppTypeEnum_IL2CPP_TYPE_PTR
+                    | raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+                    | raw::Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY
+                    | raw::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST
+            );
+            same_data
+                || (composite
+                    && std::ptr::eq(unsafe { raw::class_from_il2cpp_type(this) }, unsafe {
+                        raw::class_from_il2cpp_type(other)
+                    }))
+        }
     }
 }
 impl Eq for Il2CppType {}
@@ -278,7 +313,7 @@ mod tests {
 
     #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     fn fake_generic_param_type(kind: raw::Il2CppTypeEnum, num: u16) -> raw::Il2CppType {
-        let handle = raw::access::fake_generic_parameter_record(num).cast();
+        let handle = raw::fake_generic_parameter_record(num).cast();
 
         let mut ty: raw::Il2CppType = unsafe { mem::zeroed() };
         ty.set_type(kind);

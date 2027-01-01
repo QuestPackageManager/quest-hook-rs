@@ -3,8 +3,9 @@
 //! Raw bindings to Unity's libil2cpp: the C types of the selected version, and
 //! its exported functions, which are loaded from the game's binary on first use
 //!
-//! What else depends on il2cpp is also here: [`access`] reads its structs, and
-//! the `xref` feature searches its code for functions which aren't exported.
+//! What else only il2cpp needs is also here, such as reading generic parameters
+//! from its metadata. The `xref` feature searches its code for functions which
+//! aren't exported.
 
 #[cfg(not(any(
     feature = "il2cpp_v39",
@@ -26,9 +27,9 @@ compile_error!("No Unity version selected");
 ))]
 compile_error!("il2cpp_v39 cannot be combined with another IL2CPP version feature");
 
-pub mod access;
 mod functions;
 mod gc;
+mod generics;
 
 #[cfg(not(feature = "bindgen"))]
 #[cfg_attr(feature = "il2cpp_v31", path = "types_v31/mod.rs")]
@@ -44,7 +45,8 @@ mod types;
 mod xref;
 
 pub use functions::*;
-pub use gc::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
+pub use gc::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions, GcHandle, write_barrier};
+pub use generics::*;
 pub use types::*;
 #[cfg(feature = "xref")]
 pub use xref::xref_init;

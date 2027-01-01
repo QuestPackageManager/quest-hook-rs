@@ -7,8 +7,7 @@ use std::{fmt, ptr};
 
 use crate::{
     Argument, Arguments, FieldInfo, Gc, Generics, Il2CppException, Il2CppType, MethodInfo,
-    Parameters, PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw,
-    raw::{self, access},
+    Parameters, PropertyInfo, Return, Returned, ThisParameter, Type, WrapRaw, raw,
 };
 
 /// An il2cpp class
@@ -45,7 +44,7 @@ impl Il2CppClass {
             key
         };
 
-        let images = access::images();
+        let images = raw::images();
 
         debug!("images: {}", images.len());
         debug!("Looking for class: {}.{}", namespace, name);
@@ -77,7 +76,7 @@ impl Il2CppClass {
     pub fn find_in_assembly(assembly: &str, namespace: &str, name: &str) -> Option<&'static Self> {
         let wanted = assembly.strip_suffix(".dll").unwrap_or(assembly);
 
-        let image = access::images().into_iter().find(|image| {
+        let image = raw::images().into_iter().find(|image| {
             let image_name = unsafe { CStr::from_ptr(raw::image_get_name(image)) };
             let image_name = image_name.to_string_lossy();
             image_name.strip_suffix(".dll").unwrap_or(&image_name) == wanted
@@ -117,7 +116,7 @@ impl Il2CppClass {
 
         let class = unsafe { raw::class_from_name(image, namespace.as_ptr(), name.as_ptr()) }?;
         let class = unsafe { Self::wrap(class) };
-        access::ensure_initialized(class.raw());
+        class.initialized();
         Some(class)
     }
 
@@ -205,7 +204,7 @@ impl Il2CppClass {
         debug!("Looking for method: {}", name);
 
         let candidates = self.methods().iter().filter(|mi| {
-            if !mi.has_name(name) {
+            if !mi.has_name(name) || !mi.has_signature() {
                 return false;
             }
             debug!(
@@ -290,7 +289,11 @@ impl Il2CppClass {
             let mut matching = c
                 .methods()
                 .iter()
-                .filter(|mi| mi.has_name(name) && mi.parameters().len() == parameters_count)
+                .filter(|mi| {
+                    mi.has_name(name)
+                        && mi.has_signature()
+                        && mi.parameters().len() == parameters_count
+                })
                 .copied();
 
             match (matching.next(), matching.next()) {
@@ -357,13 +360,20 @@ impl Il2CppClass {
     ) -> Option<&'static MethodInfo> {
         // concrete type
         if !declaring_class.is_interface() {
-            let method = access::class_vtable_method(self.raw(), slot);
-            return method.map(|method| unsafe { MethodInfo::wrap(method) });
+            #[cfg(not(feature = "mono"))]
+            return self.class_method(slot);
+            #[cfg(feature = "mono")]
+            return raw::class_vtable_method(self.raw(), slot)
+                .map(|method| unsafe { MethodInfo::wrap(method) });
         }
 
-        let method = access::class_interface_method(self.raw(), declaring_class.raw(), slot);
-        if let Some(method) = method {
-            return Some(unsafe { MethodInfo::wrap(method) });
+        #[cfg(not(feature = "mono"))]
+        let method = self.interface_method(declaring_class, slot);
+        #[cfg(feature = "mono")]
+        let method = raw::class_interface_method(self.raw(), declaring_class.raw(), slot)
+            .map(|method| unsafe { MethodInfo::wrap(method) });
+        if method.is_some() {
+            return method;
         }
 
         // `self` might be the interface itself, in which case its own
@@ -373,6 +383,37 @@ impl Il2CppClass {
         }
 
         None
+    }
+
+    /// The method at `slot` of the class' vtable
+    #[cfg(not(feature = "mono"))]
+    fn class_method(&self, slot: u16) -> Option<&'static MethodInfo> {
+        let entry = self.vtable().get(slot as usize)?;
+        let method = unsafe { MethodInfo::wrap_ptr(entry.method) }?;
+
+        // A vtable entry can point at a MethodInfo with a different
+        // slot for abstract methods with no direct implementation -
+        // fall back to a plain slot search in that case.
+        if method.slot() != slot {
+            return self.find_method_by_slot(slot);
+        }
+
+        Some(method)
+    }
+
+    /// The class' implementation of the method at `slot` of `interface`, if it
+    /// implements that
+    #[cfg(not(feature = "mono"))]
+    fn interface_method(&self, interface: &Self, slot: u16) -> Option<&'static MethodInfo> {
+        // find where the interface's vtable is spliced into `self`'s vtable, so
+        // the method at `slot` in the interface is at `offset + slot` there
+        let offset = self
+            .interface_offsets()
+            .iter()
+            .find(|pair| unsafe { Self::wrap_ptr(pair.interfaceType) } == Some(interface))?
+            .offset;
+        let entry = self.vtable().get(offset as usize + slot as usize)?;
+        unsafe { MethodInfo::wrap_ptr(entry.method) }
     }
 
     /// Find a field belonging to the class or its parents by name
@@ -530,53 +571,97 @@ impl Il2CppClass {
     /// Whether [`name`](Self::name) is `name`, without converting it
     pub(crate) fn has_name(&self, name: &str) -> bool {
         // SAFETY: il2cpp's names are valid C strings
-        unsafe { CStr::from_ptr(access::class_name(self.raw())) }.to_bytes() == name.as_bytes()
+        unsafe { CStr::from_ptr(self.raw().name) }.to_bytes() == name.as_bytes()
     }
 
     /// Name of the class
     pub fn name(&self) -> Cow<'_, str> {
-        let name = access::class_name(self.raw());
+        let name = self.raw().name;
         assert!(!name.is_null());
         unsafe { CStr::from_ptr(name) }.to_string_lossy()
     }
 
     /// Namespace containing the class
     pub fn namespace(&self) -> Cow<'_, str> {
-        let namespace = access::class_namespace(self.raw());
+        let namespace = self.raw().namespaze;
         assert!(!namespace.is_null());
         unsafe { CStr::from_ptr(namespace) }.to_string_lossy()
     }
 
     /// Methods of the class
     pub fn methods(&self) -> &[&'static MethodInfo] {
-        unsafe { raw::wrap_refs(access::class_methods(self.raw())) }
+        #[cfg(not(feature = "mono"))]
+        let items = {
+            let raw = self.initialized();
+            unsafe { raw::slice_or_empty(raw.methods as _, raw.method_count as _) }
+        };
+        #[cfg(feature = "mono")]
+        let items = raw::class_methods(self.raw());
+        unsafe { raw::wrap_refs(items) }
     }
 
     /// Fields of the class
     pub fn fields(&self) -> &[FieldInfo] {
-        unsafe { raw::wrap_slice(access::class_fields(self.raw())) }
+        #[cfg(not(feature = "mono"))]
+        let items = {
+            let raw = self.initialized();
+            unsafe { raw::slice_or_empty(raw.fields, raw.field_count as _) }
+        };
+        #[cfg(feature = "mono")]
+        let items = raw::class_fields(self.raw());
+        unsafe { raw::wrap_slice(items) }
     }
 
     /// Properties of the class
     pub fn properties(&self) -> &[PropertyInfo] {
-        unsafe { raw::wrap_slice(access::class_properties(self.raw())) }
+        #[cfg(not(feature = "mono"))]
+        let items = {
+            let raw = self.initialized();
+            unsafe { raw::slice_or_empty(raw.properties, raw.property_count as _) }
+        };
+        #[cfg(feature = "mono")]
+        let items = raw::class_properties(self.raw());
+        unsafe { raw::wrap_slice(items) }
     }
 
     /// Parent of the class, if it inherits from any
     pub fn parent(&self) -> Option<&Self> {
-        unsafe { Self::wrap_ptr(access::class_parent(self.raw())) }
+        unsafe { Self::wrap_ptr(self.initialized().parent) }
     }
 
     /// The type this one is nested in, if it's a nested type
     pub fn declaring_type(&self) -> Option<&Self> {
-        unsafe { Self::wrap_ptr(access::class_declaring_type(self.raw())) }
+        unsafe { Self::wrap_ptr(self.raw().declaringType) }
     }
 
     /// Generic type arguments this class was instantiated with (e.g. `[Foo,
     /// Bar]` for a `Something<Foo, Bar>`), empty if this isn't a generic
     /// instantiation.
     pub fn generic_arguments(&self) -> &[&Il2CppType] {
-        unsafe { raw::wrap_refs(access::class_generic_arguments(self.raw())) }
+        #[cfg(feature = "mono")]
+        return unsafe { raw::wrap_refs(raw::class_generic_arguments(self.raw())) };
+
+        #[cfg(not(feature = "mono"))]
+        {
+            let Some(context) = (unsafe { self.raw().generic_class.as_ref() }).map(|c| &c.context)
+            else {
+                return &[];
+            };
+
+            let inst = if !context.class_inst.is_null() {
+                context.class_inst
+            } else {
+                context.method_inst
+            };
+
+            match unsafe { inst.as_ref() } {
+                // SAFETY: none of the pointers are null
+                Some(inst) => unsafe {
+                    std::slice::from_raw_parts(inst.type_argv as _, inst.type_argc as _)
+                },
+                None => &[],
+            }
+        }
     }
 
     /// Iterator over the class hierarchy, starting with the class itself
@@ -588,12 +673,33 @@ impl Il2CppClass {
 
     /// Interfaces this class implements
     pub fn implemented_interfaces(&self) -> &[&Self] {
-        unsafe { raw::wrap_refs(access::class_interfaces(self.raw())) }
+        #[cfg(not(feature = "mono"))]
+        let items = {
+            let raw = self.initialized();
+            unsafe {
+                raw::slice_or_empty(raw.implementedInterfaces as _, raw.interfaces_count as _)
+            }
+        };
+        #[cfg(feature = "mono")]
+        let items = raw::class_interfaces(self.raw());
+        unsafe { raw::wrap_refs(items) }
     }
 
-    /// Nested types of the class
-    pub fn nested_types(&self) -> &[&'static Self] {
-        unsafe { raw::wrap_refs(access::class_nested_types(self.raw())) }
+    /// Nested types of the class. Mono has no array of them, so there they are
+    /// collected each time
+    pub fn nested_types(&self) -> Cow<'_, [&'static Self]> {
+        #[cfg(not(feature = "mono"))]
+        {
+            let raw = self.initialized();
+            let items =
+                unsafe { raw::slice_or_empty(raw.nestedTypes as _, raw.nested_type_count as _) };
+            Cow::Borrowed(unsafe { raw::wrap_refs(items) })
+        }
+        #[cfg(feature = "mono")]
+        {
+            let classes = raw::class_nested_types(self.raw()).into_iter();
+            Cow::Owned(classes.map(|class| unsafe { Self::wrap(class) }).collect())
+        }
     }
 
     /// Find a class nested directly inside this one by name
@@ -634,23 +740,52 @@ impl Il2CppClass {
             return true;
         }
         // It aborts if the fields aren't set up yet
-        access::ensure_initialized(self.raw());
-        unsafe { raw::class_has_references(self.raw()) }
+        unsafe { raw::class_has_references(self.initialized()) }
     }
 
     /// Whether this class represents a C# interface
     pub fn is_interface(&self) -> bool {
-        access::class_flags(self.raw()) & raw::TYPE_ATTRIBUTE_INTERFACE != 0
+        #[cfg(not(feature = "mono"))]
+        let flags = self.raw().flags;
+        #[cfg(feature = "mono")]
+        let flags = unsafe { raw::class_get_flags(self.raw()) };
+        flags & raw::TYPE_ATTRIBUTE_INTERFACE != 0
+    }
+
+    #[cfg(not(feature = "mono"))]
+    /// This class' vtable, indexed by [`MethodInfo::slot`]
+    fn vtable(&self) -> &[raw::VirtualInvokeData] {
+        let raw = self.initialized();
+        unsafe { raw.vtable.as_slice(raw.vtable_count as _) }
+    }
+
+    #[cfg(not(feature = "mono"))]
+    /// Offsets of each interface this class implements into [`Self::vtable`]
+    fn interface_offsets(&self) -> &[raw::Il2CppRuntimeInterfaceOffsetPair] {
+        let raw = self.initialized();
+        unsafe { raw::slice_or_empty(raw.interfaceOffsets, raw.interface_offsets_count as _) }
+    }
+
+    /// The raw class, set up, which has to be done before reading its members.
+    /// Mono's functions do that when they need it
+    fn initialized(&self) -> &raw::Il2CppClass {
+        let raw = self.raw();
+        #[cfg(not(feature = "mono"))]
+        if raw.initialized() == 0 {
+            // `Class::Init` isn't exported, but looking a method up calls it
+            let _ = unsafe { raw::class_get_method_from_name(raw, c"".as_ptr().cast(), 0) };
+        }
+        raw
     }
 
     /// [`Il2CppType`] of `this` for the class
     pub fn this_arg_ty(&self) -> &Il2CppType {
-        unsafe { Il2CppType::wrap(access::class_this_arg(self.raw())) }
+        unsafe { Il2CppType::wrap(&self.raw().this_arg) }
     }
 
     /// [`Il2CppType`] of byval arguments for the class
     pub fn byval_arg_ty(&self) -> &Il2CppType {
-        unsafe { Il2CppType::wrap(access::class_byval_arg(self.raw())) }
+        unsafe { Il2CppType::wrap(&self.raw().byval_arg) }
     }
 
     /// [`Il2CppType`] of the class
@@ -662,7 +797,10 @@ impl Il2CppClass {
     /// to be called by code generated by the `#[hook]` macro
     #[doc(hidden)]
     pub fn is_generic_definition(&self) -> bool {
-        access::class_is_generic(self.raw())
+        #[cfg(not(feature = "mono"))]
+        return self.raw().is_generic() != 0;
+        #[cfg(feature = "mono")]
+        raw::class_is_generic(self.raw())
     }
 }
 
@@ -1018,6 +1156,7 @@ where
 
         let candidates = self.class.hierarchy_methods().filter_map(|mi| {
             let is_candidate = mi.has_name(self.name)
+                && mi.has_signature()
                 // any method is fine unless the caller specifically asked
                 // for a static one
                 && (mi.is_static() || !static_only)
@@ -1640,7 +1779,7 @@ mod tests {
 
     #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
     fn fake_mvar_type(num: u16) -> &'static raw::Il2CppType {
-        let handle = access::fake_generic_parameter_record(num).cast();
+        let handle = raw::fake_generic_parameter_record(num).cast();
 
         let mut ty: raw::Il2CppType = unsafe { mem::zeroed() };
         ty.set_type(raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR);

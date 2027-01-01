@@ -104,11 +104,10 @@ compile_error!("mono isn't a version, enable mono_v6 or mono_v5");
         feature = "il2cpp_v29",
         feature = "il2cpp_v24",
         feature = "unity2018",
-        feature = "bindgen",
         feature = "xref"
     )
 ))]
-compile_error!("Mono cannot be combined with an IL2CPP version, bindgen or xref");
+compile_error!("Mono cannot be combined with an IL2CPP version or xref");
 
 #[cfg(all(
     feature = "il2cpp_v39",

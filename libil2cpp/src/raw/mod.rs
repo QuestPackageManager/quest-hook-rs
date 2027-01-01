@@ -89,6 +89,20 @@ pub unsafe trait WrapRaw: Sized {
     }
 }
 
+/// The slice at a pointer which is null if there are no items
+///
+/// # Safety
+/// `items` has to be null or point to `len` values of `T`, which live for `'a`
+#[cfg(not(feature = "mono"))]
+pub(crate) unsafe fn slice_or_empty<'a, T>(items: *const T, len: usize) -> &'a [T] {
+    if items.is_null() {
+        &[]
+    } else {
+        // SAFETY: up to the caller
+        unsafe { std::slice::from_raw_parts(items, len) }
+    }
+}
+
 /// Wraps each item of a slice
 ///
 /// # Safety

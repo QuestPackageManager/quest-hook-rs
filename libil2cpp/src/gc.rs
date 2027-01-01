@@ -38,7 +38,7 @@ pub fn write_barrier<T: ?Sized>(written: &mut T) {
     let start = (written as *mut T).cast::<u8>();
     for offset in reference_offsets(start as usize, size) {
         // SAFETY: the word is inside `written`, and is aligned
-        unsafe { crate::raw::access::write_barrier(start.add(offset).cast()) };
+        unsafe { crate::raw::write_barrier(start.add(offset).cast()) };
     }
 }
 

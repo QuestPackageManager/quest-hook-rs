@@ -37,15 +37,27 @@ pub fn run(name: &str, sources: &[PathBuf], references: &[PathBuf], tests: &[Tes
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(dir);
     std::fs::create_dir_all(&dir).unwrap();
     let assembly = dir.join(format!("{name}.dll"));
-    let output = Command::new("mcs")
-        .args(["-nologo", "-target:library", "-optimize+", "-unsafe+"])
-        .arg("-r:Facades/netstandard.dll")
-        .arg(format!("-out:{}", assembly.display()))
-        .args(references.iter().map(|r| format!("-r:{}", r.display())))
-        .args(sources)
-        .output()
-        .expect("mcs isn't installed");
-    assert!(output.status.success(), "{output:?}");
+    let compile = |assembly: &Path, sources: &[PathBuf], references: &[PathBuf]| {
+        let output = Command::new("mcs")
+            .args(["-nologo", "-target:library", "-optimize+", "-unsafe+"])
+            .arg("-r:Facades/netstandard.dll")
+            .arg(format!("-out:{}", assembly.display()))
+            .args(references.iter().map(|r| format!("-r:{}", r.display())))
+            .args(sources)
+            .output()
+            .expect("mcs isn't installed");
+        assert!(output.status.success(), "{output:?}");
+    };
+    // has the class `Gone`, and isn't there any more when Mono looks for it
+    let (source, gone) = (dir.join("gone.cs"), dir.join("gone.dll"));
+    std::fs::write(&source, "public class Gone {}").unwrap();
+    compile(&gone, &[source], &[]);
+    compile(
+        &assembly,
+        sources,
+        &[references, std::slice::from_ref(&gone)].concat(),
+    );
+    std::fs::remove_file(gone).unwrap();
 
     let references: Vec<_> = references.iter().chain([&assembly]).collect();
     start(Path::new(&runtime), &dir, &references);

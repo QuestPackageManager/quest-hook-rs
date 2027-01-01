@@ -7,7 +7,7 @@ use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
 use std::sync::Arc;
 
-use crate::raw::access::GcHandle;
+use crate::raw::GcHandle;
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
 use crate::{CastError, Gc, NonNullGc, RefType};
 
