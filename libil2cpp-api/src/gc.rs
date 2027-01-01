@@ -9,11 +9,12 @@
 //! in [`crate::xref`], available only when the `xref` feature is enabled.
 
 use std::ffi::c_void;
+use std::ptr::NonNull;
 
 #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
 use super::gc_alloc_fixed;
-#[cfg(not(feature = "mono"))]
 use super::gc_free_fixed;
+use super::{Il2CppObject, access};
 
 /// `GcAllocFixed` allocates a fixed-size object in the Boehm GC heap. The
 /// object is not movable and will not be collected until it is explicitly
@@ -33,7 +34,6 @@ unsafe extern "C" fn gc_alloc_fixed_shim(size: usize) -> *mut c_void {
 }
 
 /// Same as [`gc_alloc_fixed_shim`], for `gc_free_fixed`.
-#[cfg(not(feature = "mono"))]
 unsafe extern "C" fn gc_free_fixed_shim(obj: *mut c_void) {
     unsafe { gc_free_fixed(obj) };
 }
@@ -58,8 +58,7 @@ fn find_gc_alloc_fixed(_libil2cpp: &[u8]) -> Option<GcAllocFixedFn> {
 
 /// Boehm GC functions used by libil2cpp. `gc_alloc_fixed` is `None` if it
 /// couldn't be resolved (only possible on `unity2018/il2cpp_v24` without the
-/// `xref` feature, and on Mono if it neither exports the functions nor
-/// `mono_api::gc_functions` finds them).
+/// `xref` feature).
 pub struct GcFunctions {
     /// `GarbageCollector::AllocateFixed` (or equivalent) function pointer.
     pub gc_alloc_fixed: Option<GcAllocFixedFn>,
@@ -69,22 +68,10 @@ pub struct GcFunctions {
 static GC_FUNCTIONS: std::sync::OnceLock<GcFunctions> = std::sync::OnceLock::new();
 
 impl GcFunctions {
-    #[cfg(not(feature = "mono"))]
     fn resolve(libil2cpp: &[u8]) -> Self {
         Self {
             gc_alloc_fixed: find_gc_alloc_fixed(libil2cpp),
             gc_free_fixed: Some(gc_free_fixed_shim),
-        }
-    }
-
-    /// Mono exports no counterpart of `GarbageCollector::AllocateFixed`, so
-    /// these are the collector's own functions
-    #[cfg(feature = "mono")]
-    fn resolve(_libil2cpp: &[u8]) -> Self {
-        let functions = mono_api::gc_functions();
-        Self {
-            gc_alloc_fixed: functions.map(|functions| functions.malloc_uncollectable),
-            gc_free_fixed: functions.map(|functions| functions.free),
         }
     }
 
@@ -103,13 +90,59 @@ impl GcFunctions {
         {
             Some(Self::init(&[]))
         }
-        #[cfg(feature = "mono")]
-        {
-            mono_api::library::is_loaded().then(|| Self::init(&[]))
-        }
         #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
         {
             GC_FUNCTIONS.get()
+        }
+    }
+}
+
+/// Keeps an object alive until this is dropped, by having a reference to it in
+/// memory which the GC scans, but doesn't free by itself
+///
+/// `mono_api` has one too, which is a handle of Mono's
+#[derive(Debug)]
+pub struct GcHandle(NonNull<*mut Il2CppObject>);
+
+// SAFETY: nothing but the GC reads the memory, which any thread can free
+unsafe impl Send for GcHandle {}
+unsafe impl Sync for GcHandle {}
+
+impl GcHandle {
+    /// Makes a handle
+    ///
+    /// # Safety
+    /// The object has to be valid
+    ///
+    /// # Panics
+    /// Panics if the GC functions weren't found, which only happens on
+    /// `unity2018` and `il2cpp_v24`, or if there is no memory left
+    pub unsafe fn new(object: *mut Il2CppObject) -> Self {
+        let alloc = GcFunctions::get()
+            .filter(|functions| functions.gc_free_fixed.is_some())
+            .and_then(|functions| functions.gc_alloc_fixed)
+            .expect("GC functions not initialized");
+        // SAFETY: the memory has room for the reference, and is aligned to 16
+        // bytes
+        unsafe {
+            let root = NonNull::new(alloc(size_of::<*mut Il2CppObject>()))
+                .expect("out of GC memory")
+                .cast();
+            root.write(object);
+            // An incremental collection which is already under way won't look at
+            // the new root again unless it is told about the write
+            access::write_barrier(root.as_ptr().cast());
+            Self(root)
+        }
+    }
+}
+
+impl Drop for GcHandle {
+    fn drop(&mut self) {
+        let free = GcFunctions::get().and_then(|functions| functions.gc_free_fixed);
+        if let Some(free) = free {
+            // SAFETY: the memory is from `gc_alloc_fixed`, and isn't used again
+            unsafe { free(self.0.as_ptr().cast()) };
         }
     }
 }

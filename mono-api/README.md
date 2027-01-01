@@ -11,5 +11,8 @@ The functions are looked up on first use in the runtime which the game already
 loaded. This crate never loads or links one itself, as a second runtime would
 know nothing of the game's classes.
 
+The `il2cpp` module has the same items as [`libil2cpp-api`](../libil2cpp-api/), made
+from Mono's. That way [`libil2cpp`](../libil2cpp/) has the same wrappers for both.
+
 If you need more of Mono's API, add a line to `src/functions.rs`. There is a
 [TODO](../TODO.md) to replace this crate with a published one, once one fits.

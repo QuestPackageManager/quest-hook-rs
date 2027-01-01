@@ -1,9 +1,10 @@
+use std::marker::PhantomData;
 use std::mem::MaybeUninit;
 use std::ops::{Bound, Deref, RangeBounds};
 use std::{fmt, ptr, slice};
 
 use crate::typecheck::ty::is_invalid_null;
-use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, write_barrier};
+use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, raw, write_barrier};
 
 /// A `System.Collections.Generic.List<T>`
 ///
@@ -20,21 +21,8 @@ use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, write_barrier};
 #[repr(C)]
 pub struct Il2CppList<T: Type> {
     object: Il2CppObject,
-    #[cfg(not(feature = "mono"))]
-    fields: Fields<T>,
-    // Mono puts the references first, and only some versions have a
-    // `_syncRoot`, so the fields have to be looked up
-    #[cfg(feature = "mono")]
-    fields: std::marker::PhantomData<Gc<Il2CppArray<T>>>,
-}
-
-#[cfg(not(feature = "mono"))]
-#[repr(C)]
-struct Fields<T: Type> {
-    items: Gc<Il2CppArray<T>>,
-    size: i32,
-    version: i32,
-    sync_root: Gc<Il2CppObject>,
+    // Their offsets depend on the runtime
+    fields: PhantomData<Gc<Il2CppArray<T>>>,
 }
 
 crate::unsafe_impl_reference_type!(in crate for Il2CppList<T>.object => System.Collections.Generic.List<T>);
@@ -42,45 +30,12 @@ crate::unsafe_impl_reference_type!(in crate for Il2CppList<T>.object => System.C
 /// Capacity `List<T>` starts at when the first element is added
 const DEFAULT_CAPACITY: usize = 4;
 
-#[cfg(not(feature = "mono"))]
 impl<T: Type> Il2CppList<T> {
-    fn items(&self) -> &Gc<Il2CppArray<T>> {
-        &self.fields.items
-    }
-
-    fn items_mut(&mut self) -> &mut Gc<Il2CppArray<T>> {
-        &mut self.fields.items
-    }
-
-    fn size(&self) -> i32 {
-        self.fields.size
-    }
-
-    fn size_mut(&mut self) -> &mut i32 {
-        &mut self.fields.size
-    }
-
-    fn version_mut(&mut self) -> &mut i32 {
-        &mut self.fields.version
-    }
-}
-
-#[cfg(feature = "mono")]
-impl<T: Type> Il2CppList<T> {
-    /// Offsets of `_items`, `_size` and `_version`, the same for every `T`
-    fn offsets() -> [usize; 3] {
-        static OFFSETS: std::sync::OnceLock<[usize; 3]> = std::sync::OnceLock::new();
-        if let Some(offsets) = OFFSETS.get() {
-            return *offsets;
-        }
-        let offsets = ["_items", "_size", "_version"]
-            .map(|name| Self::class().expect_field(name).raw().offset as usize);
-        *OFFSETS.get_or_init(|| offsets)
-    }
-
+    /// `_items`, `_size` or `_version`
     fn field<F>(&self, index: usize) -> *mut F {
+        let offsets = raw::access::list_offsets(|| Self::class().raw());
         // SAFETY: the object is a list, so it has the field
-        unsafe { ptr::from_ref(self).byte_add(Self::offsets()[index]) }
+        unsafe { ptr::from_ref(self).byte_add(offsets[index]) }
             .cast::<F>()
             .cast_mut()
     }
@@ -483,10 +438,17 @@ impl<'a, T: Type> IntoIterator for &'a Il2CppList<T> {
 
 #[cfg(all(test, not(feature = "mono")))]
 mod tests {
-    use std::mem::offset_of;
-
     use super::*;
-    use crate::raw;
+
+    /// A list, as il2cpp lays it out
+    #[repr(C)]
+    struct FakeList {
+        object: raw::Il2CppObject,
+        items: Gc<Il2CppArray<i32>>,
+        size: i32,
+        version: i32,
+        sync_root: usize,
+    }
 
     #[test]
     fn dereferences_to_its_elements() {
@@ -495,36 +457,25 @@ mod tests {
         let array = buffer.as_mut_ptr().cast::<Il2CppArray<i32>>();
         // SAFETY: the buffer has room for the header and 4 elements, and zeroes
         // are valid for all fields of the header and list
-        let mut list: Il2CppList<i32> = unsafe {
+        let mut fake: FakeList = unsafe {
             (*array.cast::<raw::Il2CppArray>()).max_length = 4;
             let elements = (*array).data().cast_mut().cast::<[i32; 4]>();
             elements.write([3, 1, 2, 9]);
             std::mem::zeroed()
         };
-        assert!(list.iter().next().is_none());
+        let list = (&raw mut fake).cast::<Il2CppList<i32>>();
+        // SAFETY: this has the layout of a list, here and below
+        assert!(unsafe { &*list }.iter().next().is_none());
 
-        list.fields.items = Gc::from(array);
-        list.fields.size = 3;
-        assert_eq!(*list, [3, 1, 2]);
+        let list = unsafe {
+            (*list).items_mut().clone_from(&Gc::from(array));
+            *(*list).size_mut() = 3;
+            &*list
+        };
+        assert_eq!(list[..], [3, 1, 2]);
         assert_eq!(list[1], 1);
         assert_eq!(list[1..], [1, 2]);
         assert!(list.contains(&2) && !list.contains(&9));
         assert_eq!(list.iter().max(), Some(&3));
-    }
-
-    #[test]
-    fn has_the_layout_of_the_csharp_list() {
-        const HEADER: usize = size_of::<Il2CppObject>();
-        const PTR: usize = size_of::<usize>();
-        assert_eq!(offset_of!(Il2CppList<i32>, fields.items), HEADER);
-        assert_eq!(offset_of!(Il2CppList<i32>, fields.size), HEADER + PTR);
-        assert_eq!(
-            offset_of!(Il2CppList<i32>, fields.version),
-            HEADER + PTR + 4
-        );
-        assert_eq!(
-            offset_of!(Il2CppList<i32>, fields.sync_root),
-            HEADER + PTR + 8
-        );
     }
 }

@@ -32,8 +32,7 @@ mod legacy_alloc_fixed {
     use std::sync::OnceLock;
 
     use super::live_code_at;
-    use crate::raw;
-    use crate::raw::GcAllocFixedFn;
+    use crate::GcAllocFixedFn;
     use crate::xref::arch::disasm::{
         MAX_BRANCH_SEARCH_INSTRUCTIONS, find_nth_bl_target, find_nth_branch_target,
     };
@@ -45,7 +44,7 @@ mod legacy_alloc_fixed {
     // `il2cpp_domain_get` (which *is* exported, and resolvable by symbol
     // name) makes.
     fn find_domain_get_current() -> Option<usize> {
-        let domain_get = raw::symbol_addr(b"il2cpp_domain_get")?;
+        let domain_get = crate::symbol_addr(b"il2cpp_domain_get")?;
         let code = unsafe { live_code_at(domain_get) };
 
         find_nth_branch_target(code, domain_get, 1, MAX_BRANCH_SEARCH_INSTRUCTIONS)

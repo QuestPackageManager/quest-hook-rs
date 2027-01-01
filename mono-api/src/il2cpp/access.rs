@@ -1,8 +1,11 @@
-//! What the wrappers need to know about classes, methods and types, asked from
-//! Mono. `access.rs` has the same functions for il2cpp
+//! What `libil2cpp` needs to know about classes, methods and types, asked from
+//! Mono. `libil2cpp_api::access` has the same functions for il2cpp
 //!
-//! The wrappers return slices, but Mono only has iterators. The slices are made
-//! once for each class and method, and are never freed, like those of il2cpp
+//! These return slices, but Mono only has iterators. The slices are made once
+//! for each class and method, and are never freed, like those of il2cpp.
+//!
+//! References passed to these have to be to what Mono made, and the thread has
+//! to be attached to it.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -10,16 +13,16 @@ use std::ffi::{CStr, c_char, c_void};
 use std::ptr::null_mut;
 use std::sync::{LazyLock, OnceLock, RwLock};
 
-use mono_api::*;
-
 use super::{
-    FieldInfo, Il2CppArray, Il2CppArrayBounds, Il2CppClass, Il2CppImage, Il2CppObject, Il2CppType,
-    METHOD_ATTRIBUTE_VIRTUAL, MethodInfo, TYPE_ATTRIBUTE_INTERFACE, ptr_of,
+    FieldInfo, Il2CppArray, Il2CppArrayBounds, Il2CppClass, Il2CppException, Il2CppImage,
+    Il2CppObject, Il2CppString, Il2CppType, METHOD_ATTRIBUTE_VIRTUAL, MethodInfo, ParameterInfo,
+    PropertyInfo, TYPE_ATTRIBUTE_INTERFACE, ptr_of,
 };
-use crate::{ParameterInfo, WrapRaw};
+pub use crate::GcHandle;
+use crate::*;
 
 /// Images of all loaded assemblies, in the order they were loaded
-pub(crate) fn images() -> Vec<&'static Il2CppImage> {
+pub fn images() -> Vec<&'static Il2CppImage> {
     unsafe extern "C" fn add(assembly: *mut MonoAssembly, images: *mut c_void) {
         // SAFETY: Mono passes valid assemblies, and the vector given below
         unsafe {
@@ -37,45 +40,45 @@ pub(crate) fn images() -> Vec<&'static Il2CppImage> {
 }
 
 /// Does nothing, as Mono's functions set the class up when they need it
-pub(crate) fn ensure_initialized(_class: &Il2CppClass) {}
+pub fn ensure_initialized(_class: &Il2CppClass) {}
 
-pub(crate) fn class_name(class: &Il2CppClass) -> *const c_char {
+pub fn class_name(class: &Il2CppClass) -> *const c_char {
     // SAFETY: a reference is a valid class, here and below
     unsafe { mono_class_get_name(ptr_of(class)) }
 }
 
-pub(crate) fn class_namespace(class: &Il2CppClass) -> *const c_char {
+pub fn class_namespace(class: &Il2CppClass) -> *const c_char {
     unsafe { mono_class_get_namespace(ptr_of(class)) }
 }
 
-pub(crate) fn class_flags(class: &Il2CppClass) -> u32 {
+pub fn class_flags(class: &Il2CppClass) -> u32 {
     unsafe { mono_class_get_flags(ptr_of(class)) }
 }
 
-pub(crate) fn class_rank(class: &Il2CppClass) -> u32 {
+pub fn class_rank(class: &Il2CppClass) -> u32 {
     unsafe { mono_class_get_rank(ptr_of(class)) as u32 }
 }
 
 /// Whether it is a definition such as `List<>`, rather than an instance of one
-pub(crate) fn class_is_generic(class: &Il2CppClass) -> bool {
+pub fn class_is_generic(class: &Il2CppClass) -> bool {
     *get_or_init(&class_data(class).is_generic, || unsafe {
         reflect_bool(type_object(class), c"get_IsGenericTypeDefinition")
     })
 }
 
-pub(crate) fn class_parent(class: &Il2CppClass) -> *const Il2CppClass {
+pub fn class_parent(class: &Il2CppClass) -> *const Il2CppClass {
     unsafe { mono_class_get_parent(ptr_of(class)) }
 }
 
-pub(crate) fn class_declaring_type(class: &Il2CppClass) -> *const Il2CppClass {
+pub fn class_declaring_type(class: &Il2CppClass) -> *const Il2CppClass {
     unsafe { mono_class_get_nesting_type(ptr_of(class)) }
 }
 
-pub(crate) fn class_this_arg(class: &Il2CppClass) -> &Il2CppType {
+pub fn class_this_arg(class: &Il2CppClass) -> &Il2CppType {
     unsafe { &*mono_class_get_byref_type(ptr_of(class)) }
 }
 
-pub(crate) fn class_byval_arg(class: &Il2CppClass) -> &Il2CppType {
+pub fn class_byval_arg(class: &Il2CppClass) -> &Il2CppType {
     unsafe { &*mono_class_get_type(ptr_of(class)) }
 }
 
@@ -83,13 +86,18 @@ pub(crate) fn class_byval_arg(class: &Il2CppClass) -> &Il2CppType {
 #[derive(Default)]
 struct ClassData {
     is_generic: OnceLock<bool>,
-    methods: OnceLock<Vec<&'static crate::MethodInfo>>,
-    fields: OnceLock<Vec<crate::FieldInfo>>,
-    properties: OnceLock<Vec<crate::PropertyInfo>>,
-    interfaces: OnceLock<Vec<&'static crate::Il2CppClass>>,
-    nested_types: OnceLock<Vec<&'static crate::Il2CppClass>>,
-    generic_arguments: OnceLock<Vec<&'static crate::Il2CppType>>,
+    methods: OnceLock<Vec<&'static MethodInfo>>,
+    fields: OnceLock<Vec<FieldInfo>>,
+    properties: OnceLock<Vec<PropertyInfo>>,
+    interfaces: OnceLock<Vec<&'static Il2CppClass>>,
+    nested_types: OnceLock<Vec<&'static Il2CppClass>>,
+    generic_arguments: OnceLock<Vec<&'static Il2CppType>>,
 }
+
+// SAFETY: Mono never changes or frees what these point to, apart from what it
+// guards with its own locks
+unsafe impl Send for ClassData {}
+unsafe impl Sync for ClassData {}
 
 /// What was already asked about a method
 #[derive(Default)]
@@ -98,8 +106,12 @@ struct MethodData {
     generic_parameters: OnceLock<u32>,
 }
 
+// SAFETY: see `ClassData`
+unsafe impl Send for MethodData {}
+unsafe impl Sync for MethodData {}
+
 struct Signature {
-    return_type: &'static crate::Il2CppType,
+    return_type: &'static Il2CppType,
     parameters: Vec<ParameterInfo>,
 }
 
@@ -149,74 +161,63 @@ unsafe fn collect<T: 'static>(next: impl Fn(*mut *mut c_void) -> *mut T) -> Vec<
     std::iter::from_fn(|| unsafe { next(&mut position).as_ref() }).collect()
 }
 
-pub(crate) fn class_methods(class: &Il2CppClass) -> &[&'static crate::MethodInfo] {
+pub fn class_methods(class: &Il2CppClass) -> &[&'static MethodInfo] {
     get_or_init(&class_data(class).methods, || unsafe {
         collect(|position| mono_class_get_methods(ptr_of(class), position))
             .into_iter()
             // Mono can't make sense of the signature if a type in it is missing
             .filter(|method| !mono_method_signature(ptr_of(*method)).is_null())
-            .map(|method| crate::MethodInfo::wrap(method))
             .collect()
     })
 }
 
-pub(crate) fn class_fields(class: &Il2CppClass) -> &[crate::FieldInfo] {
+pub fn class_fields(class: &Il2CppClass) -> &[FieldInfo] {
     get_or_init(&class_data(class).fields, || unsafe {
         collect(|position| mono_class_get_fields(ptr_of(class), position))
             .into_iter()
             .map(ptr_of)
             // The type is null if its assembly is missing
             .filter(|&field| !mono_field_get_type(field).is_null())
-            .map(|field| {
-                crate::FieldInfo::from_raw(FieldInfo {
-                    name: mono_field_get_name(field),
-                    type_: mono_field_get_type(field),
-                    parent: mono_field_get_parent(field),
-                    offset: mono_field_get_offset(field) as i32,
-                    attrs: mono_field_get_flags(field),
-                    handle: field,
-                })
+            .map(|field| FieldInfo {
+                name: mono_field_get_name(field),
+                type_: mono_field_get_type(field),
+                parent: mono_field_get_parent(field),
+                offset: mono_field_get_offset(field) as i32,
+                attrs: mono_field_get_flags(field),
+                handle: field,
             })
             .collect()
     })
 }
 
-pub(crate) fn class_properties(class: &Il2CppClass) -> &[crate::PropertyInfo] {
+pub fn class_properties(class: &Il2CppClass) -> &[PropertyInfo] {
     get_or_init(&class_data(class).properties, || unsafe {
         collect(|position| mono_class_get_properties(ptr_of(class), position))
             .into_iter()
             .map(ptr_of)
-            .map(|property| {
-                crate::PropertyInfo::from_raw(super::PropertyInfo {
-                    parent: mono_property_get_parent(property),
-                    name: mono_property_get_name(property),
-                    get: mono_property_get_get_method(property),
-                    set: mono_property_get_set_method(property),
-                })
+            .map(|property| PropertyInfo {
+                parent: mono_property_get_parent(property),
+                name: mono_property_get_name(property),
+                get: mono_property_get_get_method(property),
+                set: mono_property_get_set_method(property),
             })
             .collect()
     })
 }
 
-pub(crate) fn class_interfaces(class: &Il2CppClass) -> &[&'static crate::Il2CppClass] {
+pub fn class_interfaces(class: &Il2CppClass) -> &[&'static Il2CppClass] {
     get_or_init(&class_data(class).interfaces, || unsafe {
         collect(|position| mono_class_get_interfaces(ptr_of(class), position))
-            .into_iter()
-            .map(|class| crate::Il2CppClass::wrap(class))
-            .collect()
     })
 }
 
-pub(crate) fn class_nested_types(class: &Il2CppClass) -> &[&'static crate::Il2CppClass] {
+pub fn class_nested_types(class: &Il2CppClass) -> &[&'static Il2CppClass] {
     get_or_init(&class_data(class).nested_types, || unsafe {
         collect(|position| mono_class_get_nested_types(ptr_of(class), position))
-            .into_iter()
-            .map(|class| crate::Il2CppClass::wrap(class))
-            .collect()
     })
 }
 
-pub(crate) fn class_generic_arguments(class: &Il2CppClass) -> &[&'static crate::Il2CppType] {
+pub fn class_generic_arguments(class: &Il2CppClass) -> &[&'static Il2CppType] {
     if class_byval_arg(class).type_() != super::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST {
         return &[];
     }
@@ -225,21 +226,21 @@ pub(crate) fn class_generic_arguments(class: &Il2CppClass) -> &[&'static crate::
     })
 }
 
-pub(crate) fn method_name(method: &MethodInfo) -> *const c_char {
+pub fn method_name(method: &MethodInfo) -> *const c_char {
     // SAFETY: a reference is a valid method, here and below
     unsafe { mono_method_get_name(ptr_of(method)) }
 }
 
-pub(crate) fn method_class(method: &MethodInfo) -> *const Il2CppClass {
+pub fn method_class(method: &MethodInfo) -> *const Il2CppClass {
     unsafe { mono_method_get_class(ptr_of(method)) }
 }
 
-pub(crate) fn method_flags(method: &MethodInfo) -> u32 {
+pub fn method_flags(method: &MethodInfo) -> u32 {
     unsafe { mono_method_get_flags(ptr_of(method), null_mut()) }
 }
 
 /// Mono has no function for this, so it is read from the method
-pub(crate) fn method_slot(method: &MethodInfo) -> u16 {
+pub fn method_slot(method: &MethodInfo) -> u16 {
     let mut slot = method.slot();
     if slot < 0 && method_flags(method) & METHOD_ATTRIBUTE_VIRTUAL != 0 {
         number_methods(method_class(method));
@@ -286,21 +287,33 @@ unsafe fn virtual_method(class: *mut Il2CppClass, method: *mut MonoMethod) -> *m
     // SAFETY: up to the caller
     unsafe {
         let mut object = MonoObject {
-            vtable: super::mono::vtable(class),
+            vtable: super::vtable(class),
             synchronisation: null_mut(),
         };
         mono_object_get_virtual_method(&raw mut object, method)
     }
 }
 
-/// The method that objects of the class run for the one of the interface.
-/// Returns `None` if the class doesn't implement the interface. The class can't
-/// be an interface
-pub(crate) fn class_interface_method(
+/// The method at `slot` of the class' vtable. Mono doesn't give access to it,
+/// but an override has the slot of what it overrides, so this is the most
+/// derived method with that slot
+pub fn class_vtable_method(class: &Il2CppClass, slot: u16) -> Option<&'static MethodInfo> {
+    // SAFETY: a parent is null or valid
+    std::iter::successors(Some(class), |class| unsafe { class_parent(class).as_ref() })
+        .find_map(|class| method_at(class, slot))
+}
+
+/// The class' implementation of the method at `slot` of `interface`, if it
+/// implements that
+pub fn class_interface_method(
     class: &Il2CppClass,
     interface: &Il2CppClass,
-    method: &MethodInfo,
+    slot: u16,
 ) -> Option<&'static MethodInfo> {
+    if class_flags(class) & TYPE_ATTRIBUTE_INTERFACE != 0 {
+        return None;
+    }
+    let method = method_at(interface, slot)?;
     // the offsets are made together with the slots
     number_methods(class);
     // SAFETY: the references are valid, and the class implements the interface
@@ -312,37 +325,49 @@ pub(crate) fn class_interface_method(
     }
 }
 
+/// The method at `slot` which the class itself declares
+fn method_at(class: &Il2CppClass, slot: u16) -> Option<&'static MethodInfo> {
+    // what methods which aren't virtual have
+    if slot == u16::MAX {
+        return None;
+    }
+    class_methods(class)
+        .iter()
+        .find(|&&method| method_slot(method) == slot)
+        .copied()
+}
+
 fn method_signature(method: &MethodInfo) -> &'static Signature {
     get_or_init(&method_data(method).signature, || unsafe {
         let signature = mono_method_signature(ptr_of(method));
         assert!(!signature.is_null(), "a type in the signature is missing");
-        let ty = |ty| crate::Il2CppType::wrap(ty);
         Signature {
-            return_type: ty(&*mono_signature_get_return_type(signature)),
-            parameters: collect(|position| mono_signature_get_params(signature, position))
-                .into_iter()
-                .map(ty)
-                .map(ParameterInfo::from_ty)
-                .collect(),
+            return_type: &*mono_signature_get_return_type(signature),
+            parameters: collect(|position| mono_signature_get_params(signature, position)),
         }
     })
 }
 
-pub(crate) fn method_return_type(method: &MethodInfo) -> *const Il2CppType {
-    method_signature(method).return_type.raw()
+pub fn method_return_type(method: &MethodInfo) -> *const Il2CppType {
+    method_signature(method).return_type
 }
 
-pub(crate) fn method_parameters(method: &MethodInfo) -> &[ParameterInfo] {
+pub fn method_parameters(method: &MethodInfo) -> &[ParameterInfo] {
     &method_signature(method).parameters
+}
+
+/// Type of the parameter
+pub fn parameter_type(parameter: &ParameterInfo) -> *const Il2CppType {
+    *parameter
 }
 
 /// Whether it has generic parameters of its own that weren't replaced by
 /// arguments yet
-pub(crate) fn method_is_generic(method: &MethodInfo) -> bool {
+pub fn method_is_generic(method: &MethodInfo) -> bool {
     method_generic_parameter_count(method) != 0
 }
 
-pub(crate) fn method_generic_parameter_count(method: &MethodInfo) -> u32 {
+pub fn method_generic_parameter_count(method: &MethodInfo) -> u32 {
     *get_or_init(&method_data(method).generic_parameters, || unsafe {
         // Constructors can't be generic, and throw if asked for the parameters
         if matches!(
@@ -362,37 +387,38 @@ pub(crate) fn method_generic_parameter_count(method: &MethodInfo) -> u32 {
 
 /// Position of a generic parameter among those of the method or class which
 /// declares it, or `None` if `ty` isn't one
-pub(crate) fn method_generic_parameter_position(
-    _method: &MethodInfo,
-    ty: &Il2CppType,
-) -> Option<usize> {
-    // SAFETY: the wrapper is transparent
-    unsafe { crate::Il2CppType::wrap(ty) }
-        .generic_parameter_index()
-        .map(usize::from)
+pub fn method_generic_parameter_position(_method: &MethodInfo, ty: &Il2CppType) -> Option<usize> {
+    generic_parameter_position(ty).map(usize::from)
 }
 
-/// Position of a generic parameter, which `ty` has to be
-pub(crate) fn generic_parameter_position(ty: &Il2CppType) -> u16 {
+/// Position of a generic parameter among those of the class or method which
+/// declares it, or `None` if `ty` isn't one
+pub fn generic_parameter_position(ty: &Il2CppType) -> Option<u16> {
+    if !matches!(
+        ty.type_(),
+        super::Il2CppTypeEnum_IL2CPP_TYPE_VAR | super::Il2CppTypeEnum_IL2CPP_TYPE_MVAR
+    ) {
+        return None;
+    }
     // SAFETY: a type has a class, and the property is an `int`
     unsafe {
         // `ty` can be a reference to a variable of the parameter's type, which
         // has no position, but both have the same class
         let object = type_object(super::class_from_il2cpp_type(ty));
         let position = reflect(object, c"get_GenericParameterPosition");
-        mono_object_unbox(position).cast::<i32>().read() as u16
+        Some(mono_object_unbox(position).cast::<i32>().read() as u16)
     }
 }
 
-pub(crate) fn field_flags(field: &FieldInfo) -> u32 {
+pub fn field_flags(field: &FieldInfo) -> u32 {
     field.attrs
 }
 
-pub(crate) fn object_class(object: &Il2CppObject) -> *const Il2CppClass {
+pub fn object_class(object: &Il2CppObject) -> *const Il2CppClass {
     unsafe { mono_object_get_class(ptr_of(object)) }
 }
 
-pub(crate) fn type_name(ty: &Il2CppType) -> Cow<'_, str> {
+pub fn type_name(ty: &Il2CppType) -> Cow<'_, str> {
     // SAFETY: Mono returns a new string, which is freed after copying it
     unsafe {
         let name = mono_type_get_name(ptr_of(ty));
@@ -404,16 +430,16 @@ pub(crate) fn type_name(ty: &Il2CppType) -> Cow<'_, str> {
 }
 
 /// Whether the types are the same, given that their kinds are
-pub(crate) fn same_type(a: &Il2CppType, b: &Il2CppType) -> bool {
+pub fn same_type(a: &Il2CppType, b: &Il2CppType) -> bool {
     unsafe { mono_metadata_type_equal(ptr_of(a), ptr_of(b)) != 0 }
 }
 
 /// Number of elements in all dimensions
-pub(crate) fn array_len(array: &Il2CppArray) -> usize {
+pub fn array_len(array: &Il2CppArray) -> usize {
     array.max_length as usize
 }
 
-pub(crate) fn bound_len(bound: &Il2CppArrayBounds) -> usize {
+pub fn bound_len(bound: &Il2CppArrayBounds) -> usize {
     bound.length as usize
 }
 
@@ -455,7 +481,7 @@ unsafe fn reflect_bool(object: *mut MonoObject, name: &CStr) -> bool {
 
 /// # Safety
 /// The same as [`reflect`], and the method has to return a `Type[]`
-unsafe fn reflect_types(object: *mut MonoObject, name: &CStr) -> Vec<&'static crate::Il2CppType> {
+unsafe fn reflect_types(object: *mut MonoObject, name: &CStr) -> Vec<&'static Il2CppType> {
     // SAFETY: up to the caller
     unsafe {
         let array = &*reflect(object, name).cast::<MonoArray>();
@@ -464,7 +490,7 @@ unsafe fn reflect_types(object: *mut MonoObject, name: &CStr) -> Vec<&'static cr
             .map(|i| {
                 // The class' own type, as the object could refer to a copy
                 let class = mono_class_from_mono_type((**types.add(i)).type_);
-                crate::Il2CppType::wrap(&*mono_class_get_type(class))
+                &*mono_class_get_type(class)
             })
             .collect()
     }
@@ -472,17 +498,20 @@ unsafe fn reflect_types(object: *mut MonoObject, name: &CStr) -> Vec<&'static cr
 
 /// Address of the method's code, which is compiled first if need be, if it has
 /// any
-pub(crate) fn method_pointer(method: &MethodInfo) -> Option<*const ()> {
+pub fn method_pointer(method: &MethodInfo) -> Option<*const ()> {
     let code = unsafe { mono_compile_method(ptr_of(method)) };
     (!code.is_null()).then_some(code.cast_const().cast())
 }
 
 /// Whether the code is shared between instantiations with different type
 /// arguments, which happens if some of those are references
-pub(crate) fn method_is_shared(method: &MethodInfo) -> bool {
-    fn is_shared(argument: &crate::Il2CppType) -> bool {
-        let class = argument.class();
-        !class.is_value_type() || class.generic_arguments().iter().any(|a| is_shared(a))
+pub fn method_is_shared(method: &MethodInfo) -> bool {
+    fn is_shared(argument: &Il2CppType) -> bool {
+        // SAFETY: a type has a class
+        let class = unsafe { super::class_from_il2cpp_type(argument) };
+        // SAFETY: the class is valid
+        !unsafe { super::class_is_valuetype(class) }
+            || class_generic_arguments(class).iter().any(|a| is_shared(a))
     }
 
     // SAFETY: a method has a class, and the reflection object for it the
@@ -500,4 +529,98 @@ pub(crate) fn method_is_shared(method: &MethodInfo) -> bool {
                 .iter()
                 .any(|a| is_shared(a))
     }
+}
+
+/// Offsets of `_items`, `_size` and `_version` in a `List<T>`, which are the
+/// same for every `T`. Mono puts the references first, and only some versions
+/// have a `_syncRoot`, so the fields have to be looked up in the given class
+pub fn list_offsets(class: impl FnOnce() -> &'static Il2CppClass) -> [usize; 3] {
+    static OFFSETS: OnceLock<[usize; 3]> = OnceLock::new();
+    *get_or_init(&OFFSETS, || {
+        let fields = class_fields(class());
+        [c"_items", c"_size", c"_version"].map(|name| {
+            fields
+                .iter()
+                // SAFETY: the name of a field is a C string
+                .find(|field| unsafe { CStr::from_ptr(field.name) } == name)
+                .unwrap_or_else(|| panic!("List<T> has no field {name:?}"))
+                .offset as usize
+        })
+    })
+}
+
+/// Tells the GC that a reference may have been stored in the word
+///
+/// # Safety
+/// The word has to be valid and aligned
+pub unsafe fn write_barrier(word: *mut *mut c_void) {
+    // SAFETY: up to the caller
+    unsafe { mono_gc_wbarrier_generic_nostore(word.cast()) };
+}
+
+/// `Namespace.Class: message` of the exception and each of its inner ones.
+/// Mono exports no counterpart of `il2cpp_format_exception`, so this does what
+/// that does
+pub fn exception_text(exception: &Il2CppException) -> String {
+    // SAFETY: the fields are null or valid
+    let exceptions = std::iter::successors(Some(exception), |exception| unsafe {
+        exception.inner_ex.as_ref()
+    });
+    let mut text = String::new();
+    for (i, exception) in exceptions.enumerate() {
+        if i > 0 {
+            text.push_str("\n ---> ");
+        }
+        // SAFETY: an object has a class, whose names are C strings. The message
+        // is null or valid
+        unsafe {
+            let class = &*object_class(&exception.object);
+            let namespace = CStr::from_ptr(class_namespace(class)).to_string_lossy();
+            if !namespace.is_empty() {
+                text.push_str(&namespace);
+                text.push('.');
+            }
+            text.push_str(&CStr::from_ptr(class_name(class)).to_string_lossy());
+            if let Some(message) = exception.message.as_ref() {
+                text.push_str(": ");
+                text.push_str(&string_lossy(message));
+            }
+        }
+    }
+    text
+}
+
+/// Where the exception was thrown, or empty if it wasn't yet
+pub fn exception_stack_trace(exception: &Il2CppException) -> String {
+    exception_string(exception, c"get_StackTrace")
+        .map(string_lossy)
+        .unwrap_or_default()
+}
+
+/// The `Source` of the exception
+pub fn exception_source(exception: &Il2CppException) -> Option<&Il2CppString> {
+    exception_string(exception, c"get_Source")
+}
+
+/// Calls a property of an exception which has a string, returning `None` if it
+/// is null or throws
+fn exception_string(exception: &Il2CppException, getter: &CStr) -> Option<&'static Il2CppString> {
+    // SAFETY: a reference is a valid exception, and the getter is one of
+    // `System.Exception` that returns a string
+    unsafe {
+        let object = ptr_of(exception).cast::<MonoObject>();
+        let class = &*mono_object_get_class(object);
+        let method = super::class_get_method_from_name(class, getter.as_ptr(), 0)?;
+        let mut thrown = null_mut();
+        let result = mono_runtime_invoke(ptr_of(method), object.cast(), null_mut(), &mut thrown);
+        if !thrown.is_null() {
+            return None;
+        }
+        result.cast::<MonoString>().as_ref()
+    }
+}
+
+fn string_lossy(string: &Il2CppString) -> String {
+    // SAFETY: a string has as many characters as it says
+    String::from_utf16_lossy(unsafe { string.chars.as_slice(string.length as usize) })
 }

@@ -153,8 +153,6 @@ mod object;
 mod property_info;
 mod ranked_array;
 mod valuetype;
-#[cfg(feature = "xref")]
-mod xref;
 
 mod gc_alloc;
 
@@ -210,7 +208,7 @@ pub use unity::{GcTracked, UnityObject};
 pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 
 #[cfg(feature = "xref")]
-pub use xref::xref_init;
+pub use raw::xref_init;
 
 pub use crate::gc_alloc::*;
 pub use gc::{CastError, Gc, NonNullGc, write_barrier};

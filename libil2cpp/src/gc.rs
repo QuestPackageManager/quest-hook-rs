@@ -38,7 +38,7 @@ pub fn write_barrier<T: ?Sized>(written: &mut T) {
     let start = (written as *mut T).cast::<u8>();
     for offset in reference_offsets(start as usize, size) {
         // SAFETY: the word is inside `written`, and is aligned
-        unsafe { barrier(start.add(offset).cast()) };
+        unsafe { crate::raw::access::write_barrier(start.add(offset).cast()) };
     }
 }
 
@@ -49,16 +49,6 @@ fn reference_offsets(start: usize, size: usize) -> impl Iterator<Item = usize> {
     let first = start.wrapping_neg() % WORD;
     let words = size.saturating_sub(first) / WORD;
     (0..words).map(move |i| first + i * WORD)
-}
-
-unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
-    #[cfg(not(any(feature = "il2cpp_v24", feature = "unity2018")))]
-    unsafe {
-        // stores the value it is given, then marks the word as written
-        crate::raw::gc_wbarrier_set_field(std::ptr::null_mut(), word, word.read());
-    }
-    #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-    let _ = word;
 }
 
 /// Wrapper type which implies the type is GC managed lifetime

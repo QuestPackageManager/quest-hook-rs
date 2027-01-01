@@ -299,13 +299,6 @@ impl FieldInfo {
     }
 }
 
-#[cfg(feature = "mono")]
-impl FieldInfo {
-    pub(crate) fn from_raw(raw: raw::FieldInfo) -> Self {
-        Self(raw)
-    }
-}
-
 unsafe impl WrapRaw for FieldInfo {
     type Raw = raw::FieldInfo;
 }

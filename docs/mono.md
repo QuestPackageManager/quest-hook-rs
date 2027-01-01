@@ -17,9 +17,10 @@ between versions, so the Mono side only calls exported functions. The exceptions
 are the headers of objects, strings and arrays, which are the same as il2cpp's,
 and `MonoException` and the reflection objects, which C# declares too.
 
-`libil2cpp::raw` keeps il2cpp's names for both runtimes. Its private `access`
-module has everything the wrappers would read from a struct, once for each
-runtime, so the wrappers themselves have few `#[cfg]`s.
+`libil2cpp` only has wrappers, and `libil2cpp::raw` is either `libil2cpp-api` or
+`mono_api::il2cpp`. Both have the same items under il2cpp's names. Their `access`
+modules have everything else that differs, such as what is read from a struct on
+il2cpp, so the wrappers have almost no `#[cfg]`s.
 
 ## Where Mono differs from il2cpp
 

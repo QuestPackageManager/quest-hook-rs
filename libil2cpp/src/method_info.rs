@@ -149,7 +149,7 @@ impl MethodInfo {
 
     /// Parameters the method takes
     pub fn parameters(&self) -> &[ParameterInfo] {
-        access::method_parameters(self.raw())
+        unsafe { raw::wrap_slice(access::method_parameters(self.raw())) }
     }
 
     /// Whether the method is static
@@ -437,67 +437,5 @@ mod tests {
         assert!(lookup(0, 1).is_some());
         assert!(lookup(raw::METHOD_ATTRIBUTE_STATIC as u16, 1).is_none());
         assert!(lookup(raw::METHOD_ATTRIBUTE_STATIC as u16, 2).is_none());
-    }
-
-    #[test]
-    fn generic_arity_follows_the_definition_on_a_closed_class() {
-        // Only the flags and the active union members are read.
-        let mut container: raw::Il2CppGenericContainer = unsafe { std::mem::zeroed() };
-        container.type_argc = 2;
-        let mut definition: raw::MethodInfo = unsafe { std::mem::zeroed() };
-        definition.set_is_generic(1);
-        assert!(access::generic_container(&definition).is_none());
-        definition.__bindgen_anon_2.genericContainerHandle = std::ptr::from_ref(&container).cast();
-        assert_eq!(
-            unsafe { MethodInfo::wrap(&definition) }.generic_parameter_count(),
-            2
-        );
-
-        let mut generic: raw::Il2CppGenericMethod = unsafe { std::mem::zeroed() };
-        generic.methodDefinition = &definition;
-        let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
-        method.set_is_inflated(1);
-        method.set_is_generic(1);
-        assert!(access::generic_container(&method).is_none());
-        method.set_is_generic(0);
-        method.__bindgen_anon_2.genericMethod = &generic;
-        assert_eq!(
-            unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
-            0
-        );
-        method.set_is_generic(1);
-        assert_eq!(
-            unsafe { MethodInfo::wrap(&method) }.generic_parameter_count(),
-            2
-        );
-    }
-}
-
-#[cfg(all(test, any(feature = "il2cpp_v24", feature = "unity2018")))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn generic_parameters_are_relative_to_the_methods_first() {
-        let mut container: raw::Il2CppGenericContainer = unsafe { std::mem::zeroed() };
-        container.type_argc = 2;
-        container.genericParameterStart = 70_000;
-        let mut method: raw::MethodInfo = unsafe { std::mem::zeroed() };
-        method.set_is_generic(1);
-        method.__bindgen_anon_2.genericContainer = &container;
-        let method = unsafe { MethodInfo::wrap(&method) };
-
-        let position = |kind, index| {
-            let mut ty: raw::Il2CppType = unsafe { std::mem::zeroed() };
-            ty.set_type(kind);
-            ty.data.genericParameterIndex = index;
-            method.generic_parameter_position(unsafe { Il2CppType::wrap(&ty) })
-        };
-        let mvar = raw::Il2CppTypeEnum_IL2CPP_TYPE_MVAR;
-        assert_eq!(position(mvar, 70_000), Some(0));
-        assert_eq!(position(mvar, 70_001), Some(1));
-        assert_eq!(position(mvar, 70_002), None);
-        assert_eq!(position(mvar, 69_999), None);
-        assert_eq!(position(raw::Il2CppTypeEnum_IL2CPP_TYPE_I4, 70_000), None);
     }
 }

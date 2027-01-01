@@ -138,5 +138,5 @@ libil2cpp/
 │   ├── unity.rs          # UnityObject, GcTracked
 │   ├── valuetype.rs      # ValueType helpers
 │   ├── typecheck/        # Argument/Parameter/Return type checking
-│   └── raw/              # Re-exports `libil2cpp-api`, plus boxing helpers
+│   └── raw/              # Re-exports `libil2cpp-api` or `mono-api`, plus boxing helpers
 ```
