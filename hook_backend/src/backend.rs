@@ -63,7 +63,7 @@ pub unsafe trait HookBackend: Sync {
     /// # Safety
     /// The thread has to be attached to Mono
     unsafe fn take_exception(&self) -> Option<NonNull<c_void>> {
-        panic!("the hook backend isn't made for Mono, as it has no `take_exception`")
+        panic!("the hook backend has no `take_exception`")
     }
 }
 
