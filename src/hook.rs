@@ -61,6 +61,17 @@ pub enum HookInstallError {
     /// The method has no code to hook, as is the case for abstract methods
     #[error("method has no implementation")]
     NoImplementation,
+
+    /// No backend was given to
+    /// [`set_backend`](crate::hook_backend::set_backend), or it can't be used
+    /// in this game
+    #[error("hook backend is not available")]
+    BackendUnavailable,
+
+    /// The method can't be hooked with its parameters, result or type
+    /// arguments
+    #[error("method signature is not supported")]
+    UnsupportedSignature,
 }
 
 /// A handle to an installed hook, returned by its `install` method, allowing
@@ -68,8 +79,8 @@ pub enum HookInstallError {
 /// target.
 ///
 /// Whether uninstalling actually removes the hook (as opposed to always
-/// failing) depends on the active [`hook_backend`](crate::hook_backend)
-/// backend; only `flamingo` currently supports it.
+/// failing) depends on the [`hook_backend`](crate::hook_backend) which the mod
+/// chose. All but `InlineHook` on `AArch64` support it.
 pub struct HookHandle {
     hook: &'static crate::hook_backend::FunctionHook,
 }

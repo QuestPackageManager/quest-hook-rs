@@ -19,12 +19,14 @@ retour = { version = "0.4.0-alpha.3", optional = true }
 [build-dependencies]
 cc = "1"
 
+# The mod has to choose a backend with `set_backend`. Features only add some that
+# it can choose
 [features]
-# Vendored And64InlineHook/inlineHook.c backend (AArch64 + ARMv7 Android)
+# `InlineHook`: vendored And64InlineHook/inlineHook.c (AArch64 + ARMv7 Android)
 inline_hook = []
-# flamingo_rs backend (AArch64 Android only)
+# `Flamingo`: flamingo_rs (AArch64 Android only)
 flamingo = ["dep:flamingo_rs"]
 # Restore libflamingo.so with QPM2 and link it, if `flamingo` is enabled
 flamingo_link = ["flamingo_rs?/link"]
-# retour backend, used on non-Android targets
+# `Retour`: retour, on non-Android targets
 retour = ["dep:retour"]

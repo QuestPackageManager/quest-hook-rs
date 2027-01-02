@@ -1,3 +1,5 @@
+mod common;
+
 use libil2cpp::unsafe_impl_reference_type;
 use quest_hook::hook;
 use quest_hook::libil2cpp::{Il2CppObject, Il2CppString, Type};
@@ -66,6 +68,7 @@ fn validate_scene_change(scene: &mut Il2CppObject) -> bool {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("hook priority");
+    common::set_hook_backend();
 }
 
 #[no_mangle]

@@ -1,3 +1,5 @@
+mod common;
+
 use bs_cordl::{NoteController, NoteData, SceneManager};
 use quest_hook::hook;
 use quest_hook::libil2cpp::{ByRef, Gc, Il2CppObject, Il2CppString};
@@ -89,6 +91,7 @@ fn manual_update(this: &mut NoteController) {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("typed hook");
+    common::set_hook_backend();
 }
 
 #[no_mangle]

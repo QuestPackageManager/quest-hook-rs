@@ -76,6 +76,8 @@ mod hook;
 pub use hook::*;
 
 #[doc(hidden)]
+pub mod runtime;
+#[doc(hidden)]
 pub mod signature;
 
 feature! { #[feature = "util"]

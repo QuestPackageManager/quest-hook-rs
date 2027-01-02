@@ -678,8 +678,6 @@ impl Metadata {
 
         quote! {
             #vis fn install(&self) -> ::std::result::Result<::quest_hook::HookHandle, ::quest_hook::HookInstallError> {
-                use ::std::ptr::null_mut;
-                use ::std::sync::atomic::Ordering;
                 use ::quest_hook::HookInstallError;
                 use ::quest_hook::hook_backend::HookName;
                 use ::quest_hook::libil2cpp::{Il2CppClass, WrapRaw};
@@ -700,29 +698,18 @@ impl Metadata {
 
                 let hook_name = HookName { namespace: #hook_namespace, name: #hook_name_str };
 
-                let Some(target) = method.raw().methodPointer else {
-                    return Err(HookInstallError::NoImplementation);
-                };
-                if method.is_abstract() {
-                    return Err(HookInstallError::NoImplementation);
-                }
-
-                let success = unsafe {
-                    self.hook.install(
-                        target as *const (),
+                // SAFETY: the function was generated from the types which the
+                // method was just checked to have
+                unsafe {
+                    ::quest_hook::runtime::install(
+                        &#name.hook,
+                        method,
                         #fn_name as *const (),
                         hook_name,
                         self.priority(),
                     )
-                };
-                if success {
-                    Ok(::quest_hook::HookHandle::new(&#name.hook))
-                } else if self.hook.is_installed() {
-                    // another thread installed it first
-                    Err(HookInstallError::AlreadyInstalled)
-                } else {
-                    Err(HookInstallError::InstallError)
-                }
+                }?;
+                Ok(::quest_hook::HookHandle::new(&#name.hook))
             }
         }
     }
