@@ -267,12 +267,12 @@ impl FieldInfo {
 
     /// Whether the field is a constant, which is static too
     pub fn is_literal(&self) -> bool {
-        raw::access::field_flags(self.raw()) & raw::FIELD_ATTRIBUTE_LITERAL != 0
+        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_LITERAL != 0
     }
 
     /// Whether the field is static
     pub fn is_static(&self) -> bool {
-        raw::access::field_flags(self.raw()) & raw::FIELD_ATTRIBUTE_STATIC != 0
+        self.ty().raw().attrs() & raw::FIELD_ATTRIBUTE_STATIC != 0
     }
 
     /// Whether [`name`](Self::name) is `name`, without converting it
@@ -296,13 +296,6 @@ impl FieldInfo {
     /// Type of the field
     pub fn ty(&self) -> &Il2CppType {
         unsafe { Il2CppType::wrap_ptr(self.raw().type_) }.unwrap()
-    }
-}
-
-#[cfg(feature = "mono")]
-impl FieldInfo {
-    pub(crate) fn from_raw(raw: raw::FieldInfo) -> Self {
-        Self(raw)
     }
 }
 

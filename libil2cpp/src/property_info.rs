@@ -117,13 +117,6 @@ impl PropertyInfo {
     }
 }
 
-#[cfg(feature = "mono")]
-impl PropertyInfo {
-    pub(crate) fn from_raw(raw: raw::PropertyInfo) -> Self {
-        Self(raw)
-    }
-}
-
 unsafe impl WrapRaw for PropertyInfo {
     type Raw = raw::PropertyInfo;
 }

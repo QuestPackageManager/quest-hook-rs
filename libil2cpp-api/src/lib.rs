@@ -2,6 +2,10 @@
 
 //! Raw bindings to Unity's libil2cpp: the C types of the selected version, and
 //! its exported functions, which are loaded from the game's binary on first use
+//!
+//! What else only il2cpp needs is also here, such as reading generic parameters
+//! from its metadata. The `xref` feature searches its code for functions which
+//! aren't exported.
 
 #[cfg(not(any(
     feature = "il2cpp_v39",
@@ -24,6 +28,9 @@ compile_error!("No Unity version selected");
 compile_error!("il2cpp_v39 cannot be combined with another IL2CPP version feature");
 
 mod functions;
+mod gc;
+mod generics;
+mod members;
 
 #[cfg(not(feature = "bindgen"))]
 #[cfg_attr(feature = "il2cpp_v31", path = "types_v31/mod.rs")]
@@ -35,8 +42,21 @@ mod types;
 #[path = "bindgen.rs"]
 mod types;
 
+#[cfg(feature = "xref")]
+mod xref;
+
 pub use functions::*;
+pub use gc::*;
+pub use generics::*;
+pub use members::*;
 pub use types::*;
+#[cfg(feature = "xref")]
+pub use xref::xref_init;
+
+/// What a method has for each of its parameters, which is only the type in
+/// these versions
+#[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+pub type ParameterInfo = &'static Il2CppType;
 
 /// A generic parameter's own metadata entry - matches
 /// `vm/GlobalMetadataFileInternals.h`'s `Il2CppGenericParameter` exactly

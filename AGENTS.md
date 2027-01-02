@@ -24,9 +24,9 @@ The sister project and original source in C++ is https://github.com/QuestPackage
 
 | Crate | Purpose |
 |-------|---------|
-| `libil2cpp` | Safe wrappers (`Il2CppObject`, `Il2CppClass`, ...). The core crate. `libil2cpp::raw` re-exports the raw bindings. |
-| `libil2cpp-api` | Raw il2cpp FFI: types per version, and the exported functions. |
-| `mono-api` | Raw FFI for the few Mono functions the `mono` feature needs. |
+| `libil2cpp` | Safe wrappers (`Il2CppObject`, `Il2CppClass`, ...) over either of the two below. The core crate. `libil2cpp::raw` re-exports the chosen one. |
+| `libil2cpp-api` | Everything specific to il2cpp: types per version, the exported functions, its GC functions and metadata, and `xref`. |
+| `mono-api` | Everything specific to Mono: the few functions needed, and the same items as `libil2cpp-api` made from them (`il2cpp`). |
 | `hook_backend` | Cross-platform function hooking, by a backend which the mod chooses or implements. |
 | `proc_macros` | `#[hook]` and the type-mapping macros (`unsafe_impl_value_type!` etc). |
 | `quest_build_helper` | `build.rs` helpers for Quest mod projects (QPM restore, C++ compilation, linker flags). |
@@ -90,8 +90,13 @@ built without one of those, so leave it out:
 cargo clippy --workspace --exclude libil2cpp-api --examples --tests --no-default-features --features=mono_v6,util,cache
 ```
 
-Unlike in il2cpp code, don't read fields of `raw` types in the wrappers. Add a
-function to both `libil2cpp/src/raw/access.rs` and `access_mono.rs` instead.
+The wrappers in `libil2cpp` read the fields of `raw` types directly, without a function
+in between. Mono's are generated from `mono-api/wrapper.h`, which renames some fields to
+il2cpp's names. Mono only sets many of them once it needs them, such as the
+methods of a class. For those, add a function with the same name and signature to both
+`libil2cpp-api/src/` and `mono-api/src/il2cpp/`, so that the wrapper needs no `cfg`. Use
+`#[cfg(feature = "mono")]` in `libil2cpp` only if that isn't possible. Compare a field you start to read with Mono's
+function for it in `struct_layouts` in `libil2cpp/tests/mono.rs`.
 Read [`docs/mono.md`](./docs/mono.md) first, and add what you find out there.
 
 What makes hooks is up to the mod, which implements `hook_backend::HookBackend`.

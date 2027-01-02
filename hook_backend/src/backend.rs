@@ -106,6 +106,15 @@ impl Target {
     }
 }
 
+/// Why a method can't be hooked
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HookTargetError {
+    /// It has no code
+    NoCode,
+    /// Its code is shared with other instances of the generic class or method
+    Shared,
+}
+
 /// What a backend keeps for each hook. It stays at the same address, so native
 /// libraries can write to it at any time
 #[derive(Debug)]

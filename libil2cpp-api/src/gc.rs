@@ -12,7 +12,6 @@ use std::ffi::c_void;
 
 #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
 use super::gc_alloc_fixed;
-#[cfg(not(feature = "mono"))]
 use super::gc_free_fixed;
 
 /// `GcAllocFixed` allocates a fixed-size object in the Boehm GC heap. The
@@ -33,33 +32,13 @@ unsafe extern "C" fn gc_alloc_fixed_shim(size: usize) -> *mut c_void {
 }
 
 /// Same as [`gc_alloc_fixed_shim`], for `gc_free_fixed`.
-#[cfg(not(feature = "mono"))]
 unsafe extern "C" fn gc_free_fixed_shim(obj: *mut c_void) {
     unsafe { gc_free_fixed(obj) };
 }
 
-#[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
-fn find_gc_alloc_fixed(_libil2cpp: &[u8]) -> Option<GcAllocFixedFn> {
-    Some(gc_alloc_fixed_shim)
-}
-
-// unity2018/il2cpp_v24 don't export `GarbageCollector::AllocateFixed` directly
-// - it can only be found by tracing branches (or, failing that,
-// signature-scanning), which needs the `xref` feature.
-#[cfg(all(any(feature = "unity2018", feature = "il2cpp_v24"), feature = "xref"))]
-use crate::xref::arch::gc::find_gc_alloc_fixed;
-#[cfg(all(
-    any(feature = "unity2018", feature = "il2cpp_v24"),
-    not(feature = "xref")
-))]
-fn find_gc_alloc_fixed(_libil2cpp: &[u8]) -> Option<GcAllocFixedFn> {
-    None
-}
-
 /// Boehm GC functions used by libil2cpp. `gc_alloc_fixed` is `None` if it
 /// couldn't be resolved (only possible on `unity2018/il2cpp_v24` without the
-/// `xref` feature, and on Mono if it neither exports the functions nor
-/// `mono_api::gc_functions` finds them).
+/// `xref` feature).
 pub struct GcFunctions {
     /// `GarbageCollector::AllocateFixed` (or equivalent) function pointer.
     pub gc_alloc_fixed: Option<GcAllocFixedFn>,
@@ -69,22 +48,26 @@ pub struct GcFunctions {
 static GC_FUNCTIONS: std::sync::OnceLock<GcFunctions> = std::sync::OnceLock::new();
 
 impl GcFunctions {
-    #[cfg(not(feature = "mono"))]
+    #[allow(unused_variables, unused_mut, unused_assignments)]
     fn resolve(libil2cpp: &[u8]) -> Self {
-        Self {
-            gc_alloc_fixed: find_gc_alloc_fixed(libil2cpp),
-            gc_free_fixed: Some(gc_free_fixed_shim),
+        let mut gc_alloc_fixed = None;
+        #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+        {
+            gc_alloc_fixed = Some(gc_alloc_fixed_shim as GcAllocFixedFn);
         }
-    }
+        // unity2018/il2cpp_v24 don't export `GarbageCollector::AllocateFixed`
+        // directly - it can only be found by tracing branches (or, failing
+        // that, signature-scanning), which needs the `xref` feature.
+        #[cfg(all(any(feature = "unity2018", feature = "il2cpp_v24"), feature = "xref"))]
+        {
+            gc_alloc_fixed = crate::xref::arch::gc::find_gc_alloc_fixed(libil2cpp);
+        }
 
-    /// Mono exports no counterpart of `GarbageCollector::AllocateFixed`, so
-    /// these are the collector's own functions
-    #[cfg(feature = "mono")]
-    fn resolve(_libil2cpp: &[u8]) -> Self {
-        let functions = mono_api::gc_functions();
+        let gc_free_fixed = Some(gc_free_fixed_shim as GcFreeFixedFn);
+
         Self {
-            gc_alloc_fixed: functions.map(|functions| functions.malloc_uncollectable),
-            gc_free_fixed: functions.map(|functions| functions.free),
+            gc_alloc_fixed,
+            gc_free_fixed,
         }
     }
 
@@ -103,11 +86,7 @@ impl GcFunctions {
         {
             Some(Self::init(&[]))
         }
-        #[cfg(feature = "mono")]
-        {
-            mono_api::library::is_loaded().then(|| Self::init(&[]))
-        }
-        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+        #[cfg(not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")))]
         {
             GC_FUNCTIONS.get()
         }

@@ -238,7 +238,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     const FIXTURE: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/tests/il2cpp_v31/linux-x64/GameAssembly.so"
+        "/../libil2cpp/tests/il2cpp_v31/linux-x64/GameAssembly.so"
     );
     #[cfg(target_os = "linux")]
     const MODULE_NAME: &str = "GameAssembly.so";
@@ -246,7 +246,7 @@ mod tests {
     #[cfg(target_os = "windows")]
     const FIXTURE: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/tests/il2cpp_v31/windows-x64/GameAssembly.dll"
+        "/../libil2cpp/tests/il2cpp_v31/windows-x64/GameAssembly.dll"
     );
     #[cfg(target_os = "windows")]
     const MODULE_NAME: &str = "GameAssembly.dll";

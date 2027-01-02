@@ -95,7 +95,7 @@ What else is different:
 - Generic methods and classes can only be hooked if none of the type arguments are reference types. MonoMod 25 doesn't allow any. BepInEx 6.0.0-be.794 has MonoMod 22, which does.
 - `GcAllocator::new` can fail on Windows, where most versions of Unity don't export what it needs. It is searched for in the code of 64-bit games, which works with the tested versions, from 2018.4 to 6000.3. `SafePtr` works everywhere.
 
-This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game. On Windows, only `GcAllocator`, `SafePtr` and the vtable lookups were, with versions from 2018.4 to 6000.3. [`docs/mono.md`](./docs/mono.md) has the details.
+This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game. On Windows, only `GcAllocator`, `SafePtr`, `Il2CppList` and the vtable lookups were, with versions from 2018.4 to 6000.3. [`docs/mono.md`](./docs/mono.md) has the details.
 
 ## Example
 
@@ -245,7 +245,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `il2cpp_v29` | | Target il2cpp from Unity 2019–2020. Enables `bindgen` |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
-| `mono_v6` | | Target the Mono of Unity 2021.3+. Can't be combined with an il2cpp version, `bindgen` or `xref` |
+| `mono_v6` | | Target the Mono of Unity 2021.3+. Can't be combined with an il2cpp version or `xref` |
 | `mono_v5` | | Target the Mono of Unity 2018.4–2020.3. The same applies |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
@@ -253,7 +253,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `flamingo` | | Adds the `Flamingo` backend for Android `AArch64`, the Flamingo native hooking library |
 | `flamingo_link` | ✓ | With `flamingo`, restores `libflamingo.so` with QPM2 and links it. Without it, the mod has to link the library itself |
 | `retour` | ✓ | Adds the `Retour` backend for Windows/Linux/macOS, the `retour` crate |
-| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2 |
+| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2, or for Mono from [`MONO_SOURCE_DIR`](./mono-api/README.md) |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | | `tracing` instrumentation inside the library internals |
 
@@ -262,8 +262,8 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | Crate | Description |
 |-------|-------------|
 | [`libil2cpp`](./libil2cpp/) | Safe wrappers for Unity's libil2cpp |
-| [`libil2cpp-api`](./libil2cpp-api/) | Raw bindings to libil2cpp |
-| [`mono-api`](./mono-api/) | Minimal raw bindings to Unity's Mono |
+| [`libil2cpp-api`](./libil2cpp-api/) | Raw bindings to libil2cpp, and what else is specific to it |
+| [`mono-api`](./mono-api/) | The same for Unity's Mono, with minimal bindings |
 | [`hook_backend`](./hook_backend/) | What makes the hooks: a trait for backends, and some to choose from |
 | [`proc_macros`](./proc_macros/) | The `#[hook]` macro and other derive helpers |
 | [`quest_build_helper`](./quest_build_helper/) | Build-script utilities for Quest mod projects |

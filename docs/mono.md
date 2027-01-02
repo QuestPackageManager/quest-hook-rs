@@ -9,17 +9,39 @@ Unity 6000.3.21f1 on Linux x86-64.
 No published crate fits. See the entry in [`TODO.md`](../TODO.md), which has the
 reasons for each and what would have to change.
 
-## Accessors instead of struct layouts
+## Reading structs
 
-il2cpp's metadata structs are public headers, so the il2cpp side reads their
-fields. Mono's `MonoClass`, `MonoMethod` and `MonoType` are private and change
-between versions, so the Mono side only calls exported functions. The exceptions
-are the headers of objects, strings and arrays, which are the same as il2cpp's,
-and `MonoException` and the reflection objects, which C# declares too.
+The wrappers read the fields of il2cpp's metadata structs. Mono's aren't in its public
+headers, but in the internal ones of [Unity's source](https://github.com/Unity-Technologies/mono),
+which `mono-api` runs bindgen on. There is one file each for Mono 5 and 6, and for
+Windows, whose compiler lays out bitfields differently. These fields are in the same
+place in all versions of Unity from 2018.4 to 6000.3:
 
-`libil2cpp::raw` keeps il2cpp's names for both runtimes. Its private `access`
-module has everything the wrappers would read from a struct, once for each
-runtime, so the wrappers themselves have few `#[cfg]`s.
+- `MonoClass`: the name, namespace, parent, outer class, rank, and its types. Windows
+  has them 8 bytes later, because MSVC starts a new word when a bitfield's type changes.
+- `MonoMethod`: the name, class, flags, and [slot](#slots-of-methods).
+- `MonoType`: the kind, whether it is a reference, and the attributes, which are the
+  flags of a field.
+
+bindgen doesn't extend the sign of bitfields, so a slot of -1 reads as 65535.
+
+*Tested* by `struct_layouts` in `libil2cpp/tests/mono.rs`, which compares them with
+Mono's functions for every class. It also ran with the six Windows DLLs below in Wine.
+
+The structs have more fields, but don't use them without checking: the methods of a
+class and others are only set once Mono needs them, or their place depends on the kind of
+class. `mono_api::il2cpp` has functions for that.
+
+- Methods, fields, properties and interfaces are in arrays. The first call of Mono's
+  iterator loads them and gives their address, so the wrappers return slices of Mono's own
+  memory, as on il2cpp. Only nested types are in a linked list.
+- A method is in the array even if a type of its signature is in an assembly that isn't
+  there. It can't be called, so lookups skip it. If that happens to a field, Mono doesn't
+  give any fields of the class. *Tested* by `members_with_missing_types`.
+- The array has null for a method that Mono can't load at all. Its iterator stops there.
+
+`libil2cpp::raw` is either `libil2cpp-api` or `mono_api::il2cpp`, which has the same
+types and functions under il2cpp's names.
 
 ## Where Mono differs from il2cpp
 
@@ -32,19 +54,16 @@ Everything here is *tested* by `libil2cpp/tests/mono.rs`.
 - Static fields need a vtable, and don't run the static constructor. The function
   that does, `mono_runtime_class_init`, raises exceptions through its caller, so
   `RuntimeHelpers.RunClassConstructor` is invoked instead.
-- Nothing is exported to ask about generics (only `mono_unity_*` functions, which
-  not every build has). `System.Type` and `MethodBase` are asked instead.
-- Nothing is exported for the vtable slot of a method, so it is
-  [read from `MonoMethod`](#slots-of-methods).
+- Nothing is exported to ask about generics or [vtables](#slots-of-methods), so those
+  are read from the structs.
+- An exception's `source` is null until C# asked for it once.
 - `mono_type_get_name` returns a string the caller has to free, and writes generic
   types as ``List`1<int>``.
 - `mono_gc_alloc_fixed` is not exported. `SafePtr` uses GC handles. `GcAllocator`
   uses `GC_malloc_uncollectable` and `GC_free`, which most of Unity's
   [Windows DLLs don't export](#the-collectors-functions-on-windows).
 - `mono_thread_current` aborts on a thread which isn't attached.
-- Classes can have [another order of fields](#order-of-fields). `List<T>` also has a `_syncRoot` in some versions of `mscorlib` and
-  not in others, so `Il2CppList` looks its fields up. A fixed layout worked with
-  Unity 6000.3 and failed with Mono 6.8.
+- Classes can have [another order of fields](#order-of-fields).
 
 ## Finding the runtime
 
@@ -54,17 +73,19 @@ Unity's `libmonobdwgc-2.0.so` has the SONAME `libmonoboehm-2.0.so.1`, so
 
 ## Slots of methods
 
-`slot`, `find_method_by_slot` and `find_method_by_vtable` need the slot, which is in the
-private `MonoMethod`. It shares 32 bits with flags: 15 of them come first in Mono 5.11
-(Unity 2018.4 to 2020.3), and 16 in 6.13 (2021.3 and later). That's why there are
-`mono_v5` and `mono_v6`. With the wrong one, slots are wrong. The rest of the struct is
-the same in Unity's source of all these versions.
+`slot` and `find_method_by_slot` need the slot, which is in the private `MonoMethod`. It
+shares 32 bits with flags: 15 of them come first in Mono 5.11 (Unity 2018.4 to 2020.3),
+and 16 in 6.13 (2021.3 and later). That's why there are `mono_v5` and `mono_v6`. With the
+wrong one, slots are wrong. The rest of the struct is the same in Unity's source of all
+these versions.
 
-- Mono only sets slots when it needs the vtable. `mono_class_vtable` isn't always enough,
-  but `mono_object_get_virtual_method` always sets those of the class first.
-- Instances of generic methods don't get one. It is taken from their definition.
-- That function also finds the implementation of an interface's method. It only reads the
+- Mono only sets slots when it needs the vtable, together with the array of its methods in
+  `MonoClass`, which `find_method_by_vtable` reads. `mono_class_vtable` isn't always
+  enough, but `mono_object_get_virtual_method` always does it first. That only reads the
   vtable pointer of the object, so a header without an object is enough.
+- Instances of generic methods don't get a slot. It is taken from their definition.
+- Interfaces have slots, but no vtable. Where theirs starts in that of a class comes from
+  `mono_class_interface_offset`.
 
 *Tested* by `virtual_methods` in `libil2cpp/tests/mono.rs`, which also ran with the six
 Windows DLLs below in Wine.
@@ -77,7 +98,7 @@ Of the DLLs looked at, only the one of Unity 2019.4.39 exports
 
 `mono_domain_foreach` is exported by all of them, and uses both functions for a copy
 of the list of domains. 2018.4 and 2019.4 call them through `mono_gc_alloc_fixed` and
-`mono_gc_free_fixed`, the others directly. `mono_api::gc_functions` goes through the
+`mono_gc_free_fixed`, the others directly. `mono_api::GcFunctions` goes through the
 calls in it, and in what it calls, for functions which start like these:
 
 | Function | Starts with |
@@ -97,6 +118,11 @@ it is dropped.
 il2cpp keeps the order in which a class declares its fields. Mono puts those with
 references first, unless the class has `[StructLayout(LayoutKind.Sequential)]`. So
 only classes that declare a reference after another field differ. Structs don't.
+
+`List<T>` doesn't either: Unity's Mono has an exception for it, as the engine reads lists
+itself, so `Il2CppList` is the same for both. Other builds of Mono don't have that, such
+as the one in CI, where the test of lists is skipped. *Tested* with Unity 6000.3 on Linux
+and the six Windows DLLs above.
 
 *Tested* with `NoteController` of Beat Saber 1.40.8, loaded in the Mono of Unity
 6000.3. The il2cpp offsets are those which cordl found in the Quest version:
@@ -259,8 +285,8 @@ can still implement one, which has to get the code from `target.method()` itself
   runtime and the libraries of the loaders.
 - Windows and macOS. Windows was only compiled, except for `GcAllocator`,
   `SafePtr` and vtable lookups.
-- Other versions of Unity than 6000.3, except for the same on Windows. The tests also pass with the Mono 6.8 of
-  Ubuntu 24.04, which is what CI uses.
+- Other versions of Unity than 6000.3, except for the same on Windows. The tests also
+  pass with the Mono 6.8 of Ubuntu 24.04, which is what CI uses.
 
 ## Embedding Unity's Mono in a test
 

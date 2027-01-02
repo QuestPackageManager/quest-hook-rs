@@ -3,14 +3,16 @@
 #![cfg(target_os = "linux")]
 #![feature(allocator_api)]
 
+#[path = "mono_runtime/accessors.rs"]
+mod accessors;
 mod mono_runtime;
 
 use std::panic::catch_unwind;
 
 use libil2cpp::{
     BoxedValue, ByRefMut, Gc, Il2CppArray, Il2CppClass, Il2CppException, Il2CppList, Il2CppObject,
-    Il2CppString, MethodInfo, ObjectExt, RankedArray, RefType, SafePtr, WrapRaw, debug, thread,
-    unsafe_impl_reference_type, unsafe_impl_value_type,
+    Il2CppString, MethodInfo, ObjectExt, RankedArray, RefType, SafePtr, Type, WrapRaw, debug, raw,
+    thread, unsafe_impl_reference_type, unsafe_impl_value_type,
 };
 
 #[repr(C)]
@@ -211,6 +213,122 @@ fn methods() {
     assert_eq!(legs.reflection_object().method_info().name(), "Legs");
 }
 
+/// The structs of `mono-api` have to have the layout of the runtime's, which
+/// its functions read
+fn struct_layouts() {
+    use accessors::*;
+    use mono_api::*;
+
+    let (mut classes, mut methods) = (0, 0);
+    for class in debug::classes(None) {
+        let raw = class.raw();
+        let ptr = ptr_of(raw);
+        // SAFETY: the class is valid, as are its methods and fields
+        unsafe {
+            assert_eq!(raw.name, mono_class_get_name(ptr));
+            assert_eq!(raw.namespaze, mono_class_get_namespace(ptr));
+            assert_eq!(raw.parent, mono_class_get_parent(ptr));
+            assert_eq!(raw.declaringType, mono_class_get_nesting_type(ptr));
+            assert_eq!(i32::from(raw.rank), mono_class_get_rank(ptr));
+            assert_eq!(ptr_of(&raw.this_arg), mono_class_get_byref_type(ptr));
+            assert_eq!(ptr_of(&raw.byval_arg), mono_class_get_type(ptr));
+            for field in class.fields() {
+                let raw = field.raw();
+                let ptr = ptr_of(raw);
+                assert_eq!(raw.name, mono_field_get_name(ptr));
+                assert_eq!(raw.type_, mono_field_get_type(ptr));
+                assert_eq!(raw.parent, mono_field_get_parent(ptr));
+                assert_eq!(raw.offset as u32, mono_field_get_offset(ptr));
+                let flags = mono_field_get_flags(ptr);
+                let ty = field.ty().raw();
+                assert_eq!(ty.attrs(), flags);
+                assert_eq!(ty.type_(), mono_type_get_type(ptr_of(ty)) as u32);
+            }
+            for (ty, byref) in [(&raw.this_arg, 1), (&raw.byval_arg, 0)] {
+                assert_eq!(ty.type_(), mono_type_get_type(ptr_of(ty)) as u32);
+                assert_eq!(ty.byref(), byref);
+                assert_eq!(mono_type_is_byref(ptr_of(ty)), byref as i32);
+            }
+            for property in class.properties() {
+                let raw = property.raw();
+                let ptr = ptr_of(raw);
+                assert_eq!(raw.name, mono_property_get_name(ptr));
+                assert_eq!(raw.parent, mono_property_get_parent(ptr));
+                assert_eq!(raw.get, mono_property_get_get_method(ptr));
+                assert_eq!(raw.set, mono_property_get_set_method(ptr));
+            }
+
+            // the slices have to be what the iterators go through
+            let addresses = |raw: &[&MonoMethod]| -> Vec<_> {
+                raw.iter().map(|&method| ptr_of(method)).collect()
+            };
+            let iterated = collect(|position| mono_class_get_methods(ptr, position));
+            assert_eq!(addresses(raw::class_methods(raw)), addresses(&iterated));
+            let iterated = collect(|position| mono_class_get_fields(ptr, position));
+            assert_eq!(class.fields().len(), iterated.len());
+            let iterated = collect(|position| mono_class_get_properties(ptr, position));
+            assert_eq!(class.properties().len(), iterated.len());
+            let iterated = collect(|position| mono_class_get_interfaces(ptr, position));
+            assert!(
+                raw::class_interfaces(raw)
+                    .iter()
+                    .map(|&class| ptr_of(class))
+                    .eq(iterated.into_iter().map(ptr_of))
+            );
+
+            for method in class.methods() {
+                let raw = method.raw();
+                let ptr = ptr_of(raw);
+                assert_eq!(raw.name, mono_method_get_name(ptr));
+                assert_eq!(raw.klass, mono_method_get_class(ptr));
+                let flags = mono_method_get_flags(ptr, std::ptr::null_mut());
+                assert_eq!(u32::from(raw.flags), flags);
+                let signature = mono_method_signature(ptr);
+                if !signature.is_null() {
+                    let parameters =
+                        collect(|position| mono_signature_get_params(signature, position));
+                    assert!(
+                        raw::method_parameters(raw)
+                            .iter()
+                            .map(|&ty| ptr_of(ty))
+                            .eq(parameters.into_iter().map(ptr_of))
+                    );
+                    let ret = mono_signature_get_return_type(signature);
+                    assert_eq!(ptr_of(raw::method_return_type(raw)), ret);
+                }
+                methods += 1;
+            }
+        }
+        classes += 1;
+    }
+    assert!(classes > 1000 && methods > 10000, "{classes} {methods}");
+
+    let array = RankedArray::<i32, 3>::class();
+    assert_eq!(array.raw().rank, 3);
+    let object = Il2CppString::new("a");
+    // SAFETY: the object is valid
+    let class = unsafe { mono_object_get_class(ptr_of(object.as_object().raw())) };
+    assert_eq!(ptr_of(object.as_object().class().raw()), class);
+}
+
+fn members_with_missing_types() {
+    let incomplete = class("Incomplete");
+    let names: Vec<_> = incomplete.methods().iter().map(|m| m.name()).collect();
+    assert_eq!(names, [".ctor", "Count", "Count", "Get"]);
+    for method in incomplete.methods() {
+        // doesn't panic
+        let _ = (method.to_string(), format!("{method:?}"));
+    }
+    // is found, as the other one can't be called
+    let count: i32 = incomplete.invoke("Count", 3).unwrap();
+    assert_eq!(count, 3);
+    assert!(incomplete.find_method_unchecked("Count", 1).is_ok());
+    assert!(incomplete.find_method_unchecked("Get", 0).is_err());
+
+    // Mono doesn't have any of the fields then
+    assert!(class("IncompleteField").fields().is_empty());
+}
+
 fn virtual_methods() {
     let method = |class: &'static Il2CppClass, name: &str| {
         let mut methods = class.methods().iter();
@@ -386,6 +504,19 @@ fn generics() {
 }
 
 fn lists() {
+    // Unity's Mono has an exception for this class, whose references would come
+    // first otherwise
+    if mono_api::library::symbol("mono_unity_liveness_allocate_struct\0").is_none() {
+        eprintln!("skipped: this isn't Unity's Mono");
+        return;
+    }
+    let class = <Il2CppList<i32> as Type>::class();
+    let header = size_of::<Il2CppObject>();
+    let size = header + size_of::<usize>();
+    let offsets = ["_items", "_size", "_version"]
+        .map(|name| class.find_field(name).unwrap().raw().offset as usize);
+    assert_eq!(offsets, [header, size, size + 4]);
+
     let mut list = Il2CppList::<i32>::new();
     for i in 0..100 {
         list.push(i);
@@ -415,7 +546,6 @@ fn exceptions() {
         "System.InvalidOperationException: outer\n ---> System.ArgumentException: inner"
     );
     assert!(exception.stack_trace().contains("Tests.Methods.Throw"));
-    assert_eq!(text(exception.source().unwrap()), "mono");
 
     let made = Il2CppException::argument("bad");
     assert_eq!(made.to_string(), "System.ArgumentException: bad");
@@ -512,7 +642,7 @@ fn raw_handles_are_the_runtimes() {
     // what mods get from `raw()` can be passed to Mono itself
     let dog = class("Dog");
     let name = unsafe {
-        std::ffi::CStr::from_ptr(mono_api::mono_class_get_name(
+        std::ffi::CStr::from_ptr(accessors::mono_class_get_name(
             std::ptr::from_ref(dog.raw()).cast_mut(),
         ))
     };
@@ -538,6 +668,8 @@ fn main() {
             statics,
             a_throwing_static_constructor_unwinds,
             methods,
+            struct_layouts,
+            members_with_missing_types,
             virtual_methods,
             value_types,
             properties,

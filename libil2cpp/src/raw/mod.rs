@@ -3,24 +3,19 @@
 //! This module contains the raw C types and functions of il2cpp, or stand-ins
 //! for them with the `mono` feature, and helpers to convert between those and
 //! the safe wrappers.
+//!
+//! They come from `libil2cpp-api` or `mono-api`, which have the same items as
+//! far as this crate needs them. What differs between the runtimes belongs
+//! there.
 
-// What the wrappers read from structs in il2cpp, and ask Mono for
-#[cfg_attr(feature = "mono", path = "access_mono.rs")]
-pub(crate) mod access;
-mod gc;
-#[cfg(feature = "mono")]
-mod mono;
-
-pub use gc::*;
 #[cfg(not(feature = "mono"))]
-pub use libil2cpp_api::*;
+use libil2cpp_api as api;
 #[cfg(feature = "mono")]
-pub use mono::*;
+use mono_api::il2cpp as api;
 
-use std::{
-    ffi::c_void,
-    mem::{size_of, transmute},
-};
+pub use api::*;
+
+use std::{ffi::c_void, mem::size_of};
 
 use crate::{BoxedValue, Gc, ValueType};
 
@@ -76,7 +71,7 @@ pub unsafe trait WrapRaw: Sized {
     /// in a valid state.
     #[inline]
     unsafe fn wrap_ptr<'a>(ptr: *const Self::Raw) -> Option<&'a Self> {
-        unsafe { transmute(ptr) }
+        unsafe { ptr.cast::<Self>().as_ref() }
     }
 
     /// Wraps a mut pointer to the raw il2cpp type
@@ -87,8 +82,26 @@ pub unsafe trait WrapRaw: Sized {
     /// must be in a valid state.
     #[inline]
     unsafe fn wrap_ptr_mut<'a>(ptr: *mut Self::Raw) -> Option<&'a mut Self> {
-        unsafe { transmute(ptr) }
+        unsafe { ptr.cast::<Self>().as_mut() }
     }
+}
+
+/// Wraps each item of a slice
+///
+/// # Safety
+/// The items must be in a valid state.
+pub(crate) unsafe fn wrap_slice<T: WrapRaw>(raw: &[T::Raw]) -> &[T] {
+    // SAFETY: wrappers have the same representation as what they wrap
+    unsafe { std::slice::from_raw_parts(raw.as_ptr().cast(), raw.len()) }
+}
+
+/// Wraps what each item of a slice refers to
+///
+/// # Safety
+/// What the items refer to must be in a valid state.
+pub(crate) unsafe fn wrap_refs<'a, T: WrapRaw>(raw: &'a [&'static T::Raw]) -> &'a [&'static T] {
+    // SAFETY: wrappers have the same representation as what they wrap
+    unsafe { std::slice::from_raw_parts(raw.as_ptr().cast(), raw.len()) }
 }
 
 /// Unboxes a value type stored as an [`Il2CppObject`]

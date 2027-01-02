@@ -1,21 +1,33 @@
-//! Stand-ins for the types and functions of il2cpp, made from Mono's
+//! What `libil2cpp-api` has for il2cpp, made from Mono's types and functions
 //!
-//! The names and signatures are those of il2cpp, so that the wrappers and mods
+//! The names and signatures are those of il2cpp, so that `libil2cpp` and mods
 //! don't need to care. Mono descends from the same API, so most functions only
 //! differ in taking the domain, which il2cpp has one of.
 #![allow(missing_docs)]
 
+mod exception;
+mod generics;
+mod members;
+mod slots;
+
+use std::any::Any;
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::ptr::null_mut;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
-pub use mono_api::mono_raise_exception;
-use mono_api::*;
+pub use exception::*;
+pub use generics::*;
+pub use members::*;
+pub use slots::*;
 
-use super::access;
-use crate::WrapRaw;
+pub use crate::gc::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions, GcHandle};
+pub use crate::mono_raise_exception;
+use crate::*;
 
+pub type FieldInfo = MonoClassField;
 pub type Il2CppArray = MonoArray;
 pub type Il2CppArrayBounds = MonoArrayBounds;
 pub type Il2CppAssembly = MonoAssembly;
@@ -30,29 +42,9 @@ pub type Il2CppString = MonoString;
 pub type Il2CppThread = MonoThread;
 pub type Il2CppType = MonoType;
 pub type MethodInfo = MonoMethod;
-
-/// What Mono knows about a field, and its own handle for it
-#[repr(C)]
-#[derive(Debug)]
-pub struct FieldInfo {
-    pub name: *const c_char,
-    pub type_: *const Il2CppType,
-    pub parent: *mut Il2CppClass,
-    /// From the start of the object, or of the header a boxed value would have
-    pub offset: i32,
-    pub attrs: u32,
-    pub handle: *mut MonoClassField,
-}
-
-/// What Mono knows about a property
-#[repr(C)]
-#[derive(Debug)]
-pub struct PropertyInfo {
-    pub parent: *mut Il2CppClass,
-    pub name: *const c_char,
-    pub get: *const MethodInfo,
-    pub set: *const MethodInfo,
-}
+pub type PropertyInfo = MonoProperty;
+/// What a method has for each of its parameters
+pub type ParameterInfo = &'static Il2CppType;
 
 /// File name of the runtime. It is only used if already loaded
 #[cfg(target_os = "windows")]
@@ -70,46 +62,41 @@ pub const kIl2CppSizeOfArray: usize = std::mem::offset_of!(MonoArray, vector);
 
 pub type Il2CppTypeEnum = u32;
 
-macro_rules! types {
-    ($($name:ident = $value:literal,)*) => {
-        paste::paste! {
-            $(
-                #[allow(non_upper_case_globals)]
-                pub const [<Il2CppTypeEnum_IL2CPP_TYPE_ $name>]: Il2CppTypeEnum = $value;
-            )*
-        }
-    };
+/// Kinds of types, as `MonoType::type_` returns them
+#[allow(non_upper_case_globals)]
+mod type_enum {
+    use super::Il2CppTypeEnum;
+
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_VOID: Il2CppTypeEnum = 0x01;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN: Il2CppTypeEnum = 0x02;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_CHAR: Il2CppTypeEnum = 0x03;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_I1: Il2CppTypeEnum = 0x04;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_U1: Il2CppTypeEnum = 0x05;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_I2: Il2CppTypeEnum = 0x06;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_U2: Il2CppTypeEnum = 0x07;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_I4: Il2CppTypeEnum = 0x08;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_U4: Il2CppTypeEnum = 0x09;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_I8: Il2CppTypeEnum = 0x0a;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_U8: Il2CppTypeEnum = 0x0b;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_R4: Il2CppTypeEnum = 0x0c;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_R8: Il2CppTypeEnum = 0x0d;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_STRING: Il2CppTypeEnum = 0x0e;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_PTR: Il2CppTypeEnum = 0x0f;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_BYREF: Il2CppTypeEnum = 0x10;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_VALUETYPE: Il2CppTypeEnum = 0x11;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_CLASS: Il2CppTypeEnum = 0x12;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_VAR: Il2CppTypeEnum = 0x13;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_ARRAY: Il2CppTypeEnum = 0x14;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST: Il2CppTypeEnum = 0x15;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_TYPEDBYREF: Il2CppTypeEnum = 0x16;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_I: Il2CppTypeEnum = 0x18;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_U: Il2CppTypeEnum = 0x19;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_FNPTR: Il2CppTypeEnum = 0x1b;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_OBJECT: Il2CppTypeEnum = 0x1c;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY: Il2CppTypeEnum = 0x1d;
+    pub const Il2CppTypeEnum_IL2CPP_TYPE_MVAR: Il2CppTypeEnum = 0x1e;
 }
-types! {
-    VOID = 0x01,
-    BOOLEAN = 0x02,
-    CHAR = 0x03,
-    I1 = 0x04,
-    U1 = 0x05,
-    I2 = 0x06,
-    U2 = 0x07,
-    I4 = 0x08,
-    U4 = 0x09,
-    I8 = 0x0a,
-    U8 = 0x0b,
-    R4 = 0x0c,
-    R8 = 0x0d,
-    STRING = 0x0e,
-    PTR = 0x0f,
-    BYREF = 0x10,
-    VALUETYPE = 0x11,
-    CLASS = 0x12,
-    VAR = 0x13,
-    ARRAY = 0x14,
-    GENERICINST = 0x15,
-    TYPEDBYREF = 0x16,
-    I = 0x18,
-    U = 0x19,
-    FNPTR = 0x1b,
-    OBJECT = 0x1c,
-    SZARRAY = 0x1d,
-    MVAR = 0x1e,
-}
+pub use type_enum::*;
 
 pub const TYPE_ATTRIBUTE_INTERFACE: u32 = 0x20;
 pub const FIELD_ATTRIBUTE_STATIC: u32 = 0x10;
@@ -117,12 +104,6 @@ pub const FIELD_ATTRIBUTE_LITERAL: u32 = 0x40;
 pub const METHOD_ATTRIBUTE_STATIC: u32 = 0x10;
 pub const METHOD_ATTRIBUTE_VIRTUAL: u32 = 0x40;
 pub const METHOD_ATTRIBUTE_ABSTRACT: u32 = 0x400;
-
-/// Pointer to a value of Mono's, as its functions take it. None of them has
-/// `const` parameters, whether it changes the value or not
-pub(super) fn ptr_of<T>(value: &T) -> *mut T {
-    std::ptr::from_ref(value).cast_mut()
-}
 
 /// The domain of the current thread, or the one used last if it has none
 ///
@@ -165,9 +146,6 @@ macro_rules! forward {
 }
 
 forward! {
-    /// Image of the assembly
-    pub fn assembly_get_image(assembly: &Il2CppAssembly) -> Option<&'static Il2CppImage> =
-        mono_assembly_get_image(ptr_of(assembly)).as_ref();
     /// Name of the image, without an extension
     pub fn image_get_name(image: &Il2CppImage) -> *const c_char =
         mono_image_get_name(ptr_of(image));
@@ -196,23 +174,26 @@ forward! {
     /// Size of an unboxed value of the class
     pub fn class_value_size(class: &Il2CppClass, align: &mut u32) -> i32 =
         mono_class_value_size(ptr_of(class), align);
+    /// Whether two types are the same
+    pub fn type_equals(ty: &Il2CppType, other_ty: &Il2CppType) -> bool =
+        mono_metadata_type_equal(ptr_of(ty), ptr_of(other_ty)) != 0;
     /// Type of the class
     pub fn class_get_type(class: &Il2CppClass) -> &'static Il2CppType =
-        &*mono_class_get_type(ptr_of(class));
+        &*ptr_of(&class.byval_arg);
     /// Writes a field of an object, or of a value from
-    /// [`fake_value_box`](super::fake_value_box)
+    /// `libil2cpp::raw::fake_value_box`
     pub fn field_set_value(obj: *mut Il2CppObject, field: &FieldInfo, value: *const c_void) =
-        mono_field_set_value(obj, field.handle, value.cast_mut());
+        mono_field_set_value(obj, ptr_of(field), value.cast_mut());
     /// Reads a field of an object, or of a value from
-    /// [`fake_value_box`](super::fake_value_box)
+    /// `libil2cpp::raw::fake_value_box`
     pub fn field_get_value(obj: *mut Il2CppObject, field: &FieldInfo, value: *mut c_void) =
-        mono_field_get_value(obj, field.handle, value);
+        mono_field_get_value(obj, ptr_of(field), value);
     /// Writes a static field
     pub fn field_static_set_value(field: &FieldInfo, value: *const c_void) =
-        mono_field_static_set_value(vtable(field.parent), field.handle, value.cast_mut());
+        mono_field_static_set_value(vtable(field.parent), ptr_of(field), value.cast_mut());
     /// Reads a static field or a constant
     pub fn field_static_get_value(field: &FieldInfo, value: *mut c_void) =
-        mono_field_static_get_value(vtable(field.parent), field.handle, value);
+        mono_field_static_get_value(vtable(field.parent), ptr_of(field), value);
     /// The `System.Reflection.MethodBase` for the method
     pub fn method_get_object(method: &MethodInfo, refclass: Option<&Il2CppClass>) -> &'static mut Il2CppReflectionMethod =
         &mut *mono_method_get_object(
@@ -223,9 +204,6 @@ forward! {
     /// Method which the object represents
     pub fn method_get_from_reflection(method: &Il2CppReflectionMethod) -> &'static MethodInfo =
         &*method.method;
-    /// Whether the method still has generic parameters of its own
-    pub fn method_is_generic(method: &MethodInfo) -> bool =
-        access::method_is_generic(method);
     /// A new one-dimensional array
     pub fn array_new(element_class: &Il2CppClass, length: usize) -> Option<&'static mut Il2CppArray> =
         mono_array_new(ptr_of(domain_get()), ptr_of(element_class), length).as_mut();
@@ -262,14 +240,9 @@ forward! {
     /// A new object with a copy of the value
     pub fn value_box(klass: *const Il2CppClass, data: *const c_void) -> *mut Il2CppObject =
         mono_value_box(ptr_of(domain_get()), klass.cast_mut(), data.cast_mut());
-    /// Address of the value in a boxed object
-    pub fn object_unbox(obj: *const Il2CppObject) -> *const c_void =
-        mono_object_unbox(obj.cast_mut());
     /// Stores `object` in `target`, telling the GC about it
-    pub fn gc_wbarrier_set_field(_obj: *mut Il2CppObject, target: *mut *mut c_void, object: *mut c_void) = {
-        target.write(object);
-        mono_gc_wbarrier_generic_nostore(target.cast());
-    };
+    pub fn gc_wbarrier_set_field(_obj: *mut Il2CppObject, target: *mut *mut c_void, object: *mut c_void) =
+        mono_gc_wbarrier_generic_store(target.cast(), object.cast());
 }
 
 /// The current thread, if it is attached to Mono
@@ -297,18 +270,12 @@ pub unsafe fn class_get_method_from_name(
     args_count: u32,
 ) -> Option<&'static MethodInfo> {
     // Mono only looks in the class itself
-    let mut class = ptr_of(class);
-    while !class.is_null() {
-        // SAFETY: the class isn't null, and the rest is up to the caller
-        unsafe {
-            let method = mono_class_get_method_from_name(class, name, args_count as c_int);
-            if let Some(method) = method.as_ref() {
-                return Some(method);
-            }
-            class = mono_class_get_parent(class);
-        }
+    // SAFETY: the parent is null or valid, and the rest is up to the caller
+    unsafe {
+        std::iter::successors(Some(class), |class| class.parent.as_ref()).find_map(|class| {
+            mono_class_get_method_from_name(ptr_of(class), name, args_count as c_int).as_ref()
+        })
     }
-    None
 }
 
 /// Whether values of the class contain references the GC has to know about
@@ -317,71 +284,91 @@ pub unsafe fn class_get_method_from_name(
 /// The class has to be valid, and the thread attached to Mono
 #[allow(non_upper_case_globals)]
 pub unsafe fn class_has_references(class: &Il2CppClass) -> bool {
-    access::class_fields(class)
+    class_fields(class)
         .iter()
-        .filter(|field| !field.is_static())
-        .any(|field| match field.ty().raw().type_() {
-            Il2CppTypeEnum_IL2CPP_TYPE_PTR | Il2CppTypeEnum_IL2CPP_TYPE_FNPTR => false,
-            _ => {
-                let class = field.ty().class().raw();
-                // `int` has an `int` field in it, and so on
-                let is_primitive =
-                    field.ty().as_builtin().is_some() || std::ptr::eq(class, field.parent().raw());
-                // SAFETY: the class of a field is valid
-                unsafe {
-                    !class_is_valuetype(class) || (!is_primitive && class_has_references(class))
-                }
-            }
+        // SAFETY: every field has a type
+        .map(|field| unsafe { &*field.type_ })
+        .filter(|ty| ty.attrs() & FIELD_ATTRIBUTE_STATIC == 0)
+        .any(|ty| match ty.type_() {
+            // Primitives, which have a field of their own type in them
+            Il2CppTypeEnum_IL2CPP_TYPE_VOID..=Il2CppTypeEnum_IL2CPP_TYPE_R8
+            | Il2CppTypeEnum_IL2CPP_TYPE_PTR
+            | Il2CppTypeEnum_IL2CPP_TYPE_FNPTR => false,
+            // SAFETY: the class of a field is valid
+            _ => unsafe {
+                let field_class = class_from_il2cpp_type(ty);
+                // `IntPtr` can have such a field as well
+                !class_is_valuetype(field_class)
+                    || (!std::ptr::eq(field_class, class) && class_has_references(field_class))
+            },
         })
 }
 
 /// Runs the static constructor of the class, if it has one that didn't run yet
 ///
-/// Throws the exception which the constructor throws, see
-/// [`Il2CppException::throw`](crate::Il2CppException::throw)
+/// Throws the exception which the constructor throws, see [`raise_exception`]
 ///
 /// # Safety
 /// The class has to be valid, and the thread attached to Mono
 pub unsafe fn runtime_class_init(class: &Il2CppClass) {
-    static RUN: AtomicPtr<MonoMethod> = AtomicPtr::new(null_mut());
+    static RUN: OnceLock<usize> = OnceLock::new();
 
     // `mono_runtime_class_init` raises the exception itself, which would skip
     // the destructors of the Rust functions it goes through
     // SAFETY: the method takes a `RuntimeTypeHandle`, a struct which contains
     // the pointer to the type
     unsafe {
-        let mut method = RUN.load(Ordering::Relaxed);
-        if method.is_null() {
-            let helpers = mono_class_from_name(
-                mono_get_corlib(),
-                c"System.Runtime.CompilerServices".as_ptr(),
-                c"RuntimeHelpers".as_ptr(),
-            );
-            method = mono_class_get_method_from_name(helpers, c"RunClassConstructor".as_ptr(), 1);
-            assert!(!method.is_null(), "RunClassConstructor not found");
-            RUN.store(method, Ordering::Relaxed);
-        }
-
-        let mut handle = mono_class_get_type(ptr_of(class));
+        let method = corlib_method(
+            &RUN,
+            c"System.Runtime.CompilerServices",
+            c"RuntimeHelpers",
+            c"RunClassConstructor",
+            1,
+        );
+        let mut handle = ptr_of(&class.byval_arg);
         let mut params = [(&raw mut handle).cast::<c_void>()];
         let mut exception = null_mut();
         mono_runtime_invoke(method, null_mut(), params.as_mut_ptr(), &mut exception);
         if let Some(exception) = exception.as_ref() {
-            crate::Il2CppException::wrap(exception).throw();
+            raise_exception(exception);
         }
     }
 }
 
+/// A method of `mscorlib`, which is only looked up once
+///
+/// # Safety
+/// The thread has to be attached to Mono
+unsafe fn corlib_method(
+    found: &OnceLock<usize>,
+    namespace: &CStr,
+    class: &CStr,
+    name: &CStr,
+    args_count: c_int,
+) -> *mut MonoMethod {
+    let address = found.get_or_init(|| {
+        // SAFETY: the names are C strings, and the class is checked
+        let method = unsafe {
+            let class = mono_class_from_name(mono_get_corlib(), namespace.as_ptr(), class.as_ptr());
+            assert!(!class.is_null(), "class of {name:?} not found");
+            mono_class_get_method_from_name(class, name.as_ptr(), args_count)
+        };
+        assert!(!method.is_null(), "{name:?} not found");
+        method as usize
+    });
+    *address as *mut MonoMethod
+}
+
 /// # Safety
 /// The class has to be valid, and the thread attached to Mono
-pub(super) unsafe fn vtable(class: *mut Il2CppClass) -> *mut MonoVTable {
+unsafe fn vtable(class: *mut Il2CppClass) -> *mut MonoVTable {
     // SAFETY: up to the caller
     unsafe {
         let vtable = mono_class_vtable(ptr_of(domain_get()), class);
         assert!(
             !vtable.is_null(),
-            "{} can't be loaded",
-            crate::Il2CppClass::wrap(&*class)
+            "{:?} can't be loaded",
+            CStr::from_ptr((*class).name)
         );
         vtable
     }
@@ -400,21 +387,19 @@ pub unsafe fn runtime_invoke(
     params: *mut *mut c_void,
     exception: &mut Option<&mut Il2CppException>,
 ) -> Option<&'static mut Il2CppObject> {
-    let mut method = ptr_of(method);
+    let mut method_ptr = ptr_of(method);
     // SAFETY: up to the caller. The method is only abstract if the instance is
     // an object, as value types have none
     unsafe {
-        if !instance.is_null()
-            && mono_method_get_flags(method, null_mut()) & METHOD_ATTRIBUTE_ABSTRACT != 0
-        {
-            method = mono_object_get_virtual_method(instance.cast(), method);
-            if mono_class_is_valuetype(mono_method_get_class(method)) != 0 {
+        if !instance.is_null() && u32::from(method.flags) & METHOD_ATTRIBUTE_ABSTRACT != 0 {
+            method_ptr = mono_object_get_virtual_method(instance.cast(), method_ptr);
+            if class_is_valuetype(&*(*method_ptr).klass) {
                 instance = mono_object_unbox(instance.cast());
             }
         }
 
         let thrown = Cell::new(null_mut::<MonoException>());
-        let result = mono_runtime_invoke(method, instance, params, thrown.as_ptr());
+        let result = mono_runtime_invoke(method_ptr, instance, params, thrown.as_ptr());
         *exception = thrown.get().as_mut();
         if exception.is_some() {
             return None;
@@ -424,33 +409,66 @@ pub unsafe fn runtime_invoke(
 }
 
 /// Name of the type
-///
-/// # Safety
-/// The type has to be valid
-///
-/// Unlike il2cpp's, the string has to be freed with [`mono_api::mono_free`]
-pub unsafe fn type_get_name(ty: &Il2CppType) -> *const c_char {
-    // SAFETY: up to the caller
-    unsafe { mono_type_get_name(ptr_of(ty)) }
+pub fn type_name(ty: &Il2CppType) -> Cow<'_, str> {
+    // SAFETY: a reference is a valid type. Mono makes a new string each time,
+    // which has to be freed
+    unsafe {
+        let name = mono_type_get_name(ptr_of(ty));
+        assert!(!name.is_null());
+        let text = CStr::from_ptr(name).to_string_lossy().into_owned();
+        mono_free(name.cast());
+        text.into()
+    }
 }
 
-/// Calls a property of an exception which has a string, returning `None` if it
-/// is null or throws
-pub(crate) fn exception_string(
-    exception: &Il2CppException,
-    getter: &CStr,
-) -> Option<&'static Il2CppString> {
-    // SAFETY: a reference is a valid exception, and the getter is one of
-    // `System.Exception` that returns a string
-    unsafe {
-        let object = ptr_of(exception).cast::<MonoObject>();
-        let class = &*mono_object_get_class(object);
-        let method = class_get_method_from_name(class, getter.as_ptr(), 0)?;
-        let mut thrown = null_mut();
-        let result = mono_runtime_invoke(ptr_of(method), object.cast(), null_mut(), &mut thrown);
-        if !thrown.is_null() {
-            return None;
+/// Throws the exception as a Rust unwind, which runs the destructors on its
+/// way. It has to be caught before it reaches C#, where
+/// [`exception_from_unwind`] gives the exception back
+///
+/// # Safety
+/// The exception has to be valid, and the thread attached to Mono
+pub unsafe fn raise_exception(exception: &Il2CppException) -> ! {
+    let exception = ptr_of(exception);
+    // SAFETY: up to the caller
+    let root = unsafe { GcHandle::new(exception.cast()) };
+    std::panic::resume_unwind(Box::new(Thrown {
+        exception,
+        _root: root,
+    }))
+}
+
+/// The exception which [`raise_exception`] threw, from what
+/// [`catch_unwind`](std::panic::catch_unwind) returned, or that again if it was
+/// a panic. Nothing else keeps the exception alive any more
+pub fn exception_from_unwind(
+    payload: Box<dyn Any + Send>,
+) -> Result<*mut Il2CppException, Box<dyn Any + Send>> {
+    payload.downcast::<Thrown>().map(|thrown| thrown.exception)
+}
+
+/// A thrown exception on its way through Rust code
+struct Thrown {
+    exception: *mut Il2CppException,
+    _root: GcHandle,
+}
+
+// SAFETY: objects aren't bound to a thread
+unsafe impl Send for Thrown {}
+
+/// Images of all loaded assemblies, in the order they were loaded
+pub fn images() -> Vec<&'static Il2CppImage> {
+    unsafe extern "C" fn add(assembly: *mut MonoAssembly, images: *mut c_void) {
+        // SAFETY: Mono passes valid assemblies, and the vector given below
+        unsafe {
+            let image = mono_assembly_get_image(assembly);
+            (*images.cast::<Vec<&'static Il2CppImage>>()).extend(image.as_ref());
         }
-        result.cast::<MonoString>().as_ref()
     }
+
+    let mut images = Vec::new();
+    // SAFETY: `add` takes the pointer as what it is
+    unsafe { mono_assembly_foreach(add, (&raw mut images).cast()) };
+    // Mono puts new assemblies at the front of its list
+    images.reverse();
+    images
 }

@@ -12,7 +12,7 @@ pub(crate) use arm64 as arch;
 
 use std::sync::OnceLock;
 
-use crate::raw::{GcFunctions, IL2CPP_BINARY};
+use crate::{GcFunctions, IL2CPP_BINARY};
 
 /// Returns the bytes of the running `libil2cpp`/`GameAssembly` binary, as
 /// currently mapped in this process's own memory - used for pattern
@@ -33,7 +33,7 @@ fn get_il2cpp_bytes() -> &'static [u8] {
 
 /// Initialize xref-based GC function resolution for libil2cpp. This should
 /// be called once at the start of the program, before any other libil2cpp
-/// functions that need GC allocation (e.g. [`crate::GcAllocator`]) are used.
+/// functions that need GC allocation (e.g. `libil2cpp::GcAllocator`) are used.
 pub fn xref_init() {
     GcFunctions::init(get_il2cpp_bytes());
 }

@@ -104,11 +104,10 @@ compile_error!("mono isn't a version, enable mono_v6 or mono_v5");
         feature = "il2cpp_v29",
         feature = "il2cpp_v24",
         feature = "unity2018",
-        feature = "bindgen",
         feature = "xref"
     )
 ))]
-compile_error!("Mono cannot be combined with an IL2CPP version, bindgen or xref");
+compile_error!("Mono cannot be combined with an IL2CPP version or xref");
 
 #[cfg(all(
     feature = "il2cpp_v39",
@@ -153,8 +152,6 @@ mod object;
 mod property_info;
 mod ranked_array;
 mod valuetype;
-#[cfg(feature = "xref")]
-mod xref;
 
 mod gc_alloc;
 
@@ -210,7 +207,7 @@ pub use unity::{GcTracked, UnityObject};
 pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 
 #[cfg(feature = "xref")]
-pub use xref::xref_init;
+pub use raw::xref_init;
 
 pub use crate::gc_alloc::*;
 pub use gc::{CastError, Gc, NonNullGc, write_barrier};

@@ -48,7 +48,7 @@ Feature gaps found by comparing against the current upstream
       Turned out `il2cpp_thread_attach`/`_detach`/`_current` were only
       extern declarations in the bindgen struct files, not actually wired
       up for dynamic dispatch - had to add them to the `il2cpp_functions!`
-      macro block in `raw/functions.rs` first (the TODO here was wrong
+      macro block in `libil2cpp-api/src/functions.rs` first (the TODO here was wrong
       about them already being bound). `attach`/`attached_invoke`/
       `spawn_attached` aren't unit-tested - they're real FFI calls needing
       a live, initialized il2cpp runtime, the same boundary

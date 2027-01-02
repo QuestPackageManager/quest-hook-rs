@@ -91,7 +91,10 @@ pub fn find_unique_pattern(
     let &first = matches.first().ok_or(FindPatternError::NotFound)?;
 
     if matches.len() > 1 {
-        debug!("multiple sig scan matches for \"{label}\"");
+        #[cfg(feature = "trace")]
+        tracing::debug!("multiple sig scan matches for \"{label}\"");
+        #[cfg(not(feature = "trace"))]
+        let _ = label;
     }
 
     Ok(first)

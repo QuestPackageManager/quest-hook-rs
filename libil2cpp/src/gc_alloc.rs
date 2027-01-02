@@ -7,12 +7,8 @@ use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
 use std::sync::Arc;
 
-#[cfg(not(feature = "mono"))]
-use crate::Il2CppObject;
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-#[cfg(not(feature = "mono"))]
-use crate::write_barrier;
-use crate::{CastError, Gc, NonNullGc, RefType};
+use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -159,17 +155,11 @@ where
     handle: NonNullGc<T>,
     // The `Arc` is outside the `GcBox`, as cloning an `Arc` which is itself in
     // a custom allocator needs the unstable `AllocatorClone`
-    root: Arc<Root>,
+    #[cfg(not(feature = "mono"))]
+    root: Arc<GcBox<NonNullGc<Il2CppObject>>>,
+    #[cfg(feature = "mono")]
+    root: Arc<crate::raw::GcHandle>,
 }
-
-/// Memory which the GC finds the object in
-#[cfg(not(feature = "mono"))]
-type Root = GcBox<NonNullGc<Il2CppObject>>;
-
-/// A handle that keeps an object alive, as not every Mono has functions to
-/// allocate memory which its GC looks at
-#[cfg(feature = "mono")]
-type Root = mono_api::GcHandle;
 
 impl<T> SafePtr<T>
 where
@@ -192,17 +182,14 @@ where
                 Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
             // An incremental collection which is already under way won't look at
             // the new root again unless it is told about the write
-            write_barrier(&mut *root);
+            crate::write_barrier(&mut *root);
             root
         };
-        #[cfg(feature = "mono")]
         // SAFETY: the object is valid, as `handle` is never null
+        #[cfg(feature = "mono")]
         let root = unsafe {
-            Root::new(
-                std::ptr::from_ref(handle.as_object_unchecked())
-                    .cast_mut()
-                    .cast(),
-            )
+            let object: *const Il2CppObject = handle.as_object_unchecked();
+            crate::raw::GcHandle::new(object.cast_mut().cast())
         };
 
         Self {
