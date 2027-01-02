@@ -1,6 +1,6 @@
 # `quest_hook`
 
-A library for writing (mostly) memory safe mods for Unity il2cpp games
+A library for writing (mostly) memory safe mods for Unity il2cpp and Mono games
 
 [![Docs](https://img.shields.io/github/workflow/status/StackDoubleFlow/quest-hook-rs/Docs?color=blue&label=docs&style=for-the-badge)](https://stackdoubleflow.github.io/quest-hook-rs/quest_hook/) [![Tests](https://img.shields.io/github/workflow/status/StackDoubleFlow/quest-hook-rs/Tests?label=tests&style=for-the-badge)](https://github.com/StackDoubleFlow/quest-hook-rs/actions/workflows/tests.yml)
 
@@ -18,8 +18,17 @@ Despite its name and initial target and scope, this library supports modding mos
 | `il2cpp_v24`   | Unity 2018     |
 | `unity2018`    | Unity 2018 (legacy alias) |
 
-Exactly one version feature must be enabled. The default is `il2cpp_v31`.
+Exactly one version feature must be enabled, or [one for Mono](#mono). The default is `il2cpp_v31`.
 `il2cpp_v29` and `il2cpp_v39` always generate bindings; to use either, disable default features first.
+
+### Mono
+
+Games built with Mono instead of il2cpp work too, with one of these in place of an il2cpp version. See [Mono games](#mono-games).
+
+| Cargo feature | Unity version |
+|---------------|---------------|
+| `mono_v6`     | Unity 2021.3+ (Mono 6.13) |
+| `mono_v5`     | Unity 2018.4–2020.3 (Mono 5.11) |
 
 ### Unity versions
 
@@ -65,6 +74,29 @@ A nightly toolchain can be pinned project-wide with a `rust-toolchain.toml`:
 channel = "nightly"
 ```
 
+### Mono games
+
+Mods for Mono games run next to C# ones, with a loader such as BepInEx or BSIPA. The API is the same, with Mono's classes behind names such as `Il2CppClass`.
+
+```toml
+[dependencies]
+quest_hook = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", default-features = false, features = ["mono_v6", "util", "cache"] }
+```
+
+This library doesn't load the mod. Something in the game has to load the native library and call its functions on a thread which is attached to Mono, for example [scotland2_mono](https://github.com/QuestPackageManager/scotland2_mono).
+
+Hooks need a [backend](#hook-backends) that hooks C# methods, such as with the MonoMod that the C# loader already has. They can then share a method with Harmony patches, and C# exceptions pass through them. [The mod implements it](./docs/mono.md#a-backend-for-scotland2_mono) with what its loader offers.
+
+Replacing the compiled code of a method, as `Retour` does, also works on Mono, but it isn't guaranteed to be safe and can break. Structs can arrive wrong, and exceptions can skip `catch` blocks and Rust destructors. That's why this library doesn't have `Retour`, `InlineHook` and `Flamingo` with `mono`. [`docs/mono.md`](./docs/mono.md#replacing-the-machine-code) has the details, if you want to implement such a backend yourself.
+
+What else is different:
+
+- **Fields of classes can be in another order.** Mono puts the fields with references first, then the others, unless the class has `[StructLayout(LayoutKind.Sequential)]`. This only matters for classes that declare a reference after another field. A `#[repr(C)]` struct for such a class has to follow that, or only have the header and use `load` and `store`, which look the field up. C# structs keep their order.
+- Generic methods and classes can only be hooked if none of the type arguments are reference types. MonoMod 25 doesn't allow any. BepInEx 6.0.0-be.794 has MonoMod 22, which does.
+- `GcAllocator::new` can fail on Windows, where most versions of Unity don't export what it needs. It is searched for in the code of 64-bit games, which works with the tested versions, from 2018.4 to 6000.3. `SafePtr` works everywhere.
+
+This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game. On Windows, only `GcAllocator`, `SafePtr`, `Il2CppList` and the vtable lookups were, with versions from 2018.4 to 6000.3. [`docs/mono.md`](./docs/mono.md) has the details.
+
 ## Example
 
 ```rust
@@ -98,7 +130,7 @@ pub extern "C" fn load() {
 
 ### Hook backends
 
-A mod has to choose what makes its hooks, with `hook_backend::set_backend`, before it installs the first one. There is no default: without a backend, `install` returns `HookInstallError::BackendUnavailable`. The `inline_hook`, `flamingo` and `retour` features add backends to choose from, and you can implement the `HookBackend` trait for any other library. See [`hook_backend`](./hook_backend/).
+A mod has to choose what makes its hooks, with `hook_backend::set_backend`, before it installs the first one. There is no default: without a backend, `install` returns `HookInstallError::BackendUnavailable`. The `inline_hook`, `flamingo` and `retour` features add backends to choose from, and you can implement the `HookBackend` trait for any other library. With `mono`, the mod always implements it itself. See [`hook_backend`](./hook_backend/).
 
 See the [`examples/`](./examples/) directory for more complete examples including custom il2cpp types.
 
@@ -213,13 +245,15 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `il2cpp_v29` | | Target il2cpp from Unity 2019–2020. Enables `bindgen` |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
+| `mono_v6` | | Target the Mono of Unity 2021.3+. Can't be combined with an il2cpp version or `xref` |
+| `mono_v5` | | Target the Mono of Unity 2018.4–2020.3. The same applies |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
 | `inline_hook` | ✓ | Adds the `InlineHook` backend for Android, a vendored inline-hook library |
 | `flamingo` | | Adds the `Flamingo` backend for Android `AArch64`, the Flamingo native hooking library |
 | `flamingo_link` | ✓ | With `flamingo`, restores `libflamingo.so` with QPM2 and links it. Without it, the mod has to link the library itself |
 | `retour` | ✓ | Adds the `Retour` backend for Windows/Linux/macOS, the `retour` crate |
-| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2 |
+| `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2, or for Mono from [`MONO_SOURCE_DIR`](./mono-api/README.md) |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | | `tracing` instrumentation inside the library internals |
 
@@ -227,7 +261,9 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 
 | Crate | Description |
 |-------|-------------|
-| [`libil2cpp`](./libil2cpp/) | Safe wrappers and raw bindings for Unity's libil2cpp |
+| [`libil2cpp`](./libil2cpp/) | Safe wrappers for Unity's libil2cpp |
+| [`libil2cpp-api`](./libil2cpp-api/) | Raw bindings to libil2cpp, and what else is specific to it |
+| [`mono-api`](./mono-api/) | The same for Unity's Mono, with minimal bindings |
 | [`hook_backend`](./hook_backend/) | What makes the hooks: a trait for backends, and some to choose from |
 | [`proc_macros`](./proc_macros/) | The `#[hook]` macro and other derive helpers |
 | [`quest_build_helper`](./quest_build_helper/) | Build-script utilities for Quest mod projects |

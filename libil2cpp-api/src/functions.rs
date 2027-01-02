@@ -2,7 +2,8 @@
 
 use libloading::{Library, Symbol};
 use quest_hook_proc_macros::il2cpp_functions;
-use std::ffi::c_void;
+use std::borrow::Cow;
+use std::ffi::{CStr, c_void};
 use std::os::raw::c_char;
 use std::sync::{LazyLock, OnceLock};
 
@@ -83,7 +84,7 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
     #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
     pub fn gc_wbarrier_set_field(obj: *mut Il2CppObject, target: *mut *mut c_void, object: *mut c_void);
     // Exported directly on IL2CPP v29 and later. On Unity 2018 and IL2CPP v24 it
-    // has to be found by xref instead (see `crate::raw::GcFunctions`).
+    // has to be found by xref instead (see `GcFunctions`).
     #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
     pub fn gc_alloc_fixed(size: usize) -> *mut c_void;
 }
@@ -95,9 +96,57 @@ il2cpp_functions! { pub IL2CPP_BINARY =>
 /// rather than a callable wrapper - it's meant for xref use, where a known
 /// symbol is used as a disassembly starting point to locate a function that
 /// isn't itself exported.
-#[allow(unused)]
-pub(crate) fn symbol_addr(name: &[u8]) -> Option<usize> {
+pub fn symbol_addr(name: &[u8]) -> Option<usize> {
     unsafe { LIBIL2CPP.get::<*const ()>(name) }
         .ok()
         .map(|sym| *sym as usize)
+}
+
+/// Images of all loaded assemblies, in the order they were loaded
+pub fn images() -> Vec<&'static Il2CppImage> {
+    let mut count = 0;
+    // SAFETY: il2cpp returns a pointer to as many assemblies as it says
+    let assemblies = unsafe {
+        let first = domain_get_assemblies(domain_get(), &mut count);
+        std::slice::from_raw_parts(first, count)
+    };
+    assemblies
+        .iter()
+        // For some reason, an assembly might not have an image
+        .filter_map(|assembly| unsafe { assembly_get_image(assembly) })
+        .collect()
+}
+
+/// Name of the type
+pub fn type_name(ty: &Il2CppType) -> Cow<'_, str> {
+    // SAFETY: il2cpp returns a C string, which it never frees
+    unsafe {
+        let name = type_get_name(ty);
+        assert!(!name.is_null());
+        CStr::from_ptr(name).to_string_lossy()
+    }
+}
+
+/// `Namespace.Class: message` of the exception and each of its inner ones
+pub fn exception_text(exception: &Il2CppException) -> String {
+    // SAFETY: the buffer has the size that is passed with it, here and below
+    format_with(|buf, len| unsafe { format_exception(exception, buf, len) })
+}
+
+/// Where the exception was thrown, or empty if it wasn't yet
+pub fn exception_stack_trace(exception: &Il2CppException) -> String {
+    format_with(|buf, len| unsafe { format_stack_trace(exception, buf, len) })
+}
+
+/// Reads a string which `write` puts in the buffer it is given
+fn format_with(write: impl FnOnce(*mut c_char, i32)) -> String {
+    const BUF_SIZE: usize = 4096;
+    let mut buf = [0u8; BUF_SIZE];
+    // il2cpp copies with `strncpy`, which doesn't terminate a string as long as
+    // the buffer, so the last byte is kept as the terminator
+    write(buf.as_mut_ptr().cast(), BUF_SIZE as i32 - 1);
+    CStr::from_bytes_until_nul(&buf)
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
 }

@@ -616,13 +616,23 @@ impl Metadata {
 
         let hook_name_str = self.hook_name().to_string();
 
+        let call = quote! {
+            let r = inner(#this_arg #(#params_args)*);
+            ::quest_hook::libil2cpp::Return::into_actual(r)
+        };
+        // `inner` is unsafe if the hook is, and the closure isn't part of the
+        // outer function's body
+        let call = match unsafety {
+            Some(_) => quote!(unsafe { #call }),
+            None => call,
+        };
+
         quote! {
             #[inline(never)]
             pub #unsafety extern "C-unwind" fn #name(#this_param #(#params_params)*) -> #return_ty {
-                let _abort_on_panic = ::quest_hook::AbortOnPanic::new(#hook_name_str);
                 #inner_fn
-                let r = inner(#this_arg #(#params_args)*);
-                ::quest_hook::libil2cpp::Return::into_actual(r)
+                #[allow(unused_unsafe)]
+                ::quest_hook::runtime::run_hook(#hook_name_str, move || { #call })
             }
         }
     }
@@ -732,7 +742,7 @@ impl Metadata {
         let params_ty = self.actual_params_ty().map(|t| quote!(#t,));
         let return_ty = self.actual_return_ty();
 
-        quote!(extern "C-unwind" fn(#this_ty #(#params_ty)*) -> #return_ty)
+        quote!(extern "C-unwind" fn(#this_ty #(#params_ty)*) -> ::std::mem::MaybeUninit<#return_ty>)
     }
 
     fn original_fn(&self) -> TokenStream2 {
@@ -767,6 +777,7 @@ impl Metadata {
                 let original = unsafe { transmute::<*const (), #original_ty>(ptr) };
 
                 let r = original(#this_arg #(#params_args)*);
+                let r = unsafe { ::quest_hook::runtime::original_result(r) };
                 ::quest_hook::libil2cpp::Return::from_actual(r)
             }
         }

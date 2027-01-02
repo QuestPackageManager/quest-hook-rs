@@ -30,3 +30,6 @@ flamingo = ["dep:flamingo_rs"]
 flamingo_link = ["flamingo_rs?/link"]
 # `Retour`: retour, on non-Android targets
 retour = ["dep:retour"]
+# Hook C# methods of Unity's Mono. The mod has to implement `HookBackend` for it,
+# as none of the above is guaranteed to be safe there
+mono = []

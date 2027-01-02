@@ -11,7 +11,7 @@ This crate is the core of `quest_hook`. It provides typed access to il2cpp objec
 libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git" }
 ```
 
-You **must** enable exactly one il2cpp version feature:
+You **must** enable exactly one il2cpp version feature, or `mono_v6` or `mono_v5` for games that use Mono instead:
 
 ```toml
 [dependencies]
@@ -27,7 +27,9 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `il2cpp_v29` | il2cpp from Unity 2019–2020. Enables `bindgen`. |
 | `il2cpp_v24` | il2cpp from Unity 2018 |
 | `unity2018` | Unity 2018 (legacy alias for `il2cpp_v24`) |
-| `bindgen` | Generate bindings for v29, v31, or v39 from headers restored with QPM2 (recommended) |
+| `mono_v6` | Mono of Unity 2021.3+, see [Mono games](../README.md#mono-games) |
+| `mono_v5` | Mono of Unity 2018.4–2020.3 |
+| `bindgen` | Generate bindings for v29, v31, or v39 from headers restored with QPM2 (recommended), or for Mono from [`MONO_SOURCE_DIR`](../mono-api/README.md) |
 | `cache` | Cache class and method lookups for faster repeated access |
 | `serde` | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | `tracing` instrumentation inside library internals |
@@ -136,5 +138,5 @@ libil2cpp/
 │   ├── unity.rs          # UnityObject, GcTracked
 │   ├── valuetype.rs      # ValueType helpers
 │   ├── typecheck/        # Argument/Parameter/Return type checking
-│   └── raw/              # Raw C types and dynamically loaded functions
+│   └── raw/              # Re-exports `libil2cpp-api` or `mono-api`, plus boxing helpers
 ```

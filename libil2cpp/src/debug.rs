@@ -16,16 +16,8 @@ use crate::{Il2CppClass, WrapRaw, raw};
 ///
 /// <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/debug.cpp#L306-L373>
 pub fn classes(prefix: Option<&str>) -> impl Iterator<Item = &'static Il2CppClass> + '_ {
-    let domain = unsafe { raw::domain_get() };
-    let mut assemblies_count = 0;
-    let assemblies = unsafe {
-        let first = raw::domain_get_assemblies(domain, &mut assemblies_count);
-        std::slice::from_raw_parts(first, assemblies_count)
-    };
-
-    assemblies
-        .iter()
-        .filter_map(|assembly| unsafe { raw::assembly_get_image(assembly) })
+    raw::images()
+        .into_iter()
         .flat_map(|image| {
             let count = unsafe { raw::image_get_class_count(image) };
             (0..count).filter_map(move |i| unsafe { raw::image_get_class(image, i) })

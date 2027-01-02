@@ -31,5 +31,5 @@ impl fmt::Display for ParameterInfo {
 }
 
 unsafe impl WrapRaw for ParameterInfo {
-    type Raw = raw::Il2CppType;
+    type Raw = raw::ParameterInfo;
 }

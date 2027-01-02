@@ -1,29 +1,21 @@
 //! Raw il2cpp types and functions
 //!
-//! This module contains raw C types defined in libil2cpp and raw C functions
-//! dynamically loaded from libil2cpp.so.
+//! This module contains the raw C types and functions of il2cpp, or stand-ins
+//! for them with the `mono` feature, and helpers to convert between those and
+//! the safe wrappers.
+//!
+//! They come from `libil2cpp-api` or `mono-api`, which have the same items as
+//! far as this crate needs them. What differs between the runtimes belongs
+//! there.
 
-mod functions;
-mod gc;
+#[cfg(not(feature = "mono"))]
+use libil2cpp_api as api;
+#[cfg(feature = "mono")]
+use mono_api::il2cpp as api;
 
-#[cfg(not(feature = "bindgen"))]
-#[cfg_attr(feature = "il2cpp_v31", path = "types_v31/mod.rs")]
-#[cfg_attr(feature = "il2cpp_v24", path = "types_v24.rs")]
-#[cfg_attr(feature = "unity2018", path = "types_2018.rs")]
-mod types;
+pub use api::*;
 
-#[cfg(feature = "bindgen")]
-#[path = "bindgen.rs"]
-mod types;
-
-pub use functions::*;
-pub use gc::*;
-pub use types::*;
-
-use std::{
-    ffi::c_void,
-    mem::{size_of, transmute},
-};
+use std::{ffi::c_void, mem::size_of};
 
 use crate::{BoxedValue, Gc, ValueType};
 
@@ -79,7 +71,7 @@ pub unsafe trait WrapRaw: Sized {
     /// in a valid state.
     #[inline]
     unsafe fn wrap_ptr<'a>(ptr: *const Self::Raw) -> Option<&'a Self> {
-        unsafe { transmute(ptr) }
+        unsafe { ptr.cast::<Self>().as_ref() }
     }
 
     /// Wraps a mut pointer to the raw il2cpp type
@@ -90,8 +82,26 @@ pub unsafe trait WrapRaw: Sized {
     /// must be in a valid state.
     #[inline]
     unsafe fn wrap_ptr_mut<'a>(ptr: *mut Self::Raw) -> Option<&'a mut Self> {
-        unsafe { transmute(ptr) }
+        unsafe { ptr.cast::<Self>().as_mut() }
     }
+}
+
+/// Wraps each item of a slice
+///
+/// # Safety
+/// The items must be in a valid state.
+pub(crate) unsafe fn wrap_slice<T: WrapRaw>(raw: &[T::Raw]) -> &[T] {
+    // SAFETY: wrappers have the same representation as what they wrap
+    unsafe { std::slice::from_raw_parts(raw.as_ptr().cast(), raw.len()) }
+}
+
+/// Wraps what each item of a slice refers to
+///
+/// # Safety
+/// What the items refer to must be in a valid state.
+pub(crate) unsafe fn wrap_refs<'a, T: WrapRaw>(raw: &'a [&'static T::Raw]) -> &'a [&'static T] {
+    // SAFETY: wrappers have the same representation as what they wrap
+    unsafe { std::slice::from_raw_parts(raw.as_ptr().cast(), raw.len()) }
 }
 
 /// Unboxes a value type stored as an [`Il2CppObject`]
@@ -127,7 +137,7 @@ pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
     );
     // TODO: WrapRaw for T?
     let object = unsafe {
-        functions::value_box(
+        value_box(
             T::class().raw() as *const Il2CppClass as *mut Il2CppClass,
             (this as *const T).cast::<c_void>(),
         )
@@ -150,66 +160,11 @@ pub unsafe fn value_box_alloc<T: ValueType>(this: &T) -> Gc<BoxedValue<T>> {
 #[inline]
 pub unsafe fn fake_value_box<T: ValueType>(this: &T) -> *mut Il2CppObject {
     // https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/shared/types.hpp#L227-L228
-    // Real boxing by necessity copies the struct into the boxed object, in addition
-    // to having higher overhead, so modifications would have to be copied back
-    // to the original object
+    // Real boxing by necessity copies the struct into the boxed object, in
+    // addition to having higher overhead, so modifications would have to be
+    // copied back to the original object
     let address = this as *const T as usize;
     (address - size_of::<Il2CppObject>()) as *mut Il2CppObject
-}
-
-/// A generic parameter's own metadata entry - matches
-/// `vm/GlobalMetadataFileInternals.h`'s `Il2CppGenericParameter` exactly
-/// (`ownerIndex: GenericContainerIndex`, `nameIndex: StringIndex`,
-/// `constraintsStart: GenericParameterConstraintIndex`,
-/// `constraintsCount: int16_t`, `num: uint16_t`, `flags: uint16_t`). On
-/// `il2cpp_v29`/`il2cpp_v31`, this is what `Il2CppType`'s
-/// `genericParameterHandle` union member points to: il2cpp mmaps its global
-/// metadata file directly into the process and hands out pointers straight
-/// into that mapping, so this struct's layout mirrors the file format
-/// exactly rather than some separately-materialized runtime representation -
-/// see
-/// [`Il2CppType::generic_parameter_index`](crate::Il2CppType::generic_parameter_index).
-///
-/// With the `bindgen` feature, this is instead generated directly from that
-/// header (added to `wrapper.h`), which is the same layout by construction;
-/// this hand-written copy only backs the vendored, pre-generated `types_v31`
-/// used when `bindgen` is off. `types_v24` and `types_2018` have their own.
-#[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
-#[repr(C)]
-#[allow(missing_docs)]
-pub struct Il2CppGenericParameter {
-    pub owner_index: i32,
-    pub name_index: i32,
-    pub constraints_start: i16,
-    pub constraints_count: i16,
-    /// This parameter's 0-based position in its owner's parameter list -
-    /// e.g. for `Foo<T, U>`, `T`'s `num` is 0 and `U`'s is 1.
-    pub num: u16,
-    pub flags: u16,
-}
-
-/// A generic container's own metadata entry - matches
-/// `vm/GlobalMetadataFileInternals.h`'s `Il2CppGenericContainer` exactly
-/// (`ownerIndex: i32`, `type_argc: i32`, `is_method: i32`,
-/// `genericParameterStart: GenericParameterIndex`). On `il2cpp_v29`/
-/// `il2cpp_v31`, a generic (non-inflated) [`MethodInfo`]'s
-/// `genericContainerHandle` union member points directly at one of these in
-/// the mmap'd global metadata file, the same way `Il2CppType`'s
-/// `genericParameterHandle` points at an [`Il2CppGenericParameter`] - see
-/// [`MethodInfo::generic_parameter_count`](crate::MethodInfo::generic_parameter_count).
-///
-/// With the `bindgen` feature, this is instead generated directly from that
-/// header, which is the same layout by construction; this hand-written copy
-/// only backs the vendored, pre-generated `types_v31` used when `bindgen` is
-/// off. `types_v24` and `types_2018` have their own.
-#[cfg(all(feature = "il2cpp_v31", not(feature = "bindgen")))]
-#[repr(C)]
-#[allow(missing_docs)]
-pub struct Il2CppGenericContainer {
-    pub owner_index: i32,
-    pub type_argc: i32,
-    pub is_method: i32,
-    pub generic_parameter_start: i32,
 }
 
 #[cfg(test)]

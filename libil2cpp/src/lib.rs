@@ -80,16 +80,34 @@
 #![allow(clippy::single_component_path_imports)]
 #![allow(clippy::needless_continue)]
 
-//! Wrappers and raw bindings for Unity's libil2cpp
+//! Wrappers and raw bindings for Unity's libil2cpp, or for its Mono with the
+//! `mono_v6` or `mono_v5` feature
 
 #[cfg(not(any(
     feature = "il2cpp_v39",
     feature = "il2cpp_v31",
     feature = "il2cpp_v29",
     feature = "il2cpp_v24",
-    feature = "unity2018"
+    feature = "unity2018",
+    feature = "mono"
 )))]
 compile_error!("No Unity version selected");
+
+#[cfg(all(feature = "mono", not(any(feature = "mono_v6", feature = "mono_v5"))))]
+compile_error!("mono isn't a version, enable mono_v6 or mono_v5");
+
+#[cfg(all(
+    feature = "mono",
+    any(
+        feature = "il2cpp_v39",
+        feature = "il2cpp_v31",
+        feature = "il2cpp_v29",
+        feature = "il2cpp_v24",
+        feature = "unity2018",
+        feature = "xref"
+    )
+))]
+compile_error!("Mono cannot be combined with an IL2CPP version or xref");
 
 #[cfg(all(
     feature = "il2cpp_v39",
@@ -134,8 +152,6 @@ mod object;
 mod property_info;
 mod ranked_array;
 mod valuetype;
-#[cfg(feature = "xref")]
-mod xref;
 
 mod gc_alloc;
 
@@ -144,7 +160,12 @@ mod gc_alloc;
     path = "parameter_info.rs"
 )]
 #[cfg_attr(
-    any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"),
+    any(
+        feature = "il2cpp_v29",
+        feature = "il2cpp_v31",
+        feature = "il2cpp_v39",
+        feature = "mono"
+    ),
     path = "parameter_info_stub.rs"
 )]
 mod parameter_info;
@@ -186,7 +207,7 @@ pub use unity::{GcTracked, UnityObject};
 pub use valuetype::{BoxedValue, ValueType, ValueTypePadding};
 
 #[cfg(feature = "xref")]
-pub use xref::xref_init;
+pub use raw::xref_init;
 
 pub use crate::gc_alloc::*;
 pub use gc::{CastError, Gc, NonNullGc, write_barrier};

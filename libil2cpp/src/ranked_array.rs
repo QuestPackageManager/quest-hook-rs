@@ -13,8 +13,10 @@ pub struct RankedArray<T: Type, const RANK: u32>(Il2CppArray<T>);
 
 impl<T: Type, const RANK: u32> RankedArray<T, RANK> {
     /// Total number of elements across all dimensions.
+    // The lengths have 32 bits on Mono, here and below
+    #[allow(clippy::unnecessary_cast)]
     pub fn len(&self) -> usize {
-        self.raw().max_length
+        self.raw().max_length as usize
     }
 
     /// Whether any dimension is empty.
@@ -36,6 +38,7 @@ impl<T: Type, const RANK: u32> RankedArray<T, RANK> {
 
     /// Converts managed indices to a zero-based, row-major element offset.
     /// Returns `None` for an invalid shape or out-of-bounds indices.
+    #[allow(clippy::unnecessary_cast)]
     pub fn linear_index(&self, indices: &[i32]) -> Option<usize> {
         let bounds = self.bounds()?;
         if indices.len() != bounds.len() {
@@ -45,11 +48,12 @@ impl<T: Type, const RANK: u32> RankedArray<T, RANK> {
         let mut offset = 0usize;
         for (&index, bound) in indices.iter().zip(bounds) {
             let relative = usize::try_from(i64::from(index) - i64::from(bound.lower_bound)).ok()?;
-            if relative >= bound.length {
+            let bound_len = bound.length as usize;
+            if relative >= bound_len {
                 return None;
             }
-            length = length.checked_mul(bound.length)?;
-            offset = offset.checked_mul(bound.length)?.checked_add(relative)?;
+            length = length.checked_mul(bound_len)?;
+            offset = offset.checked_mul(bound_len)?.checked_add(relative)?;
         }
         (length == self.len()).then_some(offset)
     }
@@ -168,7 +172,7 @@ unsafe impl<T: Type, const RANK: u32> Type for RankedArray<T, RANK> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use super::*;
 

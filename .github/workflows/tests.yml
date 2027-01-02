@@ -35,7 +35,7 @@ jobs:
 
       - uses: Fernthedev/qpm-action@v2
         with:
-          package_path: libil2cpp/qpm/v31
+          package_path: libil2cpp-api/qpm/v31
           restore: false
 
       - name: Build v39 bindings
@@ -61,6 +61,84 @@ jobs:
         with:
           command: fmt
           args: --all -- --check
+
+  tests-mono:
+    name: Mono Tests
+    runs-on: ubuntu-24.04
+    env:
+      QUEST_HOOK_TEST_MONO: /usr/lib/libmonoboehm-2.0.so.1
+      features: --no-default-features --features=mono_v6,util,cache
+      scotland2_mono: 00d27763f8fb21a59ad6638b9cc9effbc5622771
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rs/toolchain@v1
+        with:
+          toolchain: nightly-2026-08-13
+          target: x86_64-pc-windows-gnu
+          profile: minimal
+          override: true
+          components: clippy
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/
+            target/
+          key: tests-mono-${{ hashFiles('**/Cargo.toml') }}
+
+      # Unity's Mono is a fork of this one, with the same garbage collector
+      - name: Install Mono
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mono-devel libmonoboehm-2.0-1
+
+      - name: Download MonoMod
+        run: |
+          tests/fetch_monomod.sh 22 "$RUNNER_TEMP/monomod22"
+          tests/fetch_monomod.sh 25 "$RUNNER_TEMP/monomod25"
+
+      # TODO: download a release instead, once one newer than 1.0.1 has
+      # `modloader_mono_hook_take_exception`
+      - name: Cache scotland2_mono
+        id: scotland2
+        uses: actions/cache@v4
+        with:
+          path: ~/scotland2
+          key: scotland2-mono-${{ env.scotland2_mono }}
+
+      - name: Build scotland2_mono
+        if: steps.scotland2.outputs.cache-hit != 'true'
+        run: docker build --output ~/scotland2 "https://github.com/QuestPackageManager/scotland2_mono.git#$scotland2_mono"
+
+      - name: Extract scotland2_mono
+        run: unzip -q ~/scotland2/scotland2-bepinex.mono-linux-x64.zip -d "$RUNNER_TEMP/scotland2"
+
+      - name: Run tests
+        run: cargo test -p libil2cpp -p mono-api --features mono_v6,cache
+
+      # the layout of methods depends on the version
+      - name: Run tests of the other version
+        run: cargo test -p mono-api --features mono_v5
+
+      - name: Run hook tests with MonoMod 22
+        run: cargo test -p quest_hook -p hook_backend ${{ env.features }}
+        env:
+          QUEST_HOOK_TEST_MONOMOD: ${{ runner.temp }}/monomod22
+          QUEST_HOOK_TEST_SCOTLAND2: ${{ runner.temp }}/scotland2
+
+      - name: Run hook tests with MonoMod 25
+        run: cargo test -p quest_hook ${{ env.features }} --test mono_hooks
+        env:
+          QUEST_HOOK_TEST_MONOMOD: ${{ runner.temp }}/monomod25
+          QUEST_HOOK_TEST_SCOTLAND2: ${{ runner.temp }}/scotland2
+
+      # libil2cpp-api can't be built without an il2cpp version
+      - name: Check for clippy warnings
+        run: cargo clippy --workspace --exclude libil2cpp-api --examples --tests ${{ env.features }} -- -D warnings
+
+      - name: Check Windows
+        run: |
+          cargo check -p quest_hook ${{ env.features }} --target x86_64-pc-windows-gnu
+          cargo check -p quest_hook --no-default-features --features=mono_v5,util,cache --target x86_64-pc-windows-gnu
 
   tests-android:
     name: Android Tests
@@ -109,7 +187,7 @@ jobs:
 
       - uses: Fernthedev/qpm-action@v2
         with:
-          package_path: libil2cpp/qpm/v31
+          package_path: libil2cpp-api/qpm/v31
           restore: false
 
       # --no-default-features so the default il2cpp_v31 doesn't stack with

@@ -8,7 +8,7 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType, write_barrier};
+use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -16,8 +16,9 @@ use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType, write_barrier};
 ///
 /// The GC finds references stored in this memory, but it isn't told when they
 /// are written. After storing any in a [`GcBox`], [`GcVec`] or [`GcHashMap`],
-/// call [`write_barrier`] on what was written, or an incremental collection can
-/// free the objects they refer to. [`SafePtr`] does so itself.
+/// call [`write_barrier`](crate::write_barrier) on what was written, or an
+/// incremental collection can free the objects they refer to. [`SafePtr`] does
+/// so itself.
 ///
 /// This has no size, so a [`GcBox`] is as large as a [`Box`].
 #[derive(Clone, Copy, Debug)]
@@ -28,7 +29,11 @@ impl GcAllocator {
     ///
     /// On Unity 2018 (`il2cpp_v24`) this fails unless the `xref` feature is
     /// enabled and `xref_init` has been called. Later versions export the GC
-    /// functions, and it always succeeds
+    /// functions, and it always succeeds.
+    ///
+    /// Most versions of Unity's Mono don't export them on Windows, where they
+    /// are searched for in the code of 64-bit games. This fails if they aren't
+    /// found. [`SafePtr`] doesn't need them on Mono
     pub fn new() -> Result<Self, String> {
         let gc_functions = GcFunctions::get().ok_or("GC functions not initialized")?;
         gc_functions
@@ -150,7 +155,10 @@ where
     handle: NonNullGc<T>,
     // The `Arc` is outside the `GcBox`, as cloning an `Arc` which is itself in
     // a custom allocator needs the unstable `AllocatorClone`
+    #[cfg(not(feature = "mono"))]
     root: Arc<GcBox<NonNullGc<Il2CppObject>>>,
+    #[cfg(feature = "mono")]
+    root: Arc<crate::raw::GcHandle>,
 }
 
 impl<T> SafePtr<T>
@@ -166,12 +174,23 @@ where
     where
         Ptr: Into<NonNullGc<T>>,
     {
-        let allocator = GcAllocator::new().expect("GcAllocator not initialized");
         let handle = ptr.into();
-        let mut root = Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
-        // An incremental collection which is already under way won't look at
-        // the new root again unless it is told about the write
-        write_barrier(&mut *root);
+        #[cfg(not(feature = "mono"))]
+        let root = {
+            let allocator = GcAllocator::new().expect("GcAllocator not initialized");
+            let mut root =
+                Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
+            // An incremental collection which is already under way won't look at
+            // the new root again unless it is told about the write
+            crate::write_barrier(&mut *root);
+            root
+        };
+        // SAFETY: the object is valid, as `handle` is never null
+        #[cfg(feature = "mono")]
+        let root = unsafe {
+            let object: *const Il2CppObject = handle.as_object_unchecked();
+            crate::raw::GcHandle::new(object.cast_mut().cast())
+        };
 
         Self {
             handle,
@@ -321,7 +340,7 @@ where
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 // See the matching comment in gc.rs's test module - the `unimplemented!()`
 // bodies below are deliberate stand-ins, not oversights.
 #[allow(clippy::unimplemented)]

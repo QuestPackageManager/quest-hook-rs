@@ -1,5 +1,5 @@
 use std::any::Any;
-use std::ffi::{CStr, CString, c_char};
+use std::ffi::CString;
 use std::fmt::{self, Debug, Display, Formatter};
 use std::ops::{Deref, DerefMut};
 
@@ -49,7 +49,7 @@ impl Il2CppException {
 
     /// Inner exception
     pub fn inner_exception(&self) -> Option<&Self> {
-        unsafe { Self::wrap_ptr(self.raw().inner_ex) }
+        unsafe { Self::wrap_ptr(self.raw().inner_ex.cast()) }
     }
 
     /// Iterator over the inner exceptions, starting with the exception itself
@@ -63,7 +63,7 @@ impl Il2CppException {
     ///
     /// It is cut off if it's very long
     pub fn stack_trace(&self) -> String {
-        format_with(|buf, len| unsafe { raw::format_stack_trace(self.raw(), buf, len) })
+        raw::exception_stack_trace(self.raw())
     }
 
     /// Exception source
@@ -80,8 +80,21 @@ impl Il2CppException {
     /// cross a [`catch_unwind`](std::panic::catch_unwind), which aborts on a
     /// foreign exception, or an `extern "C"` function, and requires the
     /// `unwind` panic strategy
+    ///
+    /// On Mono, this is a Rust unwind up to the `#[hook]`, which throws the
+    /// exception to C# once no destructors are left to run. It may cross a
+    /// `catch_unwind`, but then has to be resumed. Outside of a hook it is up
+    /// to you to catch it before it reaches C#, with `from_unwind`
     pub unsafe fn throw(&self) -> ! {
         unsafe { raw::raise_exception(self.raw()) }
+    }
+
+    /// The exception which [`throw`](Self::throw) threw, from what
+    /// [`catch_unwind`](std::panic::catch_unwind) returned, or that again if
+    /// it was a panic
+    #[cfg(feature = "mono")]
+    pub fn from_unwind(payload: Box<dyn Any + Send>) -> Result<Gc<Self>, Box<dyn Any + Send>> {
+        raw::exception_from_unwind(payload).map(|exception| exception.cast::<Self>().into())
     }
 
     /// Throws `error` to C#. A C# exception is thrown as it is, and any other
@@ -149,28 +162,13 @@ impl DerefMut for Il2CppException {
     }
 }
 
-/// Reads a string which `write` puts in the buffer it is given
-fn format_with(write: impl FnOnce(*mut c_char, i32)) -> String {
-    const BUF_SIZE: usize = 4096;
-    let mut buf = [0u8; BUF_SIZE];
-    // il2cpp copies with `strncpy`, which doesn't terminate a string as long as
-    // the buffer, so the last byte is kept as the terminator
-    write(buf.as_mut_ptr().cast(), BUF_SIZE as i32 - 1);
-    CStr::from_bytes_until_nul(&buf)
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into_owned()
-}
-
 // Uses `il2cpp_format_exception`, which gives `Namespace.Class: message` for
 // the exception and each of its inner ones, for parity with beatsaber-hook's
 // `exception_to_string`.
 // <https://github.com/QuestPackageManager/beatsaber-hook/blob/7632eb7bf2634dabbf3cade1df140e5d93f48845/src/exceptions.cpp#L9-L13>
 impl fmt::Display for Il2CppException {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&format_with(|buf, len| unsafe {
-            raw::format_exception(self.raw(), buf, len);
-        }))
+        f.write_str(&raw::exception_text(self.raw()))
     }
 }
 

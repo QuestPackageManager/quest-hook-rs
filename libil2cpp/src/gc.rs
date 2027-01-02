@@ -52,12 +52,12 @@ fn reference_offsets(start: usize, size: usize) -> impl Iterator<Item = usize> {
 }
 
 unsafe fn barrier(word: *mut *mut std::ffi::c_void) {
-    #[cfg(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39"))]
+    #[cfg(not(any(feature = "il2cpp_v24", feature = "unity2018")))]
     unsafe {
         // stores the value it is given, then marks the word as written
         crate::raw::gc_wbarrier_set_field(std::ptr::null_mut(), word, word.read());
     }
-    #[cfg(not(any(feature = "il2cpp_v29", feature = "il2cpp_v31", feature = "il2cpp_v39")))]
+    #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
     let _ = word;
 }
 
@@ -811,7 +811,7 @@ mod serde {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 // The `Type`/`RefType` stand-ins below deliberately use `unimplemented!()`
 // for the methods nothing under test calls into (they need a live il2cpp
 // runtime to mean anything) - not oversights.

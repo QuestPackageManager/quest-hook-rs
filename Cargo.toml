@@ -1,5 +1,5 @@
 [workspace]
-members = ["proc_macros", "hook_backend", "libil2cpp", "quest_build_helper"]
+members = ["proc_macros", "hook_backend", "libil2cpp", "libil2cpp-api", "mono-api", "quest_build_helper"]
 
 [package]
 name = "quest_hook"
@@ -34,9 +34,18 @@ tracing-subscriber = { version = "0.3", features = [
 
 [dev-dependencies]
 trybuild = "1"
+tracing-subscriber = { version = "0.3", features = ["fmt"], default-features = false }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "0.2"
 
 [features]
 default = ["util", "cache", "il2cpp_v31", "bindgen", "inline_hook", "retour", "flamingo_link"]
+# Unity's Mono instead of il2cpp, so none of the il2cpp versions
+mono_v6 = ["mono", "libil2cpp/mono_v6"]
+mono_v5 = ["mono", "libil2cpp/mono_v5"]
+# Enabled by the above, and not enough by itself
+mono = ["libil2cpp/mono", "hook_backend/mono"]
 il2cpp_v39 = ["libil2cpp/il2cpp_v39"]
 il2cpp_v31 = ["libil2cpp/il2cpp_v31"]
 il2cpp_v29 = ["libil2cpp/il2cpp_v29"]
@@ -53,8 +62,13 @@ flamingo = ["hook_backend/flamingo"]
 # Links libflamingo.so. Without it, the mod has to link the library itself.
 flamingo_link = ["hook_backend/flamingo_link"]
 retour = ["hook_backend/retour"]
-
 xref = ["libil2cpp/xref"]
+
+# Needs a Mono runtime, see `libil2cpp/tests/mono_runtime`
+[[test]]
+name = "mono_hooks"
+harness = false
+required-features = ["mono"]
 
 [[example]]
 name = "hello_world"

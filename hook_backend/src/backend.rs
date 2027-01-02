@@ -1,6 +1,6 @@
 use std::ffi::c_void;
 use std::fmt;
-use std::ptr::null_mut;
+use std::ptr::{null_mut, NonNull};
 use std::sync::atomic::{AtomicPtr, AtomicUsize};
 use std::sync::OnceLock;
 
@@ -23,7 +23,14 @@ pub unsafe trait HookBackend: Sync {
     ///
     /// # Safety
     /// `hook` has to be a function with the signature and calling convention of
-    /// the target
+    /// the target.
+    ///
+    /// With the `mono` feature, it has to be an `extern "C"` function which
+    /// takes what the method does, with `this` as the first parameter:
+    /// references as pointers, structs by value, `bool` as one byte and `char`
+    /// as `u16`. It may end with `mono_raise_exception`, so Mono has to be
+    /// able to unwind to the caller from there. The thread has to be attached
+    /// to Mono
     unsafe fn install(
         &self,
         target: Target,
@@ -39,10 +46,24 @@ pub unsafe trait HookBackend: Sync {
     ///
     /// # Safety
     /// `state` has to be from [`install`](Self::install), for a hook which is
-    /// still installed
+    /// still installed. With the `mono` feature, the thread has to be attached
+    /// to Mono
     unsafe fn uninstall(&self, state: &'static HookState) -> Result<(), UninstallError> {
         let _ = state;
         Err(UninstallError::Unsupported)
+    }
+
+    /// Returns the `MonoException*` which the last original called on this
+    /// thread threw, if it did, and forgets it
+    ///
+    /// Backends for Mono have to implement this, as its exceptions can't go
+    /// through native code. The original has to catch them, and can return
+    /// anything then. Not used for il2cpp, whose exceptions unwind
+    ///
+    /// # Safety
+    /// The thread has to be attached to Mono
+    unsafe fn take_exception(&self) -> Option<NonNull<c_void>> {
+        panic!("the hook backend isn't made for Mono, as it has no `take_exception`")
     }
 }
 
@@ -54,13 +75,15 @@ pub struct Target {
 }
 
 impl Target {
-    /// A C# method, as a `MethodInfo*`. `code` is its address, if that is safe
-    /// to replace
+    /// A C# method: a `MethodInfo*` for il2cpp, or a `MonoReflectionMethod*`
+    /// with the `mono` feature. `code` is its address, if that is safe to
+    /// replace, which isn't guaranteed for Mono
     pub const fn from_method(method: *mut c_void, code: Option<*const ()>) -> Self {
         Self { method, code }
     }
 
-    /// Any function, which doesn't have to be a C# method
+    /// Any function, which doesn't have to be a C# method. Backends for Mono
+    /// don't support it
     pub const fn from_function(code: *const ()) -> Self {
         Self {
             method: null_mut(),
@@ -68,19 +91,28 @@ impl Target {
         }
     }
 
-    /// The C# method, as a `MethodInfo*`. Null if the target is another
-    /// function
+    /// The C# method: a `MethodInfo*` for il2cpp, or a `MonoReflectionMethod*`
+    /// with the `mono` feature. Null if the target is another function
     pub const fn method(&self) -> *mut c_void {
         self.method
     }
 
     /// The address of the code, which follows the C calling convention. Fails
-    /// if that isn't safe to replace
+    /// for the methods of Mono, where that isn't guaranteed
     pub fn code(&self) -> Result<*const (), InstallError> {
         self.code.ok_or_else(|| {
             InstallError::Unsupported("the target has no code that is safe to replace".to_owned())
         })
     }
+}
+
+/// Why a method can't be hooked
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HookTargetError {
+    /// It has no code
+    NoCode,
+    /// Its code is shared with other instances of the generic class or method
+    Shared,
 }
 
 /// What a backend keeps for each hook. It stays at the same address, so native

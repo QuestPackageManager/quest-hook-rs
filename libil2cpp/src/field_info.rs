@@ -312,7 +312,7 @@ impl fmt::Debug for FieldInfo {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use super::*;
 

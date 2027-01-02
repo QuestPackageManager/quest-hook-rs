@@ -48,7 +48,7 @@ Feature gaps found by comparing against the current upstream
       Turned out `il2cpp_thread_attach`/`_detach`/`_current` were only
       extern declarations in the bindgen struct files, not actually wired
       up for dynamic dispatch - had to add them to the `il2cpp_functions!`
-      macro block in `raw/functions.rs` first (the TODO here was wrong
+      macro block in `libil2cpp-api/src/functions.rs` first (the TODO here was wrong
       about them already being bound). `attach`/`attached_invoke`/
       `spawn_attached` aren't unit-tested - they're real FFI calls needing
       a live, initialized il2cpp runtime, the same boundary
@@ -186,3 +186,18 @@ Feature gaps found by comparing against the current upstream
       pointer-identity fast path before it, so ranking any real (non-instantly
       -rejected) candidate needs a live runtime, the same boundary the
       existing `param_distance` tests document hitting.
+
+- [ ] **Revisit replacing `mono-api` with an existing Mono crate.** It has only
+      the few functions `libil2cpp` needs. What a crate has to do is bind to the
+      runtime the game already loaded, on Windows, Linux and macOS, and expose
+      the raw functions. As of December 2026:
+        - [`wrapped_mono`](https://github.com/FractalFir/wrapped_mono) 0.4.0 is
+          the closest. It links Mono at build time (`libmono-2.0` on Linux, a
+          static SGen runtime on Windows), so a mod would get a second runtime.
+          Its build script panics on macOS, and it lacks Unity's additions
+          (`mono_unity_*`, `mono_gchandle_new_v2`). Loading symbols at runtime
+          would make it usable, which could be contributed upstream.
+        - `mono-rt` 0.3.0 loads at runtime, but is GPL-3.0-only and for Windows.
+        - `another-mono-sys` 0.1.2 links through pkg-config.
+        - `hao-runtime` 0.0.24 loads at runtime, but its raw functions are
+          private.

@@ -11,11 +11,11 @@ edition = "2024"
 
 [dependencies]
 quest_hook_proc_macros = { path = "../proc_macros" }
-libloading = "0.9"
+libil2cpp-api = { path = "../libil2cpp-api", optional = true }
+mono-api = { path = "../mono-api", optional = true }
 thiserror = "2"
 paste = "1"
 serde = { version = "1", optional = true }
-bad64 = { version = "0.12.0", optional = true }
 
 [dependencies.tracing]
 version = "0.1"
@@ -23,23 +23,30 @@ features = ["std", "attributes"]
 default-features = false
 optional = true
 
-[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
-libc = { version = "0.2", optional = true }
-
 [features]
 default = []
-il2cpp_v39 = ["bindgen"]
-il2cpp_v31 = []
-il2cpp_v29 = ["bindgen"]
-il2cpp_v24 = []
-unity2018 = []
+# Unity's Mono instead of il2cpp, not to be combined with an il2cpp version
+mono_v6 = ["mono", "mono-api/mono_v6"]
+mono_v5 = ["mono", "mono-api/mono_v5"]
+# Enabled by the above, and not enough by itself
+mono = ["dep:mono-api"]
+il2cpp_v39 = ["bindgen", "dep:libil2cpp-api", "libil2cpp-api/il2cpp_v39"]
+il2cpp_v31 = ["dep:libil2cpp-api", "libil2cpp-api/il2cpp_v31"]
+il2cpp_v29 = ["bindgen", "dep:libil2cpp-api", "libil2cpp-api/il2cpp_v29"]
+il2cpp_v24 = ["dep:libil2cpp-api", "libil2cpp-api/il2cpp_v24"]
+unity2018 = ["dep:libil2cpp-api", "libil2cpp-api/unity2018"]
 # whether to use bindgen to generate bindings at build time
-bindgen = ["dep:bindgen", "dep:quest_build_helper"]
+bindgen = ["libil2cpp-api?/bindgen", "mono-api?/bindgen"]
 cache = []
-trace = ["tracing"]
+trace = ["tracing", "libil2cpp-api?/trace"]
 
-xref = ["dep:bad64", "dep:libc"]
+xref = ["libil2cpp-api?/xref"]
 
-[build-dependencies]
-bindgen = { version = "0.72", optional = true }
-quest_build_helper = { path = "../quest_build_helper", optional = true }
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "0.2"
+
+# Needs a Mono runtime, see `tests/mono_runtime`
+[[test]]
+name = "mono"
+harness = false
+required-features = ["mono"]

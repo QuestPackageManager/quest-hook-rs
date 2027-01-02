@@ -136,7 +136,7 @@ impl fmt::Debug for PropertyInfo {
 // why) - `get`/`set` only need to prove they panic before ever reaching the
 // getter/setter `MethodInfo`, since actually invoking one needs a live
 // runtime and is out of scope for a unit test.
-#[cfg(test)]
+#[cfg(all(test, not(feature = "mono")))]
 mod tests {
     use std::mem;
 
