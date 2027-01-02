@@ -69,6 +69,7 @@ channel = "nightly"
 
 ```rust
 use quest_hook::hook;
+use quest_hook::hook_backend::set_backend;
 use quest_hook::libil2cpp::{Il2CppObject, Il2CppString};
 use tracing::debug;
 
@@ -83,6 +84,10 @@ fn set_active_scene(scene: &mut Il2CppObject) -> bool {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("hello world");
+
+    // What makes the hooks. Use `Retour` or your own on other platforms
+    #[cfg(target_os = "android")]
+    set_backend(&quest_hook::hook_backend::InlineHook).unwrap();
 }
 
 #[no_mangle]
@@ -90,6 +95,10 @@ pub extern "C" fn load() {
     set_active_scene.install().unwrap();
 }
 ```
+
+### Hook backends
+
+A mod has to choose what makes its hooks, with `hook_backend::set_backend`, before it installs the first one. There is no default: without a backend, `install` returns `HookInstallError::BackendUnavailable`. The `inline_hook`, `flamingo` and `retour` features add backends to choose from, and you can implement the `HookBackend` trait for any other library. See [`hook_backend`](./hook_backend/).
 
 See the [`examples/`](./examples/) directory for more complete examples including custom il2cpp types.
 
@@ -206,10 +215,10 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
-| `inline_hook` | ✓ | Function hooking on Android via a vendored inline-hook backend |
-| `flamingo` | | Function hooking on Android `AArch64` via the Flamingo native hooking library |
+| `inline_hook` | ✓ | Adds the `InlineHook` backend for Android, a vendored inline-hook library |
+| `flamingo` | | Adds the `Flamingo` backend for Android `AArch64`, the Flamingo native hooking library |
 | `flamingo_link` | ✓ | With `flamingo`, restores `libflamingo.so` with QPM2 and links it. Without it, the mod has to link the library itself |
-| `retour` | ✓ | Function hooking on Windows/Linux/macOS via the `retour` crate |
+| `retour` | ✓ | Adds the `Retour` backend for Windows/Linux/macOS, the `retour` crate |
 | `bindgen` | ✓ | Generate bindings for v29, v31, or v39 from headers restored with QPM2 |
 | `serde` | | `Serialize`/`Deserialize` for il2cpp types |
 | `trace` | | `tracing` instrumentation inside the library internals |
@@ -219,7 +228,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | Crate | Description |
 |-------|-------------|
 | [`libil2cpp`](./libil2cpp/) | Safe wrappers and raw bindings for Unity's libil2cpp |
-| [`hook_backend`](./hook_backend/) | Cross-platform inline function hooking (`inline_hook` / `flamingo` / `retour` backends) |
+| [`hook_backend`](./hook_backend/) | What makes the hooks: a trait for backends, and some to choose from |
 | [`proc_macros`](./proc_macros/) | The `#[hook]` macro and other derive helpers |
 | [`quest_build_helper`](./quest_build_helper/) | Build-script utilities for Quest mod projects |
 

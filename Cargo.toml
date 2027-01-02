@@ -47,6 +47,7 @@ cache = ["libil2cpp/cache"]
 serde = ["libil2cpp/serde"]
 trace = ["libil2cpp/trace"]
 bindgen = ["libil2cpp/bindgen"]
+# Backends for hooks, which the mod can give to `hook_backend::set_backend`
 inline_hook = ["hook_backend/inline_hook"]
 flamingo = ["hook_backend/flamingo"]
 # Links libflamingo.so. Without it, the mod has to link the library itself.

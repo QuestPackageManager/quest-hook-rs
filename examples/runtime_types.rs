@@ -1,3 +1,5 @@
+mod common;
+
 use quest_hook::hook;
 use quest_hook::libil2cpp::{Gc, Il2CppClass, Il2CppObject};
 use tracing::debug;
@@ -40,6 +42,7 @@ fn get_transform(this: &mut Il2CppObject) -> Gc<Il2CppObject> {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("runtime_types");
+    common::set_hook_backend();
 }
 
 #[no_mangle]

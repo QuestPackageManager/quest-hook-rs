@@ -71,14 +71,40 @@
 //! A cross platform function hooking abstraction, working across Windows,
 //! Linux, macOS and Android
 //!
-//! The `FunctionHook` implementation is chosen at compile time via Cargo
-//! features:
-//! - `inline_hook`: a vendored And64InlineHook/inlineHook.c backend for
+//! What makes the hooks is a [`HookBackend`], which the mod gives to
+//! [`set_backend`] before it installs any. The mod can implement it, or use one
+//! of those which Cargo features add:
+//! - `inline_hook`: `InlineHook`, a vendored And64InlineHook/inlineHook.c for
 //!   `AArch64` and `ARMv7` Android.
-//! - `flamingo`: a [`flamingo_rs`] backend for `AArch64` Android.
-//! - `retour`: a [`retour`] backend, used on non-Android targets.
+//! - `flamingo`: `Flamingo`, which uses `flamingo_rs`, for `AArch64` Android.
+//! - `retour`: `Retour`, which uses the `retour` crate, for everything but
+//!   Android.
 
 use cfg_if::cfg_if;
+
+mod backend;
+mod hook;
+pub use backend::*;
+pub use hook::FunctionHook;
+
+cfg_if! {
+    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "flamingo"))] {
+        mod aarch64_flamingo;
+        pub use crate::aarch64_flamingo::*;
+    }
+}
+cfg_if! {
+    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "inline_hook"))] {
+        mod aarch64_linux_android;
+        pub use crate::aarch64_linux_android::*;
+    } else if #[cfg(all(target_arch = "arm", target_os = "android", feature = "inline_hook"))] {
+        mod armv7_linux_androideabi;
+        pub use crate::armv7_linux_androideabi::*;
+    } else if #[cfg(all(not(target_os = "android"), feature = "retour"))] {
+        mod detour;
+        pub use crate::detour::*;
+    }
+}
 
 /// Identifies a hook by name and namespace.
 ///
@@ -126,8 +152,7 @@ pub struct Priority {
 pub enum UninstallError {
     /// The hook was never installed, or was already uninstalled.
     NotInstalled,
-    /// The active backend cannot uninstall hooks at all; only `flamingo`
-    /// currently supports it.
+    /// The active backend cannot uninstall hooks at all.
     Unsupported,
     /// The native library failed to remove the hook.
     Failed,
@@ -145,42 +170,23 @@ impl std::fmt::Display for UninstallError {
 
 impl std::error::Error for UninstallError {}
 
-#[cfg(all(
-    target_arch = "aarch64",
-    target_os = "android",
-    feature = "inline_hook",
-    feature = "flamingo"
-))]
-compile_error!("hook_backend: enable only one of `inline_hook` or `flamingo` for aarch64-android");
-
-cfg_if! {
-    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "flamingo"))] {
-        mod aarch64_flamingo;
-        pub use crate::aarch64_flamingo::*;
-    } else if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "inline_hook"))] {
-        mod aarch64_linux_android;
-        pub use crate::aarch64_linux_android::*;
-    } else if #[cfg(all(target_arch = "arm", target_os = "android", feature = "inline_hook"))] {
-        mod armv7_linux_androideabi;
-        pub use crate::armv7_linux_androideabi::*;
-    } else if #[cfg(feature = "retour")] {
-        mod detour;
-        pub use crate::detour::*;
-    } else {
-        compile_error!(
-            "hook_backend: no hooking backend feature enabled for this target; enable `inline_hook`, `flamingo`, or `retour`"
-        );
-    }
-}
-
-#[cfg(test)]
+#[cfg(all(test, feature = "retour", not(target_os = "android")))]
 mod tests {
     use std::mem::transmute;
 
-    use super::{FunctionHook, HookName, Priority, UninstallError};
+    use super::{
+        backend, set_backend, FunctionHook, HookName, InstallError, Priority, Retour,
+        SetBackendError, Target, UninstallError,
+    };
+
+    /// The tests share a process, and so the backend
+    fn use_retour() {
+        let _ = set_backend(&Retour);
+    }
 
     #[test]
     fn target_and_original() {
+        use_retour();
         static HOOK: FunctionHook = FunctionHook::new();
         const NAME: HookName = HookName {
             namespace: "hook_backend",
@@ -201,7 +207,15 @@ mod tests {
         assert_eq!(mul(2, 3), 6);
 
         assert!(
-            unsafe { HOOK.install(add as _, mul as _, NAME, Priority::default()) }
+            unsafe {
+                HOOK.install(
+                    Target::from_function(add as _),
+                    mul as _,
+                    NAME,
+                    Priority::default(),
+                )
+            }
+            .is_ok()
                 && HOOK.is_installed()
         );
 
@@ -213,7 +227,21 @@ mod tests {
     }
 
     #[test]
+    fn a_method_without_code_is_unsupported() {
+        use_retour();
+        static HOOK: FunctionHook = FunctionHook::new();
+        const NAME: HookName = HookName {
+            namespace: "hook_backend",
+            name: "a_method_without_code_is_unsupported",
+        };
+        let target = Target::from_method(std::ptr::null_mut(), None);
+        let result = unsafe { HOOK.install(target, use_retour as _, NAME, Priority::default()) };
+        assert!(matches!(result, Err(InstallError::Unsupported(_))));
+    }
+
+    #[test]
     fn uninstall_restores_the_original_and_can_only_run_once() {
+        use_retour();
         static HOOK: FunctionHook = FunctionHook::new();
         const NAME: HookName = HookName {
             namespace: "hook_backend",
@@ -230,7 +258,15 @@ mod tests {
             n1 * 2
         }
 
-        assert!(unsafe { HOOK.install(sub as _, double as _, NAME, Priority::default()) });
+        assert!(unsafe {
+            HOOK.install(
+                Target::from_function(sub as _),
+                double as _,
+                NAME,
+                Priority::default(),
+            )
+        }
+        .is_ok());
         assert!(HOOK.is_installed());
         assert_eq!(sub(5, 1), double(5, 1));
 
@@ -246,6 +282,7 @@ mod tests {
 
     #[test]
     fn uninstall_without_install_fails() {
+        use_retour();
         static HOOK: FunctionHook = FunctionHook::new();
 
         assert_eq!(
@@ -256,6 +293,7 @@ mod tests {
 
     #[test]
     fn concurrent_installs_succeed_once() {
+        use_retour();
         static HOOK: FunctionHook = FunctionHook::new();
         const NAME: HookName = HookName {
             namespace: "hook_backend",
@@ -276,7 +314,13 @@ mod tests {
             (0..8)
                 .map(|_| {
                     s.spawn(|| unsafe {
-                        HOOK.install(xor as _, or as _, NAME, Priority::default())
+                        HOOK.install(
+                            Target::from_function(xor as _),
+                            or as _,
+                            NAME,
+                            Priority::default(),
+                        )
+                        .is_ok()
                     })
                 })
                 .collect::<Vec<_>>()
@@ -289,6 +333,7 @@ mod tests {
 
     #[test]
     fn reinstall_after_uninstall() {
+        use_retour();
         static HOOK: FunctionHook = FunctionHook::new();
         const NAME: HookName = HookName {
             namespace: "hook_backend",
@@ -306,10 +351,61 @@ mod tests {
         }
 
         for _ in 0..2 {
-            assert!(unsafe { HOOK.install(shl as _, shr as _, NAME, Priority::default()) });
+            assert!(unsafe {
+                HOOK.install(
+                    Target::from_function(shl as _),
+                    shr as _,
+                    NAME,
+                    Priority::default(),
+                )
+            }
+            .is_ok());
             assert_eq!(shl(8, 1), 4);
             assert_eq!(unsafe { HOOK.uninstall() }, Ok(()));
             assert_eq!(shl(8, 1), 16);
         }
+    }
+
+    #[test]
+    fn the_backend_can_only_be_set_once() {
+        use_retour();
+        assert!(backend().is_some());
+        assert_eq!(set_backend(&Retour), Err(SetBackendError));
+    }
+
+    #[test]
+    fn two_hooks_cannot_be_the_same() {
+        static FIRST: FunctionHook = FunctionHook::new();
+        static SECOND: FunctionHook = FunctionHook::new();
+        const NAME: HookName = HookName {
+            namespace: "hook_backend",
+            name: "two_hooks_cannot_be_the_same",
+        };
+
+        #[inline(never)]
+        fn one(n: usize) -> usize {
+            std::hint::black_box(n) + 1
+        }
+
+        #[inline(never)]
+        fn two(n: usize) -> usize {
+            std::hint::black_box(n) + 2
+        }
+
+        use_retour();
+        let install = |hook: &'static FunctionHook| unsafe {
+            hook.install(
+                Target::from_function(one as _),
+                two as _,
+                NAME,
+                Priority::default(),
+            )
+        };
+        assert_eq!(install(&FIRST), Ok(()));
+        assert_eq!(install(&FIRST), Err(InstallError::AlreadyInstalled));
+        assert!(matches!(install(&SECOND), Err(InstallError::Failed(_))));
+        assert_eq!(unsafe { FIRST.uninstall() }, Ok(()));
+        assert_eq!(install(&SECOND), Ok(()));
+        assert_eq!(one(1), 3);
     }
 }

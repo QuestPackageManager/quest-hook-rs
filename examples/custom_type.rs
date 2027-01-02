@@ -1,3 +1,5 @@
+mod common;
+
 use libil2cpp::{Gc, Il2CppArray, ObjectExt, RefType, Type};
 use quest_hook::hook;
 use quest_hook::libil2cpp::{
@@ -82,6 +84,7 @@ fn set_position(this: &mut Il2CppObject, new_position: Vector3) {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("custom type");
+    common::set_hook_backend();
 }
 
 #[no_mangle]

@@ -1,3 +1,5 @@
+mod common;
+
 use quest_hook::hook;
 use quest_hook::libil2cpp::{
     unsafe_impl_reference_type, Gc, Il2CppClass, Il2CppObject, RefType, Type,
@@ -70,6 +72,7 @@ fn get_transform(this: &mut Component) -> Gc<Il2CppObject> {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("generics");
+    common::set_hook_backend();
 }
 
 #[no_mangle]

@@ -1,3 +1,5 @@
+mod common;
+
 use quest_hook::hook;
 use quest_hook::libil2cpp::{Il2CppObject, Il2CppString};
 use tracing::debug;
@@ -13,6 +15,7 @@ fn set_active_scene(scene: &mut Il2CppObject) -> bool {
 #[no_mangle]
 pub extern "C" fn setup() {
     quest_hook::setup_log("hello world");
+    common::set_hook_backend();
 }
 
 #[no_mangle]

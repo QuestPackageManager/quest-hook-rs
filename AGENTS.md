@@ -25,7 +25,7 @@ The sister project and original source in C++ is https://github.com/QuestPackage
 | Crate | Purpose |
 |-------|---------|
 | `libil2cpp` | Raw il2cpp FFI + safe wrappers (`Il2CppObject`, `Il2CppClass`, ...). The core crate. |
-| `hook_backend` | Cross-platform inline function hooking, one backend selected via feature flag. |
+| `hook_backend` | Cross-platform function hooking, by a backend which the mod chooses or implements. |
 | `proc_macros` | `#[hook]` and the type-mapping macros (`unsafe_impl_value_type!` etc). |
 | `quest_build_helper` | `build.rs` helpers for Quest mod projects (QPM restore, C++ compilation, linker flags). |
 | `src/` (root, `quest_hook`) | Top-level crate gluing the above together. |
@@ -64,11 +64,10 @@ exit code as a baseline; diff clippy's output against `origin/master` (or
 just read for warnings touching files you changed) rather than treating any
 failure as something you introduced.
 
-`retour` is the hook backend for desktop targets (Windows/Linux/macOS);
-`inline_hook` or `flamingo` are Android-only — see
-[`hook_backend/README.md`](./hook_backend/README.md). Don't enable
-`retour` together with an Android target, or `inline_hook`/`flamingo`
-together with a desktop target.
+`retour`, `inline_hook` and `flamingo` add hook backends that the mod can choose
+with `hook_backend::set_backend`. None is chosen by default. `Retour` exists on
+desktop targets, and `InlineHook` and `Flamingo` on Android — see
+[`hook_backend/README.md`](./hook_backend/README.md).
 
 The default feature set (`default = ["util", "cache", "il2cpp_v31",
 "bindgen", "inline_hook", "retour"]`, in the root `Cargo.toml`) enables

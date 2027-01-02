@@ -1,58 +1,77 @@
 # `hook_backend`
 
-A cross-platform inline function hooking abstraction used internally by `quest_hook`.
+What makes the hooks of `quest_hook`. The mod chooses a backend at runtime, and can bring its own. There is no default: until the mod calls `set_backend`, no hook can be installed.
 
-The `Hook` implementation is chosen at compile time via Cargo features, so exactly one backend feature must be enabled for the target you're building:
+```rust,ignore
+use quest_hook::hook_backend::{set_backend, Flamingo};
 
-| Feature       | Platform                | Backend |
-|---------------|--------------------------|---------|
-| `inline_hook` | Android AArch64 / ARMv7  | Vendored `And64InlineHook` / `inlineHook.c` |
-| `flamingo`    | Android AArch64          | [`flamingo_rs`](https://github.com/QuestPackageManager/flamingo_rs) |
-| `retour`      | Windows / Linux / macOS  | [`retour`](https://crates.io/crates/retour) `RawDetour` |
-
-`inline_hook` and `flamingo` are mutually exclusive on AArch64 Android; enabling both is a compile error. Neither Android backend feature is required on non-Android targets, but `retour` must be enabled there.
-
-## Cargo.toml
-
-```toml
-[dependencies]
-hook_backend = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", features = ["inline_hook", "retour"] }
+set_backend(&Flamingo).unwrap();
 ```
 
-> Most users should enable the `inline_hook` / `flamingo` feature on `quest_hook` instead of depending on this crate directly. The `#[hook]` macro wires everything up automatically.
+Each mod has its own copy of this crate, so this doesn't affect others. It can only be called once.
 
-## API
+## Backends
 
-```rust
-use hook_backend::Hook;
+Cargo features add these. They don't choose one, so any number can be enabled, and each only exists on its platforms:
 
-// Declare as a static so the hook lives for the lifetime of the process
-static MY_HOOK: Hook = Hook::new();
+| Feature       | Type         | Platform                | Library | Uninstalls |
+|---------------|--------------|-------------------------|---------|---|
+| `inline_hook` | `InlineHook` | Android AArch64 / ARMv7 | Vendored `And64InlineHook` / `inlineHook.c` | ARMv7 only |
+| `flamingo`    | `Flamingo`   | Android AArch64         | [`flamingo_rs`](https://github.com/QuestPackageManager/flamingo_rs). The only one with priorities | yes |
+| `retour`      | `Retour`     | Windows / Linux / macOS | [`retour`](https://crates.io/crates/retour) `RawDetour` | yes |
 
-unsafe {
-    MY_HOOK.install(target_fn as *const (), replacement_fn as *const ());
+## Your own backend
+
+Implement `HookBackend` for another hooking library. It gets the `MethodInfo*` as `target.method()`, and the address of the code as `target.code()`. `install` sets `state.original` to a function which calls the original, before the hook can run.
+
+```rust,ignore
+use std::sync::atomic::Ordering;
+use quest_hook::hook_backend::{
+    set_backend, HookBackend, HookName, HookState, InstallError, Priority, Target,
+};
+
+struct MyBackend;
+
+// SAFETY: `my_library` redirects the target to `hook`
+unsafe impl HookBackend for MyBackend {
+    unsafe fn install(
+        &self,
+        target: Target,
+        hook: *const (),
+        state: &'static HookState,
+        _name: HookName,
+        _priority: Priority,
+    ) -> Result<(), InstallError> {
+        let code = target.code()?;
+        let trampoline = my_library::prepare(code, hook)
+            .map_err(|e| InstallError::Failed(e.to_string()))?;
+        // Before the hook can run, which may call it
+        state.original.store(trampoline, Ordering::Release);
+        my_library::enable(code);
+        Ok(())
+    }
+
+    // `uninstall` fails unless it is implemented too
 }
 
-// Call the original function through the trampoline
-if let Some(original) = MY_HOOK.original() {
-    let original_fn: fn(u32) -> u32 = std::mem::transmute(original);
-    let result = original_fn(42);
-}
+set_backend(&MyBackend).unwrap();
 ```
 
-### `Hook`
+## Without `quest_hook`
 
-| Method | Description |
-|--------|-------------|
-| `Hook::new()` | Create an uninitialised hook (usable in `static` context) |
-| `unsafe install(target, hook) -> bool` | Redirect `target` to `hook`; returns `true` on success |
-| `is_installed() -> bool` | Whether the hook is currently active |
-| `original() -> Option<*const ()>` | Trampoline pointer to the original function, if installed |
+The `#[hook]` macro does all of this. To hook other functions, which don't have to be C# methods:
 
-## Safety
+```rust,ignore
+static MY_HOOK: FunctionHook = FunctionHook::new();
 
-- `target` and `hook` passed to `install` must have identical signatures and calling conventions.
-- The hook is installed for the lifetime of the process; there is currently no `uninstall`.
+let name = HookName { namespace: "my_mod", name: "my_hook" };
+// SAFETY: both functions have the same signature
+unsafe { MY_HOOK.install(Target::from_function(target as *const ()), replacement as *const (), name, Priority::default()) }?;
+
+// In `replacement`:
+let original = MY_HOOK.original().unwrap();
+let original: extern "C" fn(u32) -> u32 = unsafe { std::mem::transmute(original) };
+```
 
 ## `flamingo` build requirement
 

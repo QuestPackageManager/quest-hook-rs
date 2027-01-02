@@ -26,6 +26,7 @@ The primary user-facing macro. Transforms a plain Rust function into a complete 
 
 ```rust
 use quest_hook::hook;
+use quest_hook::hook_backend::{set_backend, Flamingo};
 use quest_hook::libil2cpp::{Il2CppObject, Il2CppString};
 
 #[hook("UnityEngine.SceneManagement", "SceneManager", "SetActiveScene")]
@@ -37,7 +38,8 @@ fn set_active_scene(scene: &mut Il2CppObject) -> bool {
     set_active_scene.original(scene)
 }
 
-// In your load() function:
+// In your load() function, after choosing a backend for all hooks:
+set_backend(&Flamingo).unwrap();
 set_active_scene.install().unwrap();
 ```
 
