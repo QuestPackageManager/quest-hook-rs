@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `libil2cpp-api/src/functions.rs`."><title>functions.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-650bd49d.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="libil2cpp_api" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (c98d0cb27 2026-08-12)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-d4bd101e.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">libil2cpp_api/</div>functions.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="attr">#![allow(missing_docs)]
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span>libloading::{Library, Symbol};
+<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span>quest_hook_proc_macros::il2cpp_functions;
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span>std::borrow::Cow;
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>std::ffi::{CStr, c_void};
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>std::os::raw::c_char;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>std::sync::{LazyLock, OnceLock};
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a><span class="kw">use super</span>::{
+<a href=#11 id=11 data-nosnippet>11</a>    FieldInfo, Il2CppArray, Il2CppAssembly, Il2CppClass, Il2CppDomain, Il2CppException,
+<a href=#12 id=12 data-nosnippet>12</a>    Il2CppImage, Il2CppMethodPointer, Il2CppObject, Il2CppReflectionMethod, Il2CppReflectionType,
+<a href=#13 id=13 data-nosnippet>13</a>    Il2CppString, Il2CppThread, Il2CppType, MethodInfo,
+<a href=#14 id=14 data-nosnippet>14</a>};
+<a href=#15 id=15 data-nosnippet>15</a><span class="comment">// https://katyscode.wordpress.com/2020/12/27/il2cpp-part-2/
+<a href=#16 id=16 data-nosnippet>16</a>
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="attr">#[cfg(target_os = <span class="string">"android"</span>)]
+<a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">pub const </span>IL2CPP_BINARY: <span class="kw-2">&amp;</span>str = <span class="string">"libil2cpp.so"</span>;
+<a href=#19 id=19 data-nosnippet>19</a>
+<a href=#20 id=20 data-nosnippet>20</a><span class="attr">#[cfg(target_os = <span class="string">"linux"</span>)]
+<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub const </span>IL2CPP_BINARY: <span class="kw-2">&amp;</span>str = <span class="string">"GameAssembly.so"</span>;
+<a href=#22 id=22 data-nosnippet>22</a>
+<a href=#23 id=23 data-nosnippet>23</a><span class="attr">#[cfg(target_os = <span class="string">"windows"</span>)]
+<a href=#24 id=24 data-nosnippet>24</a></span><span class="kw">pub const </span>IL2CPP_BINARY: <span class="kw-2">&amp;</span>str = <span class="string">"GameAssembly.dll"</span>;
+<a href=#25 id=25 data-nosnippet>25</a>
+<a href=#26 id=26 data-nosnippet>26</a><span class="attr">#[cfg(target_os = <span class="string">"macos"</span>)]
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub const </span>IL2CPP_BINARY: <span class="kw-2">&amp;</span>str = <span class="string">"GameAssembly.dylib"</span>;
+<a href=#28 id=28 data-nosnippet>28</a>
+<a href=#29 id=29 data-nosnippet>29</a><span class="comment">// functions get prefixed with "il2cpp_"
+<a href=#30 id=30 data-nosnippet>30</a></span><span class="macro">il2cpp_functions!</span> { <span class="kw">pub </span>IL2CPP_BINARY =&gt;
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">pub fn </span>domain_get() -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppDomain;
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="comment">// Not a slice: C returns a thin pointer, and the Windows x64 ABI returns a fat
+<a href=#33 id=33 data-nosnippet>33</a>    // one through a hidden argument
+<a href=#34 id=34 data-nosnippet>34</a>    </span><span class="kw">pub fn </span>domain_get_assemblies(domain: <span class="kw-2">&amp;</span>Il2CppDomain, size: <span class="kw-2">&amp;mut </span>usize) -&gt; <span class="kw-2">*const &amp;</span><span class="lifetime">'static </span>Il2CppAssembly;
+<a href=#35 id=35 data-nosnippet>35</a>    <span class="kw">pub fn </span>assembly_get_image(assembly: <span class="kw-2">&amp;</span>Il2CppAssembly) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppImage&gt;;
+<a href=#36 id=36 data-nosnippet>36</a>    <span class="kw">pub fn </span>image_get_name(image: <span class="kw-2">&amp;</span>Il2CppImage) -&gt; <span class="kw-2">*const </span>c_char;
+<a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">pub fn </span>image_get_class_count(image: <span class="kw-2">&amp;</span>Il2CppImage) -&gt; usize;
+<a href=#38 id=38 data-nosnippet>38</a>    <span class="kw">pub fn </span>image_get_class(image: <span class="kw-2">&amp;</span>Il2CppImage, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppClass&gt;;
+<a href=#39 id=39 data-nosnippet>39</a>    <span class="kw">pub fn </span>class_from_name(image: <span class="kw-2">&amp;</span>Il2CppImage, namespace: <span class="kw-2">*const </span>c_char, name: <span class="kw-2">*const </span>c_char) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppClass&gt;;
+<a href=#40 id=40 data-nosnippet>40</a>    <span class="kw">pub fn </span>class_from_il2cpp_type(ty: <span class="kw-2">&amp;</span>Il2CppType) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppClass;
+<a href=#41 id=41 data-nosnippet>41</a>    <span class="kw">pub fn </span>class_from_system_type(ty: <span class="kw-2">&amp;</span>Il2CppReflectionType) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppClass;
+<a href=#42 id=42 data-nosnippet>42</a>    <span class="kw">pub fn </span>class_is_assignable_from(class: <span class="kw-2">&amp;</span>Il2CppClass, other_class: <span class="kw-2">&amp;</span>Il2CppClass) -&gt; bool;
+<a href=#43 id=43 data-nosnippet>43</a>    <span class="kw">pub fn </span>class_get_method_from_name(class: <span class="kw-2">&amp;</span>Il2CppClass, name: <span class="kw-2">*const </span>c_char, args_count: u32) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>MethodInfo&gt;;
+<a href=#44 id=44 data-nosnippet>44</a>    <span class="kw">pub fn </span>class_is_valuetype(class: <span class="kw-2">&amp;</span>Il2CppClass) -&gt; bool;
+<a href=#45 id=45 data-nosnippet>45</a>    <span class="kw">pub fn </span>class_has_references(class: <span class="kw-2">&amp;</span>Il2CppClass) -&gt; bool;
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="kw">pub fn </span>class_value_size(class: <span class="kw-2">&amp;</span>Il2CppClass, align: <span class="kw-2">&amp;mut </span>u32) -&gt; i32;
+<a href=#47 id=47 data-nosnippet>47</a>    <span class="kw">pub fn </span>runtime_class_init(class: <span class="kw-2">&amp;</span>Il2CppClass);
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="kw">pub fn </span>class_get_type(class: <span class="kw-2">&amp;</span>Il2CppClass) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppType;
+<a href=#49 id=49 data-nosnippet>49</a>    <span class="comment">// `obj` is only used to find the address of the field, so it may come from
+<a href=#50 id=50 data-nosnippet>50</a>    // `fake_value_box`
+<a href=#51 id=51 data-nosnippet>51</a>    </span><span class="kw">pub fn </span>field_set_value(obj: <span class="kw-2">*mut </span>Il2CppObject, field: <span class="kw-2">&amp;</span>FieldInfo, value: <span class="kw-2">*const </span>c_void);
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">pub fn </span>field_get_value(obj: <span class="kw-2">*mut </span>Il2CppObject, field: <span class="kw-2">&amp;</span>FieldInfo, value: <span class="kw-2">*mut </span>c_void);
+<a href=#53 id=53 data-nosnippet>53</a>    <span class="kw">pub fn </span>field_static_set_value(field: <span class="kw-2">&amp;</span>FieldInfo, value: <span class="kw-2">*const </span>c_void);
+<a href=#54 id=54 data-nosnippet>54</a>    <span class="kw">pub fn </span>field_static_get_value(field: <span class="kw-2">&amp;</span>FieldInfo, value: <span class="kw-2">*mut </span>c_void);
+<a href=#55 id=55 data-nosnippet>55</a>    <span class="kw">pub fn </span>method_get_object(method: <span class="kw-2">&amp;</span>MethodInfo, refclass: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>Il2CppClass&gt;) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppReflectionMethod;
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">pub fn </span>method_get_from_reflection(method: <span class="kw-2">&amp;</span>Il2CppReflectionMethod) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>MethodInfo;
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">pub fn </span>method_is_generic(method: <span class="kw-2">&amp;</span>MethodInfo) -&gt; bool;
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">pub fn </span>array_new(element_class: <span class="kw-2">&amp;</span>Il2CppClass, length: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppArray&gt;;
+<a href=#59 id=59 data-nosnippet>59</a>    <span class="kw">pub fn </span>array_class_get(element_class: <span class="kw-2">&amp;</span>Il2CppClass, rank: u32) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppClass;
+<a href=#60 id=60 data-nosnippet>60</a>    <span class="kw">pub fn </span>bounded_array_class_get(element_class: <span class="kw-2">&amp;</span>Il2CppClass, rank: u32, bounded: bool) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppClass;
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">pub fn </span>type_get_name(ty: <span class="kw-2">&amp;</span>Il2CppType) -&gt; <span class="kw-2">*const </span>c_char;
+<a href=#62 id=62 data-nosnippet>62</a>    <span class="kw">pub fn </span>type_get_object(ty: <span class="kw-2">&amp;</span>Il2CppType) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppReflectionType;
+<a href=#63 id=63 data-nosnippet>63</a>    <span class="kw">pub fn </span>runtime_invoke(method: <span class="kw-2">&amp;</span>MethodInfo, instance: <span class="kw-2">*mut </span>c_void, params: <span class="kw-2">*mut *mut </span>c_void, exception: <span class="kw-2">&amp;mut </span><span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>Il2CppException&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppObject&gt;;
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="kw">pub fn </span>string_new_len(s: <span class="kw-2">*const </span>c_char, len: u32) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppString;
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">pub fn </span>string_new_utf16(s: <span class="kw-2">*const </span>u16, len: i32) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppString;
+<a href=#66 id=66 data-nosnippet>66</a>    <span class="kw">pub fn </span>raise_exception(exc: <span class="kw-2">&amp;</span>Il2CppException) -&gt; !;
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">pub fn </span>get_corlib() -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppImage;
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">pub fn </span>exception_from_name_msg(image: <span class="kw-2">&amp;</span>Il2CppImage, namespace: <span class="kw-2">*const </span>c_char, name: <span class="kw-2">*const </span>c_char, msg: <span class="kw-2">*const </span>c_char) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppException;
+<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">pub fn </span>format_exception(exc: <span class="kw-2">&amp;</span>Il2CppException, message: <span class="kw-2">*mut </span>c_char, message_size: i32);
+<a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">pub fn </span>format_stack_trace(exc: <span class="kw-2">&amp;</span>Il2CppException, output: <span class="kw-2">*mut </span>c_char, output_size: i32);
+<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">pub fn </span>resolve_icall(name: <span class="kw-2">*const </span>c_char) -&gt; Il2CppMethodPointer;
+<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">pub fn </span>object_new(class: <span class="kw-2">&amp;</span>Il2CppClass) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppObject;
+<a href=#73 id=73 data-nosnippet>73</a>
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">pub fn </span>thread_current() -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppThread&gt;;
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">pub fn </span>thread_attach(domain: <span class="kw-2">&amp;</span>Il2CppDomain) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span><span class="kw-2">mut </span>Il2CppThread&gt;;
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">pub fn </span>thread_detach(thread: <span class="kw-2">&amp;</span>Il2CppThread);
+<a href=#77 id=77 data-nosnippet>77</a>
+<a href=#78 id=78 data-nosnippet>78</a>    <span class="comment">// do these need to be const or mut?
+<a href=#79 id=79 data-nosnippet>79</a>    </span><span class="kw">pub fn </span>value_box(klass: <span class="kw-2">*const </span>Il2CppClass, data: <span class="kw-2">*const </span>c_void) -&gt; <span class="kw-2">*mut </span>Il2CppObject;
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">pub fn </span>object_unbox(obj: <span class="kw-2">*const </span>Il2CppObject) -&gt; <span class="kw-2">*const </span>c_void;
+<a href=#81 id=81 data-nosnippet>81</a>
+<a href=#82 id=82 data-nosnippet>82</a>    <span class="comment">// Boehm GC functions - exported on every supported il2cpp version.
+<a href=#83 id=83 data-nosnippet>83</a>    </span><span class="kw">pub fn </span>gc_free_fixed(obj: <span class="kw-2">*mut </span>c_void);
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="attr">#[cfg(any(feature = <span class="string">"il2cpp_v29"</span>, feature = <span class="string">"il2cpp_v31"</span>, feature = <span class="string">"il2cpp_v39"</span>))]
+<a href=#85 id=85 data-nosnippet>85</a>    </span><span class="kw">pub fn </span>gc_wbarrier_set_field(obj: <span class="kw-2">*mut </span>Il2CppObject, target: <span class="kw-2">*mut *mut </span>c_void, object: <span class="kw-2">*mut </span>c_void);
+<a href=#86 id=86 data-nosnippet>86</a>    <span class="comment">// Exported directly on IL2CPP v29 and later. On Unity 2018 and IL2CPP v24 it
+<a href=#87 id=87 data-nosnippet>87</a>    // has to be found by xref instead (see `GcFunctions`).
+<a href=#88 id=88 data-nosnippet>88</a>    </span><span class="attr">#[cfg(any(feature = <span class="string">"il2cpp_v29"</span>, feature = <span class="string">"il2cpp_v31"</span>, feature = <span class="string">"il2cpp_v39"</span>))]
+<a href=#89 id=89 data-nosnippet>89</a>    </span><span class="kw">pub fn </span>gc_alloc_fixed(size: usize) -&gt; <span class="kw-2">*mut </span>c_void;
+<a href=#90 id=90 data-nosnippet>90</a>}
+<a href=#91 id=91 data-nosnippet>91</a>
+<a href=#92 id=92 data-nosnippet>92</a><span class="doccomment">/// Resolves the runtime address of an exported libil2cpp symbol (e.g.
+<a href=#93 id=93 data-nosnippet>93</a>/// `b"il2cpp_domain_get"`).
+<a href=#94 id=94 data-nosnippet>94</a>///
+<a href=#95 id=95 data-nosnippet>95</a>/// Unlike the functions generated above, this hands back the raw address
+<a href=#96 id=96 data-nosnippet>96</a>/// rather than a callable wrapper - it's meant for xref use, where a known
+<a href=#97 id=97 data-nosnippet>97</a>/// symbol is used as a disassembly starting point to locate a function that
+<a href=#98 id=98 data-nosnippet>98</a>/// isn't itself exported.
+<a href=#99 id=99 data-nosnippet>99</a></span><span class="kw">pub fn </span>symbol_addr(name: <span class="kw-2">&amp;</span>[u8]) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">unsafe </span>{ LIBIL2CPP.get::&lt;<span class="kw-2">*const </span>()&gt;(name) }
+<a href=#101 id=101 data-nosnippet>101</a>        .ok()
+<a href=#102 id=102 data-nosnippet>102</a>        .map(|sym| <span class="kw-2">*</span>sym <span class="kw">as </span>usize)
+<a href=#103 id=103 data-nosnippet>103</a>}
+<a href=#104 id=104 data-nosnippet>104</a>
+<a href=#105 id=105 data-nosnippet>105</a><span class="doccomment">/// Images of all loaded assemblies, in the order they were loaded
+<a href=#106 id=106 data-nosnippet>106</a></span><span class="kw">pub fn </span>images() -&gt; Vec&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>Il2CppImage&gt; {
+<a href=#107 id=107 data-nosnippet>107</a>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<a href=#108 id=108 data-nosnippet>108</a>    <span class="comment">// SAFETY: il2cpp returns a pointer to as many assemblies as it says
+<a href=#109 id=109 data-nosnippet>109</a>    </span><span class="kw">let </span>assemblies = <span class="kw">unsafe </span>{
+<a href=#110 id=110 data-nosnippet>110</a>        <span class="kw">let </span>first = domain_get_assemblies(domain_get(), <span class="kw-2">&amp;mut </span>count);
+<a href=#111 id=111 data-nosnippet>111</a>        std::slice::from_raw_parts(first, count)
+<a href=#112 id=112 data-nosnippet>112</a>    };
+<a href=#113 id=113 data-nosnippet>113</a>    assemblies
+<a href=#114 id=114 data-nosnippet>114</a>        .iter()
+<a href=#115 id=115 data-nosnippet>115</a>        <span class="comment">// For some reason, an assembly might not have an image
+<a href=#116 id=116 data-nosnippet>116</a>        </span>.filter_map(|assembly| <span class="kw">unsafe </span>{ assembly_get_image(assembly) })
+<a href=#117 id=117 data-nosnippet>117</a>        .collect()
+<a href=#118 id=118 data-nosnippet>118</a>}
+<a href=#119 id=119 data-nosnippet>119</a>
+<a href=#120 id=120 data-nosnippet>120</a><span class="doccomment">/// Name of the type
+<a href=#121 id=121 data-nosnippet>121</a></span><span class="kw">pub fn </span>type_name(ty: <span class="kw-2">&amp;</span>Il2CppType) -&gt; Cow&lt;<span class="lifetime">'_</span>, str&gt; {
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="comment">// SAFETY: il2cpp returns a C string, which it never frees
+<a href=#123 id=123 data-nosnippet>123</a>    </span><span class="kw">unsafe </span>{
+<a href=#124 id=124 data-nosnippet>124</a>        <span class="kw">let </span>name = type_get_name(ty);
+<a href=#125 id=125 data-nosnippet>125</a>        <span class="macro">assert!</span>(!name.is_null());
+<a href=#126 id=126 data-nosnippet>126</a>        CStr::from_ptr(name).to_string_lossy()
+<a href=#127 id=127 data-nosnippet>127</a>    }
+<a href=#128 id=128 data-nosnippet>128</a>}
+<a href=#129 id=129 data-nosnippet>129</a>
+<a href=#130 id=130 data-nosnippet>130</a><span class="doccomment">/// `Namespace.Class: message` of the exception and each of its inner ones
+<a href=#131 id=131 data-nosnippet>131</a></span><span class="kw">pub fn </span>exception_text(exception: <span class="kw-2">&amp;</span>Il2CppException) -&gt; String {
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="comment">// SAFETY: the buffer has the size that is passed with it, here and below
+<a href=#133 id=133 data-nosnippet>133</a>    </span>format_with(|buf, len| <span class="kw">unsafe </span>{ format_exception(exception, buf, len) })
+<a href=#134 id=134 data-nosnippet>134</a>}
+<a href=#135 id=135 data-nosnippet>135</a>
+<a href=#136 id=136 data-nosnippet>136</a><span class="doccomment">/// Where the exception was thrown, or empty if it wasn't yet
+<a href=#137 id=137 data-nosnippet>137</a></span><span class="kw">pub fn </span>exception_stack_trace(exception: <span class="kw-2">&amp;</span>Il2CppException) -&gt; String {
+<a href=#138 id=138 data-nosnippet>138</a>    format_with(|buf, len| <span class="kw">unsafe </span>{ format_stack_trace(exception, buf, len) })
+<a href=#139 id=139 data-nosnippet>139</a>}
+<a href=#140 id=140 data-nosnippet>140</a>
+<a href=#141 id=141 data-nosnippet>141</a><span class="doccomment">/// Reads a string which `write` puts in the buffer it is given
+<a href=#142 id=142 data-nosnippet>142</a></span><span class="kw">fn </span>format_with(write: <span class="kw">impl </span>FnOnce(<span class="kw-2">*mut </span>c_char, i32)) -&gt; String {
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="kw">const </span>BUF_SIZE: usize = <span class="number">4096</span>;
+<a href=#144 id=144 data-nosnippet>144</a>    <span class="kw">let </span><span class="kw-2">mut </span>buf = [<span class="number">0u8</span>; BUF_SIZE];
+<a href=#145 id=145 data-nosnippet>145</a>    <span class="comment">// il2cpp copies with `strncpy`, which doesn't terminate a string as long as
+<a href=#146 id=146 data-nosnippet>146</a>    // the buffer, so the last byte is kept as the terminator
+<a href=#147 id=147 data-nosnippet>147</a>    </span>write(buf.as_mut_ptr().cast(), BUF_SIZE <span class="kw">as </span>i32 - <span class="number">1</span>);
+<a href=#148 id=148 data-nosnippet>148</a>    CStr::from_bytes_until_nul(<span class="kw-2">&amp;</span>buf)
+<a href=#149 id=149 data-nosnippet>149</a>        .unwrap_or_default()
+<a href=#150 id=150 data-nosnippet>150</a>        .to_string_lossy()
+<a href=#151 id=151 data-nosnippet>151</a>        .into_owned()
+<a href=#152 id=152 data-nosnippet>152</a>}
+</code></pre></div></section></main></body></html>
