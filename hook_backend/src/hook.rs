@@ -28,7 +28,8 @@ impl FunctionHook {
     ///
     /// # Safety
     /// `target` has to be valid, and `hook` what [`HookBackend::install`]
-    /// describes
+    /// describes. With the `mono` feature, the thread has to be attached to
+    /// Mono
     ///
     /// [`HookBackend::install`]: crate::HookBackend::install
     pub unsafe fn install(
@@ -56,6 +57,7 @@ impl FunctionHook {
     /// # Safety
     /// No other thread may be currently executing inside the hook or
     /// original functions in a way that assumes this hook remains installed.
+    /// With the `mono` feature, the thread has to be attached to Mono
     pub unsafe fn uninstall(&'static self) -> Result<(), UninstallError> {
         let _guard = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(backend) = backend().filter(|_| self.is_installed()) else {
@@ -77,6 +79,10 @@ impl FunctionHook {
     ///
     /// The result can change as other hooks are installed on the same target,
     /// so call this again each time instead of keeping it
+    ///
+    /// With the `mono` feature, a C# exception doesn't leave that function.
+    /// Call [`HookBackend::take_exception`](crate::HookBackend::take_exception)
+    /// after each call, and don't use the result if there is one
     #[inline]
     pub fn original(&self) -> Option<*const ()> {
         let original = self.state.original.load(Ordering::Acquire).cast_const();

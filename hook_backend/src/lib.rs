@@ -73,12 +73,16 @@
 //!
 //! What makes the hooks is a [`HookBackend`], which the mod gives to
 //! [`set_backend`] before it installs any. The mod can implement it, or use one
-//! of those which Cargo features add:
+//! of those which Cargo features add for il2cpp:
 //! - `inline_hook`: `InlineHook`, a vendored And64InlineHook/inlineHook.c for
 //!   `AArch64` and `ARMv7` Android.
 //! - `flamingo`: `Flamingo`, which uses `flamingo_rs`, for `AArch64` Android.
 //! - `retour`: `Retour`, which uses the `retour` crate, for everything but
 //!   Android.
+//!
+//! None of these exist with the `mono` feature. Replacing code can work there,
+//! but it isn't guaranteed to be safe: Mono's calling convention isn't always
+//! that of C, and exceptions can skip frames.
 
 use cfg_if::cfg_if;
 
@@ -88,19 +92,19 @@ pub use backend::*;
 pub use hook::FunctionHook;
 
 cfg_if! {
-    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "flamingo"))] {
+    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "flamingo", not(feature = "mono")))] {
         mod aarch64_flamingo;
         pub use crate::aarch64_flamingo::*;
     }
 }
 cfg_if! {
-    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "inline_hook"))] {
+    if #[cfg(all(target_arch = "aarch64", target_os = "android", feature = "inline_hook", not(feature = "mono")))] {
         mod aarch64_linux_android;
         pub use crate::aarch64_linux_android::*;
-    } else if #[cfg(all(target_arch = "arm", target_os = "android", feature = "inline_hook"))] {
+    } else if #[cfg(all(target_arch = "arm", target_os = "android", feature = "inline_hook", not(feature = "mono")))] {
         mod armv7_linux_androideabi;
         pub use crate::armv7_linux_androideabi::*;
-    } else if #[cfg(all(not(target_os = "android"), feature = "retour"))] {
+    } else if #[cfg(all(not(target_os = "android"), feature = "retour", not(feature = "mono")))] {
         mod detour;
         pub use crate::detour::*;
     }
@@ -170,7 +174,11 @@ impl std::fmt::Display for UninstallError {
 
 impl std::error::Error for UninstallError {}
 
-#[cfg(all(test, feature = "retour", not(target_os = "android")))]
+#[cfg(all(
+    test,
+    feature = "retour",
+    not(any(target_os = "android", feature = "mono"))
+))]
 mod tests {
     use std::mem::transmute;
 

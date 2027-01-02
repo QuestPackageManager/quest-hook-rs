@@ -11,7 +11,7 @@ This crate is the core of `quest_hook`. It provides typed access to il2cpp objec
 libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git" }
 ```
 
-You **must** enable exactly one il2cpp version feature:
+You **must** enable exactly one il2cpp version feature, or `mono` for games that use Mono instead:
 
 ```toml
 [dependencies]
@@ -27,6 +27,7 @@ libil2cpp = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", feat
 | `il2cpp_v29` | il2cpp from Unity 2019–2020. Enables `bindgen`. |
 | `il2cpp_v24` | il2cpp from Unity 2018 |
 | `unity2018` | Unity 2018 (legacy alias for `il2cpp_v24`) |
+| `mono` | Unity's Mono, see [Mono games](../README.md#mono-games) |
 | `bindgen` | Generate bindings for v29, v31, or v39 from headers restored with QPM2 (recommended) |
 | `cache` | Cache class and method lookups for faster repeated access |
 | `serde` | `Serialize`/`Deserialize` for il2cpp types |

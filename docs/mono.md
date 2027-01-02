@@ -42,6 +42,9 @@ Everything here is *tested* by `libil2cpp/tests/mono.rs`.
   uses `GC_malloc_uncollectable`, which Unity's Mono exports on Linux but not in
   its Windows DLLs, so `GcAllocator::new()` returns an error there.
 - `mono_thread_current` aborts on a thread which isn't attached.
+- Classes can have [another order of fields](#order-of-fields). `List<T>` also has a `_syncRoot` in some versions of `mscorlib` and
+  not in others, so `Il2CppList` looks its fields up. A fixed layout worked with
+  Unity 6000.3 and failed with Mono 6.8.
 
 ## Finding the runtime
 
@@ -49,9 +52,25 @@ Unity's `libmonobdwgc-2.0.so` has the SONAME `libmonoboehm-2.0.so.1`, so
 `dlopen("libmonobdwgc-2.0.so")` doesn't find the one which is already loaded.
 `mono-api` goes through the list of loaded libraries instead.
 
+## Order of fields
+
+il2cpp keeps the order in which a class declares its fields. Mono puts those with
+references first, unless the class has `[StructLayout(LayoutKind.Sequential)]`. So
+only classes that declare a reference after another field differ. Structs don't.
+
+*Tested* with `NoteController` of Beat Saber 1.40.8, loaded in the Mono of Unity
+6000.3. The il2cpp offsets are those which cordl found in the Quest version:
+
+| Field, as declared | il2cpp | Mono |
+|---|---|---|
+| `_noteMovement`, a reference | `0x20` | `0x20` |
+| `_noteTransform`, a reference | `0x28` | `0x28` |
+| `<hidden>k__BackingField`, a `bool` | `0x30` | `0x78` |
+| `_didInitEvent`, a reference | `0x38` | `0x30` |
+
 ## Calling Rust from a hooked method
 
-JIT-compiled methods do not follow the C calling convention (from
+JIT-compiled methods do not always follow the C calling convention (from
 `get_call_info` and `add_valuetype` in Unity's `mini-amd64.c`):
 
 - There is no trailing `MethodInfo*` argument.
@@ -65,8 +84,8 @@ last managed-to-native transition (the "LMF"). Code which was jumped to from a
 detour never made such a transition, so the `catch` blocks of its callers are
 skipped.
 
-Both go away if Mono itself makes the call, so the `monomod` backend has C# call
-the hook as an unmanaged function.
+Both go away if Mono itself makes the call, so a backend has C# call the
+hook as an unmanaged function.
 
 - *Tested*: an unmanaged `calli` in a `DynamicMethod` passes struct arguments
   **wrong**. `(null, (1, 2, 3), 4)` arrived as garbage. Struct returns work. The
@@ -85,6 +104,123 @@ destructors. It may only be called where no destructor is pending. That is why a
 exception travels through Rust as an unwind with a special payload, and is only
 raised at the outer edge of the hook.
 
+## Hooking with MonoMod
+
+[scotland2_mono](https://github.com/QuestPackageManager/scotland2_mono) makes the
+hooks, in `Scotland2.Mono.Hooks` ("the bridge" here), and its `sl2` library exports
+`modloader_mono_hook_*`. This library doesn't know about that. It only has the
+`HookBackend` trait, and the mod implements it for the loader it is made for. On
+Mono, a backend always gets the `MonoReflectionMethod*`, and never an address of
+code.
+
+*Tested* by `tests/mono_hooks.rs` with the packaged scotland2_mono, and MonoMod
+22.7.31.1 (that of BepInEx 6.0.0-be.794) and 25.3.6:
+
+- MonoMod gives the original to the replacement as a delegate, on each call. The
+  bridge keeps it for `original()`. Before the hook has first run there is none,
+  so `original()` then calls the hooked method and tells the hook to step aside.
+- `state.original` is a C function which the bridge emits for each hook, as
+  `Marshal.GetFunctionPointerForDelegate` also takes a `DynamicMethod`. This way
+  `original()` calls it like il2cpp's. `mono_runtime_invoke` would box the result
+  and so lose what a `Nullable<T>` is.
+- A C# exception can't leave that function, as Mono would skip the Rust frames. The
+  function keeps it for the thread and returns zeros, and `original()` asks the
+  backend for it with `take_exception` after each call. Calling another original
+  on the thread forgets it, so it can't be taken for one of a later call.
+- Mono converts `bool`, `char`, strings and `DateTime` when passing them to native
+  code, also inside of structs, and refuses generic structs. The bridge emits a
+  struct with the same layout and simple fields for those. A struct whose layout
+  it can't copy this way is refused with `UnsupportedSignature`.
+- MonoMod 25 refuses to hook methods of generic classes, even `Box<int>`. 22 can.
+- Methods whose type arguments include a reference type are refused, as their
+  code is shared and takes a hidden argument.
+
+### A backend for scotland2_mono
+
+With the [`scotland2_rs`](https://github.com/QuestPackageManager/scotland2_mono#hooking-c-methods)
+of scotland2_mono, which links to `sl2`:
+
+```rust
+use std::ffi::{c_void, CStr};
+use std::ptr::{null, NonNull};
+use std::sync::atomic::Ordering;
+
+use quest_hook::hook_backend::{
+    set_backend, HookBackend, HookName, HookState, InstallError, Priority, Target, UninstallError,
+};
+use scotland2_rs::scotland2_raw::*;
+
+struct Scotland2;
+
+// SAFETY: sl2 does what the trait asks for
+unsafe impl HookBackend for Scotland2 {
+    unsafe fn install(
+        &self,
+        target: Target,
+        hook: *const (),
+        state: &'static HookState,
+        _name: HookName,
+        _priority: Priority,
+    ) -> Result<(), InstallError> {
+        let mut error = null();
+        let hook = hook.cast_mut().cast();
+        // Only writes the lower half, as its ids have 32 bits
+        let id = state.id.as_ptr().cast();
+        let original = state.original.as_ptr().cast();
+        let result = modloader_mono_hook_install(target.method(), hook, id, original, &mut error);
+        if result == CMonoHookResult_MonoHook_Installed {
+            return Ok(());
+        }
+        let error = CStr::from_ptr(error).to_string_lossy().into_owned();
+        #[allow(non_upper_case_globals)]
+        Err(match result {
+            CMonoHookResult_MonoHook_Unavailable => InstallError::Unavailable(error),
+            CMonoHookResult_MonoHook_Unsupported => InstallError::Unsupported(error),
+            _ => InstallError::Failed(error),
+        })
+    }
+
+    unsafe fn uninstall(&self, state: &'static HookState) -> Result<(), UninstallError> {
+        let id = state.id.load(Ordering::Acquire) as i32;
+        modloader_mono_hook_uninstall(id).then_some(()).ok_or(UninstallError::Failed)
+    }
+
+    unsafe fn take_exception(&self) -> Option<NonNull<c_void>> {
+        NonNull::new(modloader_mono_hook_take_exception())
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn setup() {
+    set_backend(&Scotland2).unwrap();
+}
+```
+
+## Replacing the machine code
+
+Detouring the code from `mono_compile_method`, such as with `retour`, works, but
+isn't guaranteed to be safe and can break. An earlier version of this library could
+do it (*tested* at the time, with simple parameters). These are the problems:
+
+- Structs can be passed wrong due to the calling convention: returned ones
+  everywhere, and parameters on Linux and macOS. That version refused such methods.
+- If the original throws, Mono skips the Rust frames without running destructors,
+  and the `catch` blocks of the callers up to the last call from native code.
+- The same goes for an exception thrown by the hook, so that version aborted the
+  game instead.
+- It doesn't know about Harmony patches of the same method.
+
+This library has no backend for it, as MonoMod has none of these problems. A mod
+can still implement one, which has to get the code from `target.method()` itself.
+
+## Not tested
+
+- A real game, with BepInEx or BSIPA. Everything was tested with an embedded
+  runtime and the libraries of the loaders.
+- Windows and macOS. Windows was only compiled.
+- Other versions of Unity than 6000.3. The tests also pass with the Mono 6.8 of
+  Ubuntu 24.04, which is what CI uses.
+
 ## Embedding Unity's Mono in a test
 
 - `libmono-native.so` uses symbols of the runtime without linking to it. The
@@ -92,3 +228,5 @@ raised at the outer edge of the hook.
   `DllNotFoundException`.
 - The DLL map in `etc/mono/config` looks for `<libdir>/../lib/libmono-native.so`,
   a layout which a built player doesn't have.
+- MonoMod 25 needs facade assemblies such as `System.ValueTuple`. On Ubuntu they
+  come with `mono-devel`, but not with the smaller packages.

@@ -12,7 +12,7 @@ Each mod has its own copy of this crate, so this doesn't affect others. It can o
 
 ## Backends
 
-Cargo features add these. They don't choose one, so any number can be enabled, and each only exists on its platforms:
+Cargo features add these. They don't choose one, so any number can be enabled, and each only exists on its platforms. None exist with the `mono` feature, where replacing code [works but can break](../docs/mono.md#replacing-the-machine-code):
 
 | Feature       | Type         | Platform                | Library | Uninstalls |
 |---------------|--------------|-------------------------|---------|---|
@@ -22,7 +22,17 @@ Cargo features add these. They don't choose one, so any number can be enabled, a
 
 ## Your own backend
 
-Implement `HookBackend` for another hooking library. It gets the `MethodInfo*` as `target.method()`, and the address of the code as `target.code()`. `install` sets `state.original` to a function which calls the original, before the hook can run.
+Implement `HookBackend` for another hooking library. It always gets the C# method, as `target.method()`:
+
+| | il2cpp | Mono (`mono` feature) |
+|---|---|---|
+| `target.method()` | `MethodInfo*` | `MonoReflectionMethod*` |
+| `target.code()` | Address of the code | Fails, as replacing the code isn't guaranteed to be safe |
+| C# exceptions of the original | Unwind | Are kept by the backend, which has to implement `take_exception` |
+
+The trait and its types are the same for both. `install` sets `state.original` to a function which calls the original, before the hook can run.
+
+[`docs/mono.md`](../docs/mono.md#a-backend-for-scotland2_mono) has one for Mono with scotland2_mono. This is one for il2cpp:
 
 ```rust,ignore
 use std::sync::atomic::Ordering;
@@ -59,7 +69,7 @@ set_backend(&MyBackend).unwrap();
 
 ## Without `quest_hook`
 
-The `#[hook]` macro does all of this. To hook other functions, which don't have to be C# methods:
+The `#[hook]` macro does all of this. To hook other functions in il2cpp games, which don't have to be C# methods:
 
 ```rust,ignore
 static MY_HOOK: FunctionHook = FunctionHook::new();

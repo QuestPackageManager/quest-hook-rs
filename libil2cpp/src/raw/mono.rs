@@ -10,6 +10,7 @@ use std::ffi::{CStr, c_char, c_int, c_void};
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
+pub use mono_api::mono_raise_exception;
 use mono_api::*;
 
 use super::access;

@@ -11,8 +11,10 @@
 //! `mcs` compiles the C# side.
 
 use std::env::{var, var_os};
-use std::ffi::{CString, c_char, c_int, c_void};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+// Not merged, as the editions which this is used in sort them differently
+use std::ffi::CString;
+use std::ffi::{c_char, c_int, c_void};
+use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::ptr::null;
@@ -30,11 +32,14 @@ pub fn run(name: &str, sources: &[PathBuf], references: &[PathBuf], tests: &[Tes
         return;
     };
 
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    // Not shared, as another process could still use the assembly
+    let dir = format!("{name}-{}", std::process::id());
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(dir);
     std::fs::create_dir_all(&dir).unwrap();
     let assembly = dir.join(format!("{name}.dll"));
     let output = Command::new("mcs")
         .args(["-nologo", "-target:library", "-optimize+", "-unsafe+"])
+        .arg("-r:Facades/netstandard.dll")
         .arg(format!("-out:{}", assembly.display()))
         .args(references.iter().map(|r| format!("-r:{}", r.display())))
         .args(sources)
@@ -52,7 +57,7 @@ pub fn run(name: &str, sources: &[PathBuf], references: &[PathBuf], tests: &[Tes
         if filter.as_ref().is_some_and(|f| !name.contains(f.as_str())) {
             continue;
         }
-        if catch_unwind(AssertUnwindSafe(test)).is_ok() {
+        if std::panic::catch_unwind(AssertUnwindSafe(test)).is_ok() {
             println!("test {name} ... ok");
             passed += 1;
         } else {
@@ -61,6 +66,7 @@ pub fn run(name: &str, sources: &[PathBuf], references: &[PathBuf], tests: &[Tes
         }
     }
     println!("test result: {passed} passed; {} failed", failed.len());
+    let _ = std::fs::remove_dir_all(&dir);
     // not a normal exit, as Mono was never told to shut down
     std::process::exit(i32::from(!failed.is_empty()));
 }

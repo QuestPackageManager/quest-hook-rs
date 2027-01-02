@@ -395,3 +395,35 @@ unsafe fn reflect_types(object: *mut MonoObject, name: &CStr) -> Vec<&'static cr
             .collect()
     }
 }
+
+/// Address of the method's code, which is compiled first if need be, if it has
+/// any
+pub(crate) fn method_pointer(method: &MethodInfo) -> Option<*const ()> {
+    let code = unsafe { mono_compile_method(ptr_of(method)) };
+    (!code.is_null()).then_some(code.cast_const().cast())
+}
+
+/// Whether the code is shared between instantiations with different type
+/// arguments, which happens if some of those are references
+pub(crate) fn method_is_shared(method: &MethodInfo) -> bool {
+    fn is_shared(argument: &crate::Il2CppType) -> bool {
+        let class = argument.class();
+        !class.is_value_type() || class.generic_arguments().iter().any(|a| is_shared(a))
+    }
+
+    // SAFETY: a method has a class, and the reflection object for it the
+    // properties. Constructors have no type arguments
+    unsafe {
+        if class_generic_arguments(&*method_class(method))
+            .iter()
+            .any(|a| is_shared(a))
+        {
+            return true;
+        }
+        let object = ptr_of(super::method_get_object(method, None)).cast();
+        reflect_bool(object, c"get_IsGenericMethod")
+            && reflect_types(object, c"GetGenericArguments")
+                .iter()
+                .any(|a| is_shared(a))
+    }
+}

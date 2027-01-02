@@ -40,7 +40,7 @@ crate uses unstable features (`allocator_api`, `never_type`, ...).
 
 Building/checking/testing **always requires selecting exactly one il2cpp
 version feature** (`il2cpp_v31`, `il2cpp_v29`, `il2cpp_v24`, or
-`unity2018`) — there is no default, and mixing more than one is a compile
+`unity2018`) or `mono` — there is no default, and mixing more than one is a compile
 error (`compile_error!("No Unity version selected")` if none is picked).
 `cargo check` / `cargo build` with no `--features` will fail; that's
 expected, not a broken build.
@@ -67,8 +67,9 @@ just read for warnings touching files you changed) rather than treating any
 failure as something you introduced.
 
 `retour`, `inline_hook` and `flamingo` add hook backends that the mod can choose
-with `hook_backend::set_backend`. None is chosen by default. `Retour` exists on
-desktop targets, and `InlineHook` and `Flamingo` on Android — see
+with `hook_backend::set_backend`. None is chosen by default, and none of them
+exist with `mono`. `Retour` exists on desktop targets, and `InlineHook` and
+`Flamingo` on Android — see
 [`hook_backend/README.md`](./hook_backend/README.md).
 
 The default feature set (`default = ["util", "cache", "il2cpp_v31",
@@ -77,6 +78,24 @@ The default feature set (`default = ["util", "cache", "il2cpp_v31",
 `extern/` dependencies. If QPM isn't installed/on `PATH` (or `QPM_PATH`),
 prefer explicit `--no-default-features --features=...` invocations like the
 ones above over a bare `cargo build`.
+
+### Mono
+
+The `mono` feature takes the place of an il2cpp version. `libil2cpp-api` can't be
+built without one of those, so leave it out:
+
+```sh
+cargo clippy --workspace --exclude libil2cpp-api --examples --tests --no-default-features --features=mono,util,cache
+```
+
+Unlike in il2cpp code, don't read fields of `raw` types in the wrappers. Add a
+function to both `libil2cpp/src/raw/access.rs` and `access_mono.rs` instead.
+Read [`docs/mono.md`](./docs/mono.md) first, and add what you find out there.
+
+What makes hooks is up to the mod, which implements `hook_backend::HookBackend`.
+It always gets the method, never its code. `tests/mono_hooks.rs` has one for `sl2` of
+[scotland2_mono](https://github.com/QuestPackageManager/scotland2_mono). The C#
+code which makes those hooks is there, not here.
 
 ### Android
 
@@ -106,6 +125,19 @@ source of truth for feature combinations per platform if this file drifts.
   `dlopen` calls. Use a `.cargo/config.toml` `runner` wrapper (or an
   equivalent pre-start mechanism) rather than `std::env::set_var` inside the
   test.
+- The Mono tests (`libil2cpp/tests/mono.rs`, `tests/mono_hooks.rs`) do nothing but say so unless they are given a runtime:
+
+  ```sh
+  tests/fetch_monomod.sh 22 /tmp/monomod
+  # the release of scotland2_mono for BepInEx on Mono and Linux, extracted
+  export QUEST_HOOK_TEST_SCOTLAND2=/tmp/scotland2
+  export QUEST_HOOK_TEST_MONO=/usr/lib/libmonoboehm-2.0.so.1 QUEST_HOOK_TEST_MONOMOD=/tmp/monomod
+  cargo test -p libil2cpp --features mono,cache --test mono
+  cargo test -p quest_hook --no-default-features --features mono,util,cache --test mono_hooks
+  ```
+
+  That runtime is `libmonoboehm-2.0-1` on Ubuntu, together with `mono-devel`. See
+  `libil2cpp/tests/mono_runtime/mod.rs` for using the one of a Unity game.
 - `libil2cpp/tests/gc_alloc.rs` is gated behind `#![cfg(feature = "xref")]`,
   which is **not** in the `default_features` set CI (or the dev-loop
   commands above) actually passes — so this integration test currently

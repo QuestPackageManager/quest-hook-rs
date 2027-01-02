@@ -35,7 +35,9 @@ pub trait Hook {
 
     /// Pointer to the hook function
     fn hook(&self) -> *const ();
-    /// Pointer to the hooked method, if installed
+    /// Pointer to the hooked method, if installed. With the
+    /// `mono` feature, call `HookBackend::take_exception` after each call of
+    /// it, and don't use the result if there is an exception
     fn original(&self) -> Option<*const ()>;
 }
 
@@ -126,13 +128,18 @@ impl AbortOnPanic {
     }
 }
 
+/// Reports the hook which panicked, and aborts
+pub(crate) fn abort(hook: &str) -> ! {
+    #[cfg(feature = "util")]
+    tracing::error!("panic in hook `{hook}`, aborting");
+    eprintln!("panic in hook `{hook}`, aborting");
+    std::process::abort();
+}
+
 impl Drop for AbortOnPanic {
     fn drop(&mut self) {
         if !self.already_panicking && std::thread::panicking() {
-            #[cfg(feature = "util")]
-            tracing::error!("panic in hook `{}`, aborting", self.hook);
-            eprintln!("panic in hook `{}`, aborting", self.hook);
-            std::process::abort();
+            abort(self.hook);
         }
     }
 }

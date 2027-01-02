@@ -281,3 +281,8 @@ pub(crate) fn array_len(array: &Il2CppArray) -> usize {
 pub(crate) fn bound_len(bound: &Il2CppArrayBounds) -> usize {
     bound.length
 }
+
+/// Address of the method's code, if it has any
+pub(crate) fn method_pointer(method: &MethodInfo) -> Option<*const ()> {
+    method.methodPointer.map(|code| code as *const ())
+}

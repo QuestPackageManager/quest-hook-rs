@@ -1,6 +1,6 @@
 # `quest_hook`
 
-A library for writing (mostly) memory safe mods for Unity il2cpp games
+A library for writing (mostly) memory safe mods for Unity il2cpp and Mono games
 
 [![Docs](https://img.shields.io/github/workflow/status/StackDoubleFlow/quest-hook-rs/Docs?color=blue&label=docs&style=for-the-badge)](https://stackdoubleflow.github.io/quest-hook-rs/quest_hook/) [![Tests](https://img.shields.io/github/workflow/status/StackDoubleFlow/quest-hook-rs/Tests?label=tests&style=for-the-badge)](https://github.com/StackDoubleFlow/quest-hook-rs/actions/workflows/tests.yml)
 
@@ -18,8 +18,12 @@ Despite its name and initial target and scope, this library supports modding mos
 | `il2cpp_v24`   | Unity 2018     |
 | `unity2018`    | Unity 2018 (legacy alias) |
 
-Exactly one version feature must be enabled. The default is `il2cpp_v31`.
+Exactly one version feature must be enabled, or [`mono`](#mono). The default is `il2cpp_v31`.
 `il2cpp_v29` and `il2cpp_v39` always generate bindings; to use either, disable default features first.
+
+### Mono
+
+Games built with Mono instead of il2cpp work too, with the `mono` feature in place of an il2cpp version. See [Mono games](#mono-games).
 
 ### Unity versions
 
@@ -65,6 +69,31 @@ A nightly toolchain can be pinned project-wide with a `rust-toolchain.toml`:
 channel = "nightly"
 ```
 
+### Mono games
+
+Mods for Mono games run next to C# ones, with a loader such as BepInEx or BSIPA. The API is the same, with Mono's classes behind names such as `Il2CppClass`.
+
+```toml
+[dependencies]
+quest_hook = { git = "https://github.com/StackDoubleFlow/quest-hook-rs.git", default-features = false, features = ["mono", "util", "cache"] }
+```
+
+This library doesn't load the mod. Something in the game has to load the native library and call its functions on a thread which is attached to Mono, for example [scotland2_mono](https://github.com/QuestPackageManager/scotland2_mono).
+
+Hooks need a [backend](#hook-backends) that hooks C# methods, such as with the MonoMod that the C# loader already has. They can then share a method with Harmony patches, and C# exceptions pass through them. [The mod implements it](./docs/mono.md#a-backend-for-scotland2_mono) with what its loader offers.
+
+Replacing the compiled code of a method, as `Retour` does, also works on Mono, but it isn't guaranteed to be safe and can break. Structs can arrive wrong, and exceptions can skip `catch` blocks and Rust destructors. That's why this library doesn't have `Retour`, `InlineHook` and `Flamingo` with `mono`. [`docs/mono.md`](./docs/mono.md#replacing-the-machine-code) has the details, if you want to implement such a backend yourself.
+
+What else is different:
+
+- **Fields of classes can be in another order.** Mono puts the fields with references first, then the others, unless the class has `[StructLayout(LayoutKind.Sequential)]`. This only matters for classes that declare a reference after another field. A `#[repr(C)]` struct for such a class has to follow that, or only have the header and use `load` and `store`, which look the field up. C# structs keep their order.
+- Generic methods and classes can only be hooked if none of the type arguments are reference types. MonoMod 25 doesn't allow any. BepInEx 6.0.0-be.794 has MonoMod 22, which does.
+- If you call the function from `Hook::original` yourself, C# exceptions don't leave it. Call `HookBackend::take_exception` after each call. The `original` method of each hook already does, and works as usual.
+- `GcAllocator::new` fails on Windows. `SafePtr` works everywhere.
+- `slot`, `find_method_by_slot` and `find_method_by_vtable` don't exist.
+
+This was tested with the Mono of Unity 6000.3 on Linux, but not yet in a real game or on Windows. [`docs/mono.md`](./docs/mono.md) has the details.
+
 ## Example
 
 ```rust
@@ -98,7 +127,7 @@ pub extern "C" fn load() {
 
 ### Hook backends
 
-A mod has to choose what makes its hooks, with `hook_backend::set_backend`, before it installs the first one. There is no default: without a backend, `install` returns `HookInstallError::BackendUnavailable`. The `inline_hook`, `flamingo` and `retour` features add backends to choose from, and you can implement the `HookBackend` trait for any other library. See [`hook_backend`](./hook_backend/).
+A mod has to choose what makes its hooks, with `hook_backend::set_backend`, before it installs the first one. There is no default: without a backend, `install` returns `HookInstallError::BackendUnavailable`. The `inline_hook`, `flamingo` and `retour` features add backends to choose from, and you can implement the `HookBackend` trait for any other library. With `mono`, the mod always implements it itself. See [`hook_backend`](./hook_backend/).
 
 See the [`examples/`](./examples/) directory for more complete examples including custom il2cpp types.
 
@@ -213,6 +242,7 @@ See the [`custom_type`](./examples/custom_type.rs) example for both macros used 
 | `il2cpp_v29` | | Target il2cpp from Unity 2019–2020. Enables `bindgen` |
 | `il2cpp_v24` | | Target il2cpp from Unity 2018 |
 | `unity2018` | | Unity 2018 legacy alias for `il2cpp_v24` |
+| `mono` | | Target Unity's Mono. Can't be combined with an il2cpp version, `bindgen` or `xref` |
 | `util` | ✓ | `setup()` helper — logging + panic handler via `tracing` |
 | `cache` | ✓ | Cache class/method lookups for faster repeated access |
 | `inline_hook` | ✓ | Adds the `InlineHook` backend for Android, a vendored inline-hook library |
