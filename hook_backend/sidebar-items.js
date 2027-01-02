@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["UninstallError"],"struct":["FunctionHook","HookFilter","HookName","Priority"]};
+window.SIDEBAR_ITEMS = {"enum":["InstallError","UninstallError"],"fn":["backend","set_backend"],"struct":["FunctionHook","HookFilter","HookName","HookState","Priority","Retour","SetBackendError","Target"],"trait":["HookBackend"]};
