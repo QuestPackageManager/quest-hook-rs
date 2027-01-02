@@ -1,4 +1,3 @@
-use std::marker::PhantomData;
 use std::mem::MaybeUninit;
 use std::ops::{Bound, Deref, RangeBounds};
 use std::{fmt, ptr, slice};
@@ -21,8 +20,10 @@ use crate::{Gc, Il2CppArray, Il2CppObject, Type, WrapRaw, write_barrier};
 #[repr(C)]
 pub struct Il2CppList<T: Type> {
     object: Il2CppObject,
-    // Their offsets depend on the runtime
-    fields: PhantomData<Gc<Il2CppArray<T>>>,
+    items: Gc<Il2CppArray<T>>,
+    size: i32,
+    version: i32,
+    sync_root: Gc<Il2CppObject>,
 }
 
 crate::unsafe_impl_reference_type!(in crate for Il2CppList<T>.object => System.Collections.Generic.List<T>);
@@ -31,64 +32,6 @@ crate::unsafe_impl_reference_type!(in crate for Il2CppList<T>.object => System.C
 const DEFAULT_CAPACITY: usize = 4;
 
 impl<T: Type> Il2CppList<T> {
-    /// Offsets of `_items`, `_size` and `_version`, the same for every `T`
-    #[cfg(not(feature = "mono"))]
-    fn offsets() -> [usize; 3] {
-        const HEADER: usize = size_of::<Il2CppObject>();
-        const PTR: usize = size_of::<usize>();
-        [HEADER, HEADER + PTR, HEADER + PTR + 4]
-    }
-
-    /// Offsets of `_items`, `_size` and `_version`, the same for every `T`.
-    /// Mono puts the references first, and only some versions have a
-    /// `_syncRoot`, so the fields have to be looked up
-    #[cfg(feature = "mono")]
-    fn offsets() -> [usize; 3] {
-        static OFFSETS: std::sync::OnceLock<[usize; 3]> = std::sync::OnceLock::new();
-        if let Some(offsets) = OFFSETS.get() {
-            return *offsets;
-        }
-        let offsets = ["_items", "_size", "_version"]
-            .map(|name| Self::class().expect_field(name).raw().offset as usize);
-        *OFFSETS.get_or_init(|| offsets)
-    }
-
-    /// `_items`, `_size` or `_version`
-    fn field<F>(&self, index: usize) -> *mut F {
-        // SAFETY: the object is a list, so it has the field
-        unsafe { ptr::from_ref(self).byte_add(Self::offsets()[index]) }
-            .cast::<F>()
-            .cast_mut()
-    }
-
-    fn items(&self) -> &Gc<Il2CppArray<T>> {
-        // SAFETY: the field has this type, here and below
-        unsafe { &*self.field(0) }
-    }
-
-    fn items_mut(&mut self) -> &mut Gc<Il2CppArray<T>> {
-        unsafe { &mut *self.field(0) }
-    }
-
-    fn size(&self) -> i32 {
-        unsafe { *self.field(1) }
-    }
-
-    fn size_mut(&mut self) -> &mut i32 {
-        unsafe { &mut *self.field(1) }
-    }
-
-    fn version_mut(&mut self) -> &mut i32 {
-        unsafe { &mut *self.field(2) }
-    }
-}
-
-impl<T: Type> Il2CppList<T> {
-    fn bump_version(&mut self) {
-        let version = self.version_mut();
-        *version = version.wrapping_add(1);
-    }
-
     /// Creates an empty list
     pub fn new() -> Gc<Self> {
         Self::with_capacity(0)
@@ -129,7 +72,7 @@ impl<T: Type> Il2CppList<T> {
 
     /// Number of elements in the list
     pub fn len(&self) -> usize {
-        self.size() as usize
+        self.size as usize
     }
 
     /// Whether the list is empty
@@ -139,7 +82,7 @@ impl<T: Type> Il2CppList<T> {
 
     /// Number of elements the list can hold before it has to grow
     pub fn capacity(&self) -> usize {
-        self.items().as_ref().map_or(0, Il2CppArray::len)
+        self.items.as_ref().map_or(0, Il2CppArray::len)
     }
 
     /// Slice of the elements in the list
@@ -150,7 +93,7 @@ impl<T: Type> Il2CppList<T> {
     /// an element is
     pub fn as_slice(&self) -> &[T::Held<'_>] {
         let len = self.checked_len();
-        let Some(items) = self.items().as_ref() else {
+        let Some(items) = self.items.as_ref() else {
             return &[];
         };
         // SAFETY: the array has at least `len` elements
@@ -170,7 +113,7 @@ impl<T: Type> Il2CppList<T> {
     /// The same as [`as_slice`](Self::as_slice)
     pub fn as_mut_slice(&mut self) -> &mut [T::Held<'_>] {
         let len = self.checked_len();
-        let Some(items) = self.items_mut().as_mut() else {
+        let Some(items) = self.items.as_mut() else {
             return &mut [];
         };
         // SAFETY: the array has at least `len` elements
@@ -193,8 +136,8 @@ impl<T: Type> Il2CppList<T> {
     pub fn set(&mut self, index: usize, value: T::Held<'_>) {
         let len = self.checked_len();
         assert!(index < len, "index {index} is out of bounds, length {len}");
-        self.bump_version();
-        self.items_mut().set(index, value);
+        self.version = self.version.wrapping_add(1);
+        self.items.set(index, value);
     }
 
     /// Adds an element to the end of the list
@@ -218,9 +161,9 @@ impl<T: Type> Il2CppList<T> {
         let len = self.checked_len();
         assert!(index <= len, "index {index} is out of bounds, length {len}");
         self.reserve(1);
-        self.bump_version();
+        self.version = self.version.wrapping_add(1);
 
-        let slots = &mut self.items_mut().slots_mut()[..=len];
+        let slots = &mut self.items.slots_mut()[..=len];
         // SAFETY: both are within the slots, of which the last is unused. The
         // lifetime of `T::Held` only describes the borrow of the value, which
         // the list itself doesn't keep
@@ -230,7 +173,7 @@ impl<T: Type> Il2CppList<T> {
             ptr::write(slot.cast(), value);
         }
         barrier::<T>(&mut slots[index..]);
-        *self.size_mut() += 1;
+        self.size += 1;
     }
 
     /// Removes the element at `index` and returns it, moving all elements after
@@ -245,7 +188,7 @@ impl<T: Type> Il2CppList<T> {
         assert!(index < len, "index {index} is out of bounds, length {len}");
         // SAFETY: the slot holds an element, and `remove_range` moves it out
         let value = unsafe {
-            let slot = self.items().data().add(index);
+            let slot = self.items.data().add(index);
             assert!(
                 !is_invalid_null::<T>(slot),
                 "element {index} of a list of non-null {}.{} is null",
@@ -282,9 +225,9 @@ impl<T: Type> Il2CppList<T> {
         if start == end {
             return;
         }
-        self.bump_version();
+        self.version = self.version.wrapping_add(1);
 
-        let slots = &mut self.items_mut().slots_mut()[..len];
+        let slots = &mut self.items.slots_mut()[..len];
         // SAFETY: both are within the slots
         unsafe {
             let slots = slots.as_mut_ptr();
@@ -293,7 +236,7 @@ impl<T: Type> Il2CppList<T> {
         // so that the list doesn't keep the objects alive
         slots[len - (end - start)..].fill_with(MaybeUninit::zeroed);
         barrier::<T>(&mut slots[start..]);
-        *self.size_mut() -= (end - start) as i32;
+        self.size -= (end - start) as i32;
     }
 
     /// Shortens the list to `len` elements. Does nothing if it has fewer
@@ -329,14 +272,14 @@ impl<T: Type> Il2CppList<T> {
     /// `items` must be aligned, and valid for reads of `added` elements
     unsafe fn extend_from_raw(&mut self, items: *const T::Held<'_>, added: usize) {
         self.reserve(added);
-        self.bump_version();
+        self.version = self.version.wrapping_add(1);
 
         let len = self.len();
-        let slots = &mut self.items_mut().slots_mut()[len..len + added];
+        let slots = &mut self.items.slots_mut()[len..len + added];
         // SAFETY: both have `added` elements
         unsafe { ptr::copy(items.cast(), slots.as_mut_ptr(), added) };
         barrier::<T>(slots);
-        *self.size_mut() += added as i32;
+        self.size += added as i32;
     }
 
     /// Grows the list if there isn't room for `additional` more elements
@@ -362,7 +305,7 @@ impl<T: Type> Il2CppList<T> {
     fn copy_items(&self, capacity: usize) -> Gc<Il2CppArray<T>> {
         let len = self.checked_len();
         let mut items = Self::new_items(capacity);
-        if let Some(old) = self.items().as_ref() {
+        if let Some(old) = self.items.as_ref() {
             let slots = &mut items.slots_mut()[..len];
             // SAFETY: both arrays have at least `len` elements
             unsafe { ptr::copy_nonoverlapping(old.data().cast(), slots.as_mut_ptr(), len) };
@@ -378,8 +321,8 @@ impl<T: Type> Il2CppList<T> {
     }
 
     fn set_items(&mut self, items: Gc<Il2CppArray<T>>) {
-        *self.items_mut() = items;
-        write_barrier(self.items_mut());
+        self.items = items;
+        write_barrier(&mut self.items);
     }
 
     /// Length of the list
@@ -389,7 +332,7 @@ impl<T: Type> Il2CppList<T> {
     /// Panics if the array is shorter than that. The list can be in such a
     /// state only while another thread is changing it
     fn checked_len(&self) -> usize {
-        let len = usize::try_from(self.size()).expect("list has a negative length");
+        let len = usize::try_from(self.size).expect("list has a negative length");
         assert!(
             len <= self.capacity(),
             "list of length {len} only has {} elements",
@@ -464,28 +407,6 @@ mod tests {
     use super::*;
     use crate::raw;
 
-    /// A list, as il2cpp lays it out
-    #[repr(C)]
-    struct FakeList {
-        object: raw::Il2CppObject,
-        items: Gc<Il2CppArray<i32>>,
-        size: i32,
-        version: i32,
-        sync_root: usize,
-    }
-
-    #[test]
-    fn has_the_layout_of_the_csharp_list() {
-        assert_eq!(
-            Il2CppList::<i32>::offsets(),
-            [
-                offset_of!(FakeList, items),
-                offset_of!(FakeList, size),
-                offset_of!(FakeList, version),
-            ]
-        );
-    }
-
     #[test]
     fn dereferences_to_its_elements() {
         // an array of capacity 4, of which the list uses 3
@@ -493,25 +414,30 @@ mod tests {
         let array = buffer.as_mut_ptr().cast::<Il2CppArray<i32>>();
         // SAFETY: the buffer has room for the header and 4 elements, and zeroes
         // are valid for all fields of the header and list
-        let mut fake: FakeList = unsafe {
+        let mut list: Il2CppList<i32> = unsafe {
             (*array.cast::<raw::Il2CppArray>()).max_length = 4;
             let elements = (*array).data().cast_mut().cast::<[i32; 4]>();
             elements.write([3, 1, 2, 9]);
             std::mem::zeroed()
         };
-        let list = (&raw mut fake).cast::<Il2CppList<i32>>();
-        // SAFETY: this has the layout of a list, here and below
-        assert!(unsafe { &*list }.iter().next().is_none());
+        assert!(list.iter().next().is_none());
 
-        let list = unsafe {
-            (*list).items_mut().clone_from(&Gc::from(array));
-            *(*list).size_mut() = 3;
-            &*list
-        };
-        assert_eq!(list[..], [3, 1, 2]);
+        list.items = Gc::from(array);
+        list.size = 3;
+        assert_eq!(*list, [3, 1, 2]);
         assert_eq!(list[1], 1);
         assert_eq!(list[1..], [1, 2]);
         assert!(list.contains(&2) && !list.contains(&9));
         assert_eq!(list.iter().max(), Some(&3));
+    }
+
+    #[test]
+    fn has_the_layout_of_the_csharp_list() {
+        const HEADER: usize = size_of::<Il2CppObject>();
+        const PTR: usize = size_of::<usize>();
+        assert_eq!(offset_of!(Il2CppList<i32>, items), HEADER);
+        assert_eq!(offset_of!(Il2CppList<i32>, size), HEADER + PTR);
+        assert_eq!(offset_of!(Il2CppList<i32>, version), HEADER + PTR + 4);
+        assert_eq!(offset_of!(Il2CppList<i32>, sync_root), HEADER + PTR + 8);
     }
 }

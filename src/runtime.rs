@@ -4,8 +4,8 @@
 
 use std::mem::MaybeUninit;
 
-use hook_backend::{FunctionHook, HookName, InstallError, Priority, Target};
-use libil2cpp::{MethodInfo, WrapRaw};
+use hook_backend::{FunctionHook, HookName, HookTargetError, InstallError, Priority};
+use libil2cpp::{raw, MethodInfo, WrapRaw};
 
 use crate::HookInstallError;
 
@@ -24,22 +24,10 @@ pub unsafe fn install(
     if method.is_abstract() {
         return Err(HookInstallError::NoImplementation);
     }
-    #[cfg(not(feature = "mono"))]
-    let target = {
-        let method = method.raw();
-        let Some(code) = method.methodPointer else {
-            return Err(HookInstallError::NoImplementation);
-        };
-        let method = std::ptr::from_ref(method).cast_mut();
-        Target::from_method(method.cast(), Some(code as *const ()))
-    };
-    #[cfg(feature = "mono")]
-    let target = {
-        if method.is_generic() || method.is_shared() {
-            return Err(HookInstallError::UnsupportedSignature);
-        }
-        let object = method.reflection_object().raw();
-        Target::from_method(std::ptr::from_ref(object).cast_mut().cast(), None)
+    let target = match raw::method_hook_target(method.raw()) {
+        Ok(target) => target,
+        Err(HookTargetError::NoCode) => return Err(HookInstallError::NoImplementation),
+        Err(HookTargetError::Shared) => return Err(HookInstallError::UnsupportedSignature),
     };
     // SAFETY: up to the caller. The function takes `this` first, like all with
     // an `Actual` signature, and is run by `run_hook`
@@ -84,7 +72,7 @@ pub fn run_hook<R>(hook: &'static str, body: impl FnOnce() -> R) -> R {
             let exception = exception.get_pointer_mut().cast();
             // SAFETY: the backend called the hook from C#. This returns there as
             // `longjmp` would, and the pointer is all that is left here
-            unsafe { libil2cpp::raw::mono_raise_exception(exception) };
+            unsafe { raw::mono_raise_exception(exception) };
             unreachable!("mono_raise_exception returned")
         }
         Err(_) => crate::hook::abort(hook),

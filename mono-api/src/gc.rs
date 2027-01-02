@@ -5,7 +5,9 @@
 //! exporting them. There, they are searched for in the machine code.
 
 use std::ffi::{c_int, c_void};
+use std::sync::OnceLock;
 
+use crate::library::is_loaded;
 use crate::{
     GC_free, GC_malloc_uncollectable, MonoObject, mono_gchandle_free, mono_gchandle_free_v2,
     mono_gchandle_new, mono_gchandle_new_v2,
@@ -51,26 +53,44 @@ impl Drop for GcHandle {
     }
 }
 
-/// The functions found by [`gc_functions`]
-#[derive(Clone, Copy, Debug)]
+/// Allocates memory which the GC scans, but doesn't free by itself. It is
+/// zeroed, or null
+pub type GcAllocFixedFn = unsafe extern "C" fn(size: usize) -> *mut c_void;
+/// Frees memory from [`GcAllocFixedFn`]
+pub type GcFreeFixedFn = unsafe extern "C" fn(obj: *mut c_void);
+
+/// Functions of the GC. Mono exports no counterpart of il2cpp's
+/// `GarbageCollector::AllocateFixed`, so these are the collector's own. They
+/// are `None` if the runtime doesn't export them, and they weren't found on
+/// 64-bit Windows either
+#[derive(Debug)]
 pub struct GcFunctions {
-    /// `GC_malloc_uncollectable`. Returns zeroed memory, or null
-    pub malloc_uncollectable: unsafe extern "C" fn(usize) -> *mut c_void,
+    /// `GC_malloc_uncollectable`
+    pub gc_alloc_fixed: Option<GcAllocFixedFn>,
     /// `GC_free`
-    pub free: unsafe extern "C" fn(*mut c_void),
+    pub gc_free_fixed: Option<GcFreeFixedFn>,
 }
 
-/// `GC_malloc_uncollectable` and `GC_free` of the game's Mono runtime
-///
-/// If it doesn't export them, this searches for them on 64-bit Windows. Returns
-/// `None` if that isn't conclusive, or if there is no runtime. The result isn't
-/// cached
-pub fn gc_functions() -> Option<GcFunctions> {
-    if let (Some(malloc_uncollectable), Some(free)) = (GC_malloc_uncollectable(), GC_free()) {
-        return Some(GcFunctions {
-            malloc_uncollectable,
-            free,
-        });
+impl GcFunctions {
+    /// The functions, which are only looked for once, or `None` if there is no
+    /// runtime yet
+    pub fn get() -> Option<&'static Self> {
+        static FUNCTIONS: OnceLock<GcFunctions> = OnceLock::new();
+        is_loaded().then(|| {
+            FUNCTIONS.get_or_init(|| {
+                let (gc_alloc_fixed, gc_free_fixed) = find().unzip();
+                Self {
+                    gc_alloc_fixed,
+                    gc_free_fixed,
+                }
+            })
+        })
+    }
+}
+
+fn find() -> Option<(GcAllocFixedFn, GcFreeFixedFn)> {
+    if let Some(exported) = GC_malloc_uncollectable().zip(GC_free()) {
+        return Some(exported);
     }
     #[cfg(all(windows, target_arch = "x86_64"))]
     {
@@ -238,7 +258,7 @@ mod windows {
     use std::ffi::c_void;
     use std::mem::transmute;
 
-    use super::{GcFunctions, search};
+    use super::{GcAllocFixedFn, GcFreeFixedFn, search};
     use crate::library::symbol;
 
     unsafe extern "system" {
@@ -246,7 +266,7 @@ mod windows {
         fn RtlPcToFileHeader(address: *const c_void, base: *mut *const c_void) -> *const c_void;
     }
 
-    pub(super) fn find() -> Option<GcFunctions> {
+    pub(super) fn find() -> Option<(GcAllocFixedFn, GcFreeFixedFn)> {
         let foreach = symbol("mono_domain_foreach\0")?.cast::<u8>();
         // SAFETY: this is a function of a loaded module, and the runtime is
         // never unloaded
@@ -256,15 +276,10 @@ mod windows {
         // SAFETY: the code at these offsets is that of the functions with these
         // signatures. Windows has only one C calling convention on x86-64
         unsafe {
-            Some(GcFunctions {
-                malloc_uncollectable: transmute::<
-                    *const u8,
-                    unsafe extern "C" fn(usize) -> *mut c_void,
-                >(code.as_ptr().add(malloc_uncollectable)),
-                free: transmute::<*const u8, unsafe extern "C" fn(*mut c_void)>(
-                    code.as_ptr().add(free),
-                ),
-            })
+            Some((
+                transmute::<*const u8, GcAllocFixedFn>(code.as_ptr().add(malloc_uncollectable)),
+                transmute::<*const u8, GcFreeFixedFn>(code.as_ptr().add(free)),
+            ))
         }
     }
 

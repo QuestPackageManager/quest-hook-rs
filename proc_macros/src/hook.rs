@@ -671,7 +671,7 @@ impl Metadata {
         // tells us which instantiation owns the method we want to hook.
         let generic_target = match &self.location {
             Location::Method { class_path, .. } => Some(quote! {
-                Some(class) if class.is_generic_definition() =>
+                Some(class) if class.raw().is_generic() != 0 =>
                     <#class_path as ::quest_hook::libil2cpp::Type>::class(),
             }),
             Location::Explicit { .. } => None,
@@ -690,7 +690,7 @@ impl Metadata {
             #vis fn install(&self) -> ::std::result::Result<::quest_hook::HookHandle, ::quest_hook::HookInstallError> {
                 use ::quest_hook::HookInstallError;
                 use ::quest_hook::hook_backend::HookName;
-                use ::quest_hook::libil2cpp::Il2CppClass;
+                use ::quest_hook::libil2cpp::{Il2CppClass, WrapRaw};
 
                 if self.hook.is_installed() {
                     return Err(HookInstallError::AlreadyInstalled);

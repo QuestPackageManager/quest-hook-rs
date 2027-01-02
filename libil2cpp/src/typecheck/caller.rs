@@ -1,7 +1,6 @@
 use std::any::Any;
 use std::ffi::c_void;
-use std::mem::transmute;
-use std::ptr::null_mut;
+use std::ptr::{self, null_mut};
 
 use crate::byref::{ByRef, ReffableType};
 use crate::typecheck::ty::InstanceKind;
@@ -148,7 +147,8 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.as_deref_mut()
+            .map_or(null_mut(), |this| ptr::from_mut(this).cast())
     }
 }
 unsafe impl<T> ThisArgument for *mut T
@@ -162,7 +162,7 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.cast()
     }
 }
 unsafe impl<T> ThisArgument for Gc<T>
@@ -176,7 +176,7 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.get_pointer_mut().cast()
     }
 }
 unsafe impl<T> ThisArgument for NonNullGc<T>
@@ -204,7 +204,7 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.get_pointer_mut().cast()
     }
 }
 
@@ -253,7 +253,8 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.as_deref_mut()
+            .map_or(null_mut(), |this| ptr::from_mut(this).cast())
     }
 }
 // TODO: Remove this once rustfmt stops dropping generics on GATs
@@ -273,7 +274,7 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.cast()
     }
 }
 
@@ -359,9 +360,14 @@ where
     }
 
     fn invokable(&mut self) -> *mut c_void {
-        unsafe { transmute((self as *mut Self).read()) }
+        self.get_pointer_mut().cast()
 
     }
+}
+
+/// Pointer to a returned object as a `T`, or null if there is none
+fn object_pointer<T>(object: Option<&mut Il2CppObject>) -> *mut T {
+    object.map_or(null_mut(), |object| ptr::from_mut(object).cast())
 }
 
 // TODO: Remove this once rustfmt stops dropping generics on GATs
@@ -377,7 +383,7 @@ where
     }
 
     fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
+        unsafe { object_pointer::<T>(object).as_mut() }
     }
 }
 #[rustfmt::skip]
@@ -392,7 +398,7 @@ where
     }
 
     fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
+        object_pointer::<T>(object).into()
     }
 }
 /// # Panics
@@ -429,7 +435,7 @@ where
     }
 
     fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
+        object_pointer(object)
     }
 }
 
@@ -446,7 +452,7 @@ where
     }
 
     fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
+        unsafe { object_pointer::<T>(object).as_ref() }
     }
 }
 #[rustfmt::skip]
@@ -461,7 +467,7 @@ where
     }
 
     fn from_object(object: Option<&mut Il2CppObject>) -> Self {
-        unsafe { transmute(object) }
+        object_pointer(object)
     }
 }
 

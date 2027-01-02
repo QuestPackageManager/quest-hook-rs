@@ -16,5 +16,5 @@ pub mod library;
 mod types;
 
 pub use functions::*;
-pub use gc::{GcFunctions, GcHandle, gc_functions};
+pub use gc::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions, GcHandle};
 pub use types::*;

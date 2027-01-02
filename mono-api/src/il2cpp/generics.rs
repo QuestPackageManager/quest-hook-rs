@@ -29,15 +29,6 @@ pub fn class_generic_arguments(class: &Il2CppClass) -> &[&'static Il2CppType] {
     unsafe { arguments((*ty.data.generic_class).context.class_inst) }
 }
 
-/// Whether it is a definition such as `List<>`, rather than an instance of one
-pub fn class_is_generic(class: &Il2CppClass) -> bool {
-    #[cfg(feature = "mono_v5")]
-    let kind = class.class_kind();
-    #[cfg(not(feature = "mono_v5"))]
-    let kind = u32::from(class.class_kind);
-    kind == MonoTypeKind_MONO_CLASS_GTD
-}
-
 /// Number of generic parameters of its own that weren't replaced by arguments
 /// yet
 pub fn method_generic_parameter_count(method: &MethodInfo) -> u32 {

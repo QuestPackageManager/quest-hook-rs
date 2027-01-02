@@ -10,11 +10,7 @@ pub struct Il2CppObject(raw::Il2CppObject);
 impl Il2CppObject {
     /// [`Il2CppClass`] of the object
     pub fn class(&self) -> &'static Il2CppClass {
-        #[cfg(not(feature = "mono"))]
-        let class = unsafe { self.raw().__bindgen_anon_1.klass };
-        #[cfg(feature = "mono")]
-        let class = unsafe { (*self.raw().vtable).klass };
-        unsafe { Il2CppClass::wrap_ptr(class) }.unwrap()
+        unsafe { Il2CppClass::wrap(raw::object_class(self.raw())) }
     }
 
     /// Invokes the method with the given name on `self` using the given

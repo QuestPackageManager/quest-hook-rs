@@ -4,7 +4,7 @@ use crate::{Il2CppType, WrapRaw, raw};
 
 /// Information about a C# parameter
 #[repr(transparent)]
-pub struct ParameterInfo(raw::ParameterInfo);
+pub struct ParameterInfo(&'static Il2CppType);
 
 unsafe impl Send for ParameterInfo {}
 unsafe impl Sync for ParameterInfo {}
@@ -12,7 +12,7 @@ unsafe impl Sync for ParameterInfo {}
 impl ParameterInfo {
     /// Type of the parameter
     pub fn ty(&self) -> &Il2CppType {
-        unsafe { Il2CppType::wrap(self.0) }
+        self.0
     }
 }
 

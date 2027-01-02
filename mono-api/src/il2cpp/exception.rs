@@ -3,7 +3,7 @@
 use std::ffi::CStr;
 use std::ptr::null_mut;
 
-use super::{Il2CppException, Il2CppString, class_get_method_from_name};
+use super::{Il2CppException, Il2CppString, class_get_method_from_name, object_class};
 use crate::*;
 
 /// `Namespace.Class: message` of the exception and each of its inner ones.
@@ -22,7 +22,7 @@ pub fn exception_text(exception: &Il2CppException) -> String {
         // SAFETY: an object has a class, whose names are C strings. The message
         // is null or valid
         unsafe {
-            let class = &*(*exception.object.vtable).klass;
+            let class = object_class(&exception.object);
             let namespace = CStr::from_ptr(class.namespaze).to_string_lossy();
             if !namespace.is_empty() {
                 text.push_str(&namespace);
@@ -40,31 +40,24 @@ pub fn exception_text(exception: &Il2CppException) -> String {
 
 /// Where the exception was thrown, or empty if it wasn't yet
 pub fn exception_stack_trace(exception: &Il2CppException) -> String {
-    exception_string(exception, c"get_StackTrace")
-        .map(string_lossy)
-        .unwrap_or_default()
-}
-
-/// The `Source` of the exception
-pub fn exception_source(exception: &Il2CppException) -> Option<&Il2CppString> {
-    exception_string(exception, c"get_Source")
-}
-
-/// Calls a property of an exception which has a string, returning `None` if it
-/// is null or throws
-fn exception_string(exception: &Il2CppException, getter: &CStr) -> Option<&'static Il2CppString> {
-    // SAFETY: a reference is a valid exception, and the getter is one of
-    // `System.Exception` that returns a string
+    // SAFETY: a reference is a valid exception, and the getter returns a string
     unsafe {
-        let object = ptr_of(exception).cast::<MonoObject>();
-        let class = &*mono_object_get_class(object);
-        let method = class_get_method_from_name(class, getter.as_ptr(), 0)?;
+        let class = object_class(&exception.object);
+        let Some(getter) = class_get_method_from_name(class, c"get_StackTrace".as_ptr(), 0) else {
+            return String::new();
+        };
         let mut thrown = null_mut();
-        let result = mono_runtime_invoke(ptr_of(method), object.cast(), null_mut(), &mut thrown);
+        let result = mono_runtime_invoke(
+            ptr_of(getter),
+            ptr_of(exception).cast(),
+            null_mut(),
+            &mut thrown,
+        );
         if !thrown.is_null() {
-            return None;
+            return String::new();
         }
-        result.cast::<MonoString>().as_ref()
+        let text = result.cast::<MonoString>().as_ref();
+        text.map(string_lossy).unwrap_or_default()
     }
 }
 

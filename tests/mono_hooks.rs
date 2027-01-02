@@ -22,7 +22,7 @@ use quest_hook::hook_backend::{
 };
 use quest_hook::libil2cpp::{
     thread, unsafe_impl_reference_type, unsafe_impl_value_type, ByRefMut, Gc, Il2CppChar,
-    Il2CppClass, Il2CppException, Il2CppObject, Il2CppString, Type,
+    Il2CppClass, Il2CppException, Il2CppObject, Il2CppString, Type, WrapRaw,
 };
 use quest_hook::{hook, HookInstallError};
 
@@ -338,10 +338,14 @@ fn generics() {
     }
     assert!(open_generic.install().is_err());
 
+    let is_shared = |class: &Il2CppClass| {
+        let method = class.find_method_unchecked("Swap", 1).unwrap();
+        quest_hook::libil2cpp::raw::method_is_shared(method.raw())
+    };
     let shared = Il2CppClass::find_generic::<Il2CppString>("Tests", "Box").unwrap();
-    assert!(shared.find_method_unchecked("Swap", 1).unwrap().is_shared());
+    assert!(is_shared(shared));
     let own = Il2CppClass::find_generic::<i32>("Tests", "Box").unwrap();
-    assert!(!own.find_method_unchecked("Swap", 1).unwrap().is_shared());
+    assert!(!is_shared(own));
 
     assert_eq!(
         sides.install().err(),

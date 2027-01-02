@@ -68,11 +68,7 @@ impl Il2CppException {
 
     /// Exception source
     pub fn source(&self) -> Option<&Il2CppString> {
-        #[cfg(not(feature = "mono"))]
-        return unsafe { Il2CppString::wrap_ptr(self.raw().source) };
-        // Mono only finds it out when asked
-        #[cfg(feature = "mono")]
-        raw::exception_source(self.raw()).map(|s| unsafe { Il2CppString::wrap(s) })
+        unsafe { Il2CppString::wrap_ptr(self.raw().source) }
     }
 
     /// Throws the exception
@@ -88,7 +84,7 @@ impl Il2CppException {
     /// On Mono, this is a Rust unwind up to the `#[hook]`, which throws the
     /// exception to C# once no destructors are left to run. It may cross a
     /// `catch_unwind`, but then has to be resumed. Outside of a hook it is up
-    /// to you to catch it before it reaches C#, with [`Self::from_unwind`]
+    /// to you to catch it before it reaches C#, with `from_unwind`
     pub unsafe fn throw(&self) -> ! {
         unsafe { raw::raise_exception(self.raw()) }
     }

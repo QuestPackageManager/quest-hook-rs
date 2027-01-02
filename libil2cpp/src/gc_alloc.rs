@@ -7,9 +7,8 @@ use std::ops::{Deref, DerefMut};
 use std::ptr::NonNull;
 use std::sync::Arc;
 
-use crate::raw::GcHandle;
 use crate::raw::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions};
-use crate::{CastError, Gc, NonNullGc, RefType};
+use crate::{CastError, Gc, Il2CppObject, NonNullGc, RefType};
 
 /// An allocator that uses GC functions to allocate memory.
 /// This is useful for allocating memory that will be managed by the GC, such as
@@ -156,7 +155,10 @@ where
     handle: NonNullGc<T>,
     // The `Arc` is outside the `GcBox`, as cloning an `Arc` which is itself in
     // a custom allocator needs the unstable `AllocatorClone`
-    root: Arc<GcHandle>,
+    #[cfg(not(feature = "mono"))]
+    root: Arc<GcBox<NonNullGc<Il2CppObject>>>,
+    #[cfg(feature = "mono")]
+    root: Arc<crate::raw::GcHandle>,
 }
 
 impl<T> SafePtr<T>
@@ -173,13 +175,21 @@ where
         Ptr: Into<NonNullGc<T>>,
     {
         let handle = ptr.into();
+        #[cfg(not(feature = "mono"))]
+        let root = {
+            let allocator = GcAllocator::new().expect("GcAllocator not initialized");
+            let mut root =
+                Box::new_in(NonNullGc::from_ref(handle.as_object_unchecked()), allocator);
+            // An incremental collection which is already under way won't look at
+            // the new root again unless it is told about the write
+            crate::write_barrier(&mut *root);
+            root
+        };
         // SAFETY: the object is valid, as `handle` is never null
+        #[cfg(feature = "mono")]
         let root = unsafe {
-            GcHandle::new(
-                std::ptr::from_ref(handle.as_object_unchecked())
-                    .cast_mut()
-                    .cast(),
-            )
+            let object: *const Il2CppObject = handle.as_object_unchecked();
+            crate::raw::GcHandle::new(object.cast_mut().cast())
         };
 
         Self {
@@ -336,7 +346,7 @@ where
 #[allow(clippy::unimplemented)]
 mod tests {
     use super::*;
-    use crate::{Il2CppObject, Il2CppType, Type};
+    use crate::{Il2CppType, Type};
 
     /// A stand-in for `UnityEngine.Transform` - matching the one in `gc.rs`'s
     /// tests, just enough of a `Type` impl to satisfy `SafePtr<T>`'s bound.

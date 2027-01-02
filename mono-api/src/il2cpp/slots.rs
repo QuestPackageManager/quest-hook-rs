@@ -1,19 +1,27 @@
-//! Slots of virtual methods, which Mono exports nothing for
+//! Vtables and slots of virtual methods, which Mono sets when it first needs
+//! them
 
 use std::ptr::null_mut;
 use std::sync::OnceLock;
 
 use super::{
-    Il2CppClass, METHOD_ATTRIBUTE_VIRTUAL, MethodInfo, TYPE_ATTRIBUTE_INTERFACE, class_get_flags,
-    class_methods, vtable,
+    Il2CppClass, METHOD_ATTRIBUTE_VIRTUAL, MethodInfo, TYPE_ATTRIBUTE_INTERFACE, class_flags,
+    corlib_method, vtable,
 };
 use crate::*;
 
-/// Mono has no function for this, so it is read from the method
+/// An entry of a vtable. Unlike il2cpp's, it has nothing but the method
+#[repr(transparent)]
+pub struct VirtualInvokeData {
+    pub method: *const MethodInfo,
+}
+
+/// The method's vtable slot, or [`u16::MAX`] if it isn't virtual
 pub fn method_slot(method: &MethodInfo) -> u16 {
     let mut slot = current_slot(method);
     if slot < 0 && u32::from(method.flags) & METHOD_ATTRIBUTE_VIRTUAL != 0 {
-        number_methods(method.klass);
+        // SAFETY: a method has a class
+        setup_vtable(unsafe { &*method.klass });
         slot = current_slot(method);
         // it only numbers the ones of the class, not instances of generic ones
         if let Some(inflated) = method.inflated().filter(|_| slot < 0) {
@@ -34,85 +42,50 @@ fn current_slot(method: &MethodInfo) -> i16 {
     method.slot() as i16
 }
 
-/// Makes Mono give the virtual methods of the class their slots, which it
-/// otherwise does when it first needs them. Those of interfaces have theirs
-/// from the start
-fn number_methods(class: *const Il2CppClass) {
+/// The class' vtable, indexed by [`method_slot`]. Interfaces have none
+pub fn class_vtable(class: &Il2CppClass) -> &[VirtualInvokeData] {
+    setup_vtable(class);
+    // SAFETY: the fields can be read, which has to come after the call. The
+    // vtable has that many methods, and is never freed
+    unsafe {
+        let methods = (&raw const class.vtable).read_volatile();
+        if methods.is_null() {
+            return &[];
+        }
+        let len = (&raw const class.vtable_size).read_volatile();
+        std::slice::from_raw_parts(methods.cast(), len as usize)
+    }
+}
+
+/// Where the vtable of the interface starts in that of the class, if it
+/// implements the interface
+pub fn class_interface_offset(class: &Il2CppClass, interface: &Il2CppClass) -> Option<usize> {
+    setup_vtable(class);
+    // SAFETY: the references are valid
+    let offset = unsafe { mono_class_interface_offset(ptr_of(class), ptr_of(interface)) };
+    // the methods of `object` are always before those of interfaces, so it is
+    // only 0 for an interface itself
+    usize::try_from(offset).ok().filter(|&offset| offset > 0)
+}
+
+/// Makes Mono set up the vtable of the class, and give its virtual methods
+/// their slots. Those of interfaces have theirs from the start
+fn setup_vtable(class: &Il2CppClass) {
     static TO_STRING: OnceLock<usize> = OnceLock::new();
+    if class_flags(class) & TYPE_ATTRIBUTE_INTERFACE != 0 {
+        return;
+    }
     // SAFETY: the class is valid. Every class which isn't an interface derives
     // from `object`, so it has the method
     unsafe {
-        if mono_class_get_flags(class.cast_mut()) & TYPE_ATTRIBUTE_INTERFACE != 0 {
-            return;
-        }
-        let to_string = *TO_STRING.get_or_init(|| {
-            let object =
-                mono_class_from_name(mono_get_corlib(), c"System".as_ptr(), c"Object".as_ptr());
-            mono_class_get_method_from_name(object, c"ToString".as_ptr(), 0) as usize
-        });
-        // numbers them before it looks the method up
-        virtual_method(class.cast_mut(), to_string as *mut MonoMethod);
-    }
-}
-
-/// The method that objects of the class run for the given one
-///
-/// # Safety
-/// The class has to be valid and not an interface, and has to have or implement
-/// the method
-unsafe fn virtual_method(class: *mut Il2CppClass, method: *mut MonoMethod) -> *mut MonoMethod {
-    // Mono only looks at the class of the object, which is in the vtable. A real
-    // one would be finalized without its constructor having run, and abstract
-    // classes have none
-    // SAFETY: up to the caller
-    unsafe {
+        let to_string = corlib_method(&TO_STRING, c"System", c"Object", c"ToString", 0);
+        // `mono_class_vtable` doesn't always do it, but this does before it looks
+        // the method up. It only reads the class from the object, so there is no
+        // need for a real one, which abstract classes can't have
         let mut object = MonoObject {
-            vtable: vtable(class),
+            vtable: vtable(ptr_of(class)),
             synchronisation: null_mut(),
         };
-        mono_object_get_virtual_method(&raw mut object, method)
+        mono_object_get_virtual_method(&raw mut object, to_string);
     }
-}
-
-/// The method at `slot` of the class' vtable. Mono doesn't give access to it,
-/// but an override has the slot of what it overrides, so this is the most
-/// derived method with that slot
-pub fn class_vtable_method(class: &Il2CppClass, slot: u16) -> Option<&'static MethodInfo> {
-    // SAFETY: a parent is null or valid
-    std::iter::successors(Some(class), |class| unsafe { class.parent.as_ref() })
-        .find_map(|class| method_at(class, slot))
-}
-
-/// The class' implementation of the method at `slot` of `interface`, if it
-/// implements that
-pub fn class_interface_method(
-    class: &Il2CppClass,
-    interface: &Il2CppClass,
-    slot: u16,
-) -> Option<&'static MethodInfo> {
-    if unsafe { class_get_flags(class) } & TYPE_ATTRIBUTE_INTERFACE != 0 {
-        return None;
-    }
-    let method = method_at(interface, slot)?;
-    // the offsets are made together with the slots
-    number_methods(class);
-    // SAFETY: the references are valid, and the class implements the interface
-    unsafe {
-        // there are always methods of `object` before those of interfaces
-        (mono_class_interface_offset(ptr_of(class), ptr_of(interface)) > 0)
-            .then(|| virtual_method(ptr_of(class), ptr_of(method)))?
-            .as_ref()
-    }
-}
-
-/// The method at `slot` which the class itself declares
-fn method_at(class: &Il2CppClass, slot: u16) -> Option<&'static MethodInfo> {
-    // what methods which aren't virtual have
-    if slot == u16::MAX {
-        return None;
-    }
-    class_methods(class)
-        .iter()
-        .find(|&&method| method_slot(method) == slot)
-        .copied()
 }

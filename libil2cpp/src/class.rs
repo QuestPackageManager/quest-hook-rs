@@ -2,7 +2,6 @@ use std::borrow::Cow;
 use std::ffi::{CStr, CString};
 use std::fmt::Display;
 use std::marker::PhantomData;
-use std::mem::transmute;
 use std::{fmt, ptr};
 
 use crate::{
@@ -116,8 +115,17 @@ impl Il2CppClass {
 
         let class = unsafe { raw::class_from_name(image, namespace.as_ptr(), name.as_ptr()) }?;
         let class = unsafe { Self::wrap(class) };
-        class.initialized();
+        class.ensure_initialized();
         Some(class)
+    }
+
+    /// Has il2cpp set the class up, if it hasn't yet. Until then its parent,
+    /// methods, fields, properties and nested types are missing
+    ///
+    /// Classes which il2cpp hands out aren't always initialized: those of a
+    /// type, an image or a nested type may not be
+    fn ensure_initialized(&self) {
+        raw::class_init(self.raw());
     }
 
     /// Finds a generic method by namespace, name and generic parameters
@@ -360,20 +368,29 @@ impl Il2CppClass {
     ) -> Option<&'static MethodInfo> {
         // concrete type
         if !declaring_class.is_interface() {
-            #[cfg(not(feature = "mono"))]
-            return self.class_method(slot);
-            #[cfg(feature = "mono")]
-            return raw::class_vtable_method(self.raw(), slot)
-                .map(|method| unsafe { MethodInfo::wrap(method) });
+            let entry = self.vtable().get(slot as usize)?;
+            let method = unsafe { MethodInfo::wrap_ptr(entry.method) }?;
+
+            // A vtable entry can point at a MethodInfo with a different
+            // slot for abstract methods with no direct implementation -
+            // fall back to a plain slot search in that case.
+            if method.slot() != slot {
+                return self.find_method_by_slot(slot);
+            }
+
+            return Some(method);
         }
 
-        #[cfg(not(feature = "mono"))]
-        let method = self.interface_method(declaring_class, slot);
-        #[cfg(feature = "mono")]
-        let method = raw::class_interface_method(self.raw(), declaring_class.raw(), slot)
-            .map(|method| unsafe { MethodInfo::wrap(method) });
-        if method.is_some() {
-            return method;
+        // `declaring_class` is an interface: find where its vtable is
+        // spliced into `self`'s vtable.
+        if let Some(offset) = self.interface_offset(declaring_class) {
+            // The interface's vtable is spliced into `self`'s vtable at the
+            // given offset, so the method at `slot` in the interface is
+            // at `offset + slot` in `self`'s vtable.
+            return self
+                .vtable()
+                .get(offset + slot as usize)
+                .and_then(|entry| unsafe { MethodInfo::wrap_ptr(entry.method) });
         }
 
         // `self` might be the interface itself, in which case its own
@@ -383,37 +400,6 @@ impl Il2CppClass {
         }
 
         None
-    }
-
-    /// The method at `slot` of the class' vtable
-    #[cfg(not(feature = "mono"))]
-    fn class_method(&self, slot: u16) -> Option<&'static MethodInfo> {
-        let entry = self.vtable().get(slot as usize)?;
-        let method = unsafe { MethodInfo::wrap_ptr(entry.method) }?;
-
-        // A vtable entry can point at a MethodInfo with a different
-        // slot for abstract methods with no direct implementation -
-        // fall back to a plain slot search in that case.
-        if method.slot() != slot {
-            return self.find_method_by_slot(slot);
-        }
-
-        Some(method)
-    }
-
-    /// The class' implementation of the method at `slot` of `interface`, if it
-    /// implements that
-    #[cfg(not(feature = "mono"))]
-    fn interface_method(&self, interface: &Self, slot: u16) -> Option<&'static MethodInfo> {
-        // find where the interface's vtable is spliced into `self`'s vtable, so
-        // the method at `slot` in the interface is at `offset + slot` there
-        let offset = self
-            .interface_offsets()
-            .iter()
-            .find(|pair| unsafe { Self::wrap_ptr(pair.interfaceType) } == Some(interface))?
-            .offset;
-        let entry = self.vtable().get(offset as usize + slot as usize)?;
-        unsafe { MethodInfo::wrap_ptr(entry.method) }
     }
 
     /// Find a field belonging to the class or its parents by name
@@ -491,7 +477,7 @@ impl Il2CppClass {
         assert!(T::class() == self, "T is not {self}");
         unsafe {
             let object = raw::object_new(self.raw());
-            transmute(object)
+            &mut *ptr::from_mut(object).cast()
         }
     }
 
@@ -590,43 +576,26 @@ impl Il2CppClass {
 
     /// Methods of the class
     pub fn methods(&self) -> &[&'static MethodInfo] {
-        #[cfg(not(feature = "mono"))]
-        let items = {
-            let raw = self.initialized();
-            unsafe { raw::slice_or_empty(raw.methods as _, raw.method_count as _) }
-        };
-        #[cfg(feature = "mono")]
-        let items = raw::class_methods(self.raw());
-        unsafe { raw::wrap_refs(items) }
+        self.ensure_initialized();
+        unsafe { raw::wrap_refs(raw::class_methods(self.raw())) }
     }
 
     /// Fields of the class
     pub fn fields(&self) -> &[FieldInfo] {
-        #[cfg(not(feature = "mono"))]
-        let items = {
-            let raw = self.initialized();
-            unsafe { raw::slice_or_empty(raw.fields, raw.field_count as _) }
-        };
-        #[cfg(feature = "mono")]
-        let items = raw::class_fields(self.raw());
-        unsafe { raw::wrap_slice(items) }
+        self.ensure_initialized();
+        unsafe { raw::wrap_slice(raw::class_fields(self.raw())) }
     }
 
     /// Properties of the class
     pub fn properties(&self) -> &[PropertyInfo] {
-        #[cfg(not(feature = "mono"))]
-        let items = {
-            let raw = self.initialized();
-            unsafe { raw::slice_or_empty(raw.properties, raw.property_count as _) }
-        };
-        #[cfg(feature = "mono")]
-        let items = raw::class_properties(self.raw());
-        unsafe { raw::wrap_slice(items) }
+        self.ensure_initialized();
+        unsafe { raw::wrap_slice(raw::class_properties(self.raw())) }
     }
 
     /// Parent of the class, if it inherits from any
     pub fn parent(&self) -> Option<&Self> {
-        unsafe { Self::wrap_ptr(self.initialized().parent) }
+        self.ensure_initialized();
+        unsafe { Self::wrap_ptr(self.raw().parent) }
     }
 
     /// The type this one is nested in, if it's a nested type
@@ -638,30 +607,7 @@ impl Il2CppClass {
     /// Bar]` for a `Something<Foo, Bar>`), empty if this isn't a generic
     /// instantiation.
     pub fn generic_arguments(&self) -> &[&Il2CppType] {
-        #[cfg(feature = "mono")]
-        return unsafe { raw::wrap_refs(raw::class_generic_arguments(self.raw())) };
-
-        #[cfg(not(feature = "mono"))]
-        {
-            let Some(context) = (unsafe { self.raw().generic_class.as_ref() }).map(|c| &c.context)
-            else {
-                return &[];
-            };
-
-            let inst = if !context.class_inst.is_null() {
-                context.class_inst
-            } else {
-                context.method_inst
-            };
-
-            match unsafe { inst.as_ref() } {
-                // SAFETY: none of the pointers are null
-                Some(inst) => unsafe {
-                    std::slice::from_raw_parts(inst.type_argv as _, inst.type_argc as _)
-                },
-                None => &[],
-            }
-        }
+        unsafe { raw::wrap_refs(raw::class_generic_arguments(self.raw())) }
     }
 
     /// Iterator over the class hierarchy, starting with the class itself
@@ -673,33 +619,23 @@ impl Il2CppClass {
 
     /// Interfaces this class implements
     pub fn implemented_interfaces(&self) -> &[&Self] {
-        #[cfg(not(feature = "mono"))]
-        let items = {
-            let raw = self.initialized();
-            unsafe {
-                raw::slice_or_empty(raw.implementedInterfaces as _, raw.interfaces_count as _)
-            }
-        };
-        #[cfg(feature = "mono")]
-        let items = raw::class_interfaces(self.raw());
-        unsafe { raw::wrap_refs(items) }
+        self.ensure_initialized();
+        unsafe { raw::wrap_refs(raw::class_interfaces(self.raw())) }
     }
 
-    /// Nested types of the class. Mono has no array of them, so there they are
-    /// collected each time
-    pub fn nested_types(&self) -> Cow<'_, [&'static Self]> {
-        #[cfg(not(feature = "mono"))]
-        {
-            let raw = self.initialized();
-            let items =
-                unsafe { raw::slice_or_empty(raw.nestedTypes as _, raw.nested_type_count as _) };
-            Cow::Borrowed(unsafe { raw::wrap_refs(items) })
-        }
-        #[cfg(feature = "mono")]
-        {
-            let classes = raw::class_nested_types(self.raw()).into_iter();
-            Cow::Owned(classes.map(|class| unsafe { Self::wrap(class) }).collect())
-        }
+    /// Nested types of the class
+    #[cfg(not(feature = "mono"))]
+    pub fn nested_types(&self) -> &[&'static Self] {
+        self.ensure_initialized();
+        unsafe { raw::wrap_refs(raw::class_nested_types(self.raw())) }
+    }
+
+    /// Nested types of the class. Mono has them in a linked list, so there is
+    /// no slice to return
+    #[cfg(feature = "mono")]
+    pub fn nested_types(&self) -> Vec<&'static Self> {
+        let classes = raw::class_nested_types(self.raw()).into_iter();
+        classes.map(|class| unsafe { Self::wrap(class) }).collect()
     }
 
     /// Find a class nested directly inside this one by name
@@ -740,42 +676,25 @@ impl Il2CppClass {
             return true;
         }
         // It aborts if the fields aren't set up yet
-        unsafe { raw::class_has_references(self.initialized()) }
+        self.ensure_initialized();
+        unsafe { raw::class_has_references(self.raw()) }
     }
 
     /// Whether this class represents a C# interface
     pub fn is_interface(&self) -> bool {
-        #[cfg(not(feature = "mono"))]
-        let flags = self.raw().flags;
-        #[cfg(feature = "mono")]
-        let flags = unsafe { raw::class_get_flags(self.raw()) };
-        flags & raw::TYPE_ATTRIBUTE_INTERFACE != 0
+        raw::class_flags(self.raw()) & raw::TYPE_ATTRIBUTE_INTERFACE != 0
     }
 
-    #[cfg(not(feature = "mono"))]
     /// This class' vtable, indexed by [`MethodInfo::slot`]
     fn vtable(&self) -> &[raw::VirtualInvokeData] {
-        let raw = self.initialized();
-        unsafe { raw.vtable.as_slice(raw.vtable_count as _) }
+        self.ensure_initialized();
+        raw::class_vtable(self.raw())
     }
 
-    #[cfg(not(feature = "mono"))]
-    /// Offsets of each interface this class implements into [`Self::vtable`]
-    fn interface_offsets(&self) -> &[raw::Il2CppRuntimeInterfaceOffsetPair] {
-        let raw = self.initialized();
-        unsafe { raw::slice_or_empty(raw.interfaceOffsets, raw.interface_offsets_count as _) }
-    }
-
-    /// The raw class, set up, which has to be done before reading its members.
-    /// Mono's functions do that when they need it
-    fn initialized(&self) -> &raw::Il2CppClass {
-        let raw = self.raw();
-        #[cfg(not(feature = "mono"))]
-        if raw.initialized() == 0 {
-            // `Class::Init` isn't exported, but looking a method up calls it
-            let _ = unsafe { raw::class_get_method_from_name(raw, c"".as_ptr().cast(), 0) };
-        }
-        raw
+    /// Offset of an interface this class implements into [`Self::vtable`]
+    fn interface_offset(&self, interface: &Self) -> Option<usize> {
+        self.ensure_initialized();
+        raw::class_interface_offset(self.raw(), interface.raw())
     }
 
     /// [`Il2CppType`] of `this` for the class
@@ -791,16 +710,6 @@ impl Il2CppClass {
     /// [`Il2CppType`] of the class
     pub fn ty(&self) -> &Il2CppType {
         unsafe { Il2CppType::wrap(raw::class_get_type(self.raw())) }
-    }
-
-    /// Whether the class is a generic definition such as `List<>`. Only meant
-    /// to be called by code generated by the `#[hook]` macro
-    #[doc(hidden)]
-    pub fn is_generic_definition(&self) -> bool {
-        #[cfg(not(feature = "mono"))]
-        return self.raw().is_generic() != 0;
-        #[cfg(feature = "mono")]
-        raw::class_is_generic(self.raw())
     }
 }
 

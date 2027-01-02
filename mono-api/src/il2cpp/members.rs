@@ -5,7 +5,12 @@
 use std::ffi::c_void;
 use std::ptr::null_mut;
 
-use super::{FieldInfo, Il2CppClass, Il2CppType, MethodInfo, ParameterInfo, PropertyInfo};
+use hook_backend::{HookTargetError, Target};
+
+use super::{
+    FieldInfo, Il2CppClass, Il2CppObject, Il2CppType, MethodInfo, ParameterInfo, PropertyInfo,
+    method_get_object, method_is_shared,
+};
 use crate::*;
 
 /// The array which one of Mono's iterators goes through. Its first call loads
@@ -27,6 +32,15 @@ unsafe fn array<T, I>(
         }
         std::slice::from_raw_parts(items.cast::<T>(), len())
     }
+}
+
+/// Sets the class up on il2cpp. Here, the functions below do that themselves
+pub fn class_init(_class: &Il2CppClass) {}
+
+/// `TYPE_ATTRIBUTE_*`
+pub fn class_flags(class: &Il2CppClass) -> u32 {
+    // SAFETY: a reference is a valid class
+    unsafe { mono_class_get_flags(ptr_of(class)) }
 }
 
 /// Methods of the class itself. [`method_signature`] is `None` for those with a
@@ -79,8 +93,17 @@ pub fn class_interfaces(class: &Il2CppClass) -> &[&'static Il2CppClass] {
 
 /// Classes nested in the class, which are in a linked list
 pub fn class_nested_types(class: &Il2CppClass) -> Vec<&'static Il2CppClass> {
+    let mut position = null_mut();
     // SAFETY: the class is valid, and classes are never freed
-    unsafe { collect(|position| mono_class_get_nested_types(ptr_of(class), position)) }
+    std::iter::from_fn(|| unsafe {
+        mono_class_get_nested_types(ptr_of(class), &mut position).as_ref()
+    })
+    .collect()
+}
+
+/// Whether all types of the signature are known
+pub fn method_has_signature(method: &MethodInfo) -> bool {
+    method_signature(method).is_some()
 }
 
 /// Types of what the method takes and returns, or `None` if one of them can't
@@ -115,10 +138,20 @@ pub fn method_parameters(method: &MethodInfo) -> &[ParameterInfo] {
     }
 }
 
-/// Address of the method's code, which is compiled first if need be, if it has
-/// any
-pub fn method_pointer(method: &MethodInfo) -> Option<*const ()> {
-    // SAFETY: the method is valid
-    let code = unsafe { mono_compile_method(ptr_of(method)) };
-    (!code.is_null()).then_some(code.cast_const().cast())
+/// What a hook backend needs to hook the method: the `MonoReflectionMethod`,
+/// which C# has as a `MethodBase`. There is never an address, as replacing the
+/// code of Mono isn't guaranteed to be safe
+pub fn method_hook_target(method: &MethodInfo) -> Result<Target, HookTargetError> {
+    if method_is_shared(method) {
+        return Err(HookTargetError::Shared);
+    }
+    // SAFETY: the method is valid, and its class is used without another one
+    let object = std::ptr::from_mut(unsafe { method_get_object(method, None) });
+    Ok(Target::from_method(object.cast(), None))
+}
+
+/// Class of the object
+pub fn object_class(object: &Il2CppObject) -> &'static Il2CppClass {
+    // SAFETY: an object has a vtable, which has a class
+    unsafe { &*(*object.vtable).klass }
 }

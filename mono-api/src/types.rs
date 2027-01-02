@@ -57,6 +57,18 @@ opaque! {
 mod bindings;
 pub use bindings::*;
 
+impl _MonoClass {
+    /// Whether it is a definition such as `List<>`, rather than an instance of
+    /// one. Returns a number like il2cpp's field of that name
+    pub fn is_generic(&self) -> u32 {
+        #[cfg(feature = "mono_v5")]
+        let kind = self.class_kind();
+        #[cfg(not(feature = "mono_v5"))]
+        let kind = u32::from(self.class_kind);
+        u32::from(kind == MonoTypeKind_MONO_CLASS_GTD)
+    }
+}
+
 impl _MonoMethod {
     /// What an instance of a generic method, or a method of an instance of a
     /// generic class, was made from

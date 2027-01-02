@@ -30,6 +30,7 @@ compile_error!("il2cpp_v39 cannot be combined with another IL2CPP version featur
 mod functions;
 mod gc;
 mod generics;
+mod members;
 
 #[cfg(not(feature = "bindgen"))]
 #[cfg_attr(feature = "il2cpp_v31", path = "types_v31/mod.rs")]
@@ -45,8 +46,9 @@ mod types;
 mod xref;
 
 pub use functions::*;
-pub use gc::{GcAllocFixedFn, GcFreeFixedFn, GcFunctions, GcHandle, write_barrier};
+pub use gc::*;
 pub use generics::*;
+pub use members::*;
 pub use types::*;
 #[cfg(feature = "xref")]
 pub use xref::xref_init;

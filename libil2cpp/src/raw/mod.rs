@@ -15,10 +15,7 @@ use mono_api::il2cpp as api;
 
 pub use api::*;
 
-use std::{
-    ffi::c_void,
-    mem::{size_of, transmute},
-};
+use std::{ffi::c_void, mem::size_of};
 
 use crate::{BoxedValue, Gc, ValueType};
 
@@ -74,7 +71,7 @@ pub unsafe trait WrapRaw: Sized {
     /// in a valid state.
     #[inline]
     unsafe fn wrap_ptr<'a>(ptr: *const Self::Raw) -> Option<&'a Self> {
-        unsafe { transmute(ptr) }
+        unsafe { ptr.cast::<Self>().as_ref() }
     }
 
     /// Wraps a mut pointer to the raw il2cpp type
@@ -85,21 +82,7 @@ pub unsafe trait WrapRaw: Sized {
     /// must be in a valid state.
     #[inline]
     unsafe fn wrap_ptr_mut<'a>(ptr: *mut Self::Raw) -> Option<&'a mut Self> {
-        unsafe { transmute(ptr) }
-    }
-}
-
-/// The slice at a pointer which is null if there are no items
-///
-/// # Safety
-/// `items` has to be null or point to `len` values of `T`, which live for `'a`
-#[cfg(not(feature = "mono"))]
-pub(crate) unsafe fn slice_or_empty<'a, T>(items: *const T, len: usize) -> &'a [T] {
-    if items.is_null() {
-        &[]
-    } else {
-        // SAFETY: up to the caller
-        unsafe { std::slice::from_raw_parts(items, len) }
+        unsafe { ptr.cast::<Self>().as_mut() }
     }
 }
 
@@ -116,10 +99,7 @@ pub(crate) unsafe fn wrap_slice<T: WrapRaw>(raw: &[T::Raw]) -> &[T] {
 ///
 /// # Safety
 /// What the items refer to must be in a valid state.
-pub(crate) unsafe fn wrap_refs<'a, T: WrapRaw>(raw: &'a [&'static T::Raw]) -> &'a [&'static T]
-where
-    T::Raw: 'static,
-{
+pub(crate) unsafe fn wrap_refs<'a, T: WrapRaw>(raw: &'a [&'static T::Raw]) -> &'a [&'static T] {
     // SAFETY: wrappers have the same representation as what they wrap
     unsafe { std::slice::from_raw_parts(raw.as_ptr().cast(), raw.len()) }
 }

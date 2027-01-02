@@ -6,6 +6,9 @@ repository = "https://github.com/StackDoubleFlow/quest-hook-rs.git"
 license = "MIT"
 edition = "2024"
 
+[dependencies]
+hook_backend = { path = "../hook_backend" }
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

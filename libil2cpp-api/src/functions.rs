@@ -2,6 +2,7 @@
 
 use libloading::{Library, Symbol};
 use quest_hook_proc_macros::il2cpp_functions;
+use std::borrow::Cow;
 use std::ffi::{CStr, c_void};
 use std::os::raw::c_char;
 use std::sync::{LazyLock, OnceLock};
@@ -114,6 +115,16 @@ pub fn images() -> Vec<&'static Il2CppImage> {
         // For some reason, an assembly might not have an image
         .filter_map(|assembly| unsafe { assembly_get_image(assembly) })
         .collect()
+}
+
+/// Name of the type
+pub fn type_name(ty: &Il2CppType) -> Cow<'_, str> {
+    // SAFETY: il2cpp returns a C string, which it never frees
+    unsafe {
+        let name = type_get_name(ty);
+        assert!(!name.is_null());
+        CStr::from_ptr(name).to_string_lossy()
+    }
 }
 
 /// `Namespace.Class: message` of the exception and each of its inner ones

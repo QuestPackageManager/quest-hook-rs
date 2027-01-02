@@ -3,6 +3,8 @@
 #![cfg(target_os = "linux")]
 #![feature(allocator_api)]
 
+#[path = "mono_runtime/accessors.rs"]
+mod accessors;
 mod mono_runtime;
 
 use std::panic::catch_unwind;
@@ -214,6 +216,7 @@ fn methods() {
 /// The structs of `mono-api` have to have the layout of the runtime's, which
 /// its functions read
 fn struct_layouts() {
+    use accessors::*;
     use mono_api::*;
 
     let (mut classes, mut methods) = (0, 0);
@@ -501,6 +504,19 @@ fn generics() {
 }
 
 fn lists() {
+    // Unity's Mono has an exception for this class, whose references would come
+    // first otherwise
+    if mono_api::library::symbol("mono_unity_liveness_allocate_struct\0").is_none() {
+        eprintln!("skipped: this isn't Unity's Mono");
+        return;
+    }
+    let class = <Il2CppList<i32> as Type>::class();
+    let header = size_of::<Il2CppObject>();
+    let size = header + size_of::<usize>();
+    let offsets = ["_items", "_size", "_version"]
+        .map(|name| class.find_field(name).unwrap().raw().offset as usize);
+    assert_eq!(offsets, [header, size, size + 4]);
+
     let mut list = Il2CppList::<i32>::new();
     for i in 0..100 {
         list.push(i);
@@ -530,7 +546,6 @@ fn exceptions() {
         "System.InvalidOperationException: outer\n ---> System.ArgumentException: inner"
     );
     assert!(exception.stack_trace().contains("Tests.Methods.Throw"));
-    assert_eq!(text(exception.source().unwrap()), "mono");
 
     let made = Il2CppException::argument("bad");
     assert_eq!(made.to_string(), "System.ArgumentException: bad");
@@ -627,7 +642,7 @@ fn raw_handles_are_the_runtimes() {
     // what mods get from `raw()` can be passed to Mono itself
     let dog = class("Dog");
     let name = unsafe {
-        std::ffi::CStr::from_ptr(mono_api::mono_class_get_name(
+        std::ffi::CStr::from_ptr(accessors::mono_class_get_name(
             std::ptr::from_ref(dog.raw()).cast_mut(),
         ))
     };

@@ -1,18 +1,19 @@
 use paste::paste;
 use std::borrow::Cow;
-use std::ffi::{CStr, c_void};
+use std::ffi::c_void;
 use std::fmt;
 use std::ops::{Deref, DerefMut};
 use std::ptr::null_mut;
 
 use crate::raw::{
-    Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN, Il2CppTypeEnum_IL2CPP_TYPE_CHAR,
+    Il2CppTypeEnum_IL2CPP_TYPE_ARRAY, Il2CppTypeEnum_IL2CPP_TYPE_BOOLEAN,
+    Il2CppTypeEnum_IL2CPP_TYPE_CHAR, Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST,
     Il2CppTypeEnum_IL2CPP_TYPE_I1, Il2CppTypeEnum_IL2CPP_TYPE_I2, Il2CppTypeEnum_IL2CPP_TYPE_I4,
     Il2CppTypeEnum_IL2CPP_TYPE_I8, Il2CppTypeEnum_IL2CPP_TYPE_OBJECT,
-    Il2CppTypeEnum_IL2CPP_TYPE_R4, Il2CppTypeEnum_IL2CPP_TYPE_R8,
-    Il2CppTypeEnum_IL2CPP_TYPE_STRING, Il2CppTypeEnum_IL2CPP_TYPE_U1,
-    Il2CppTypeEnum_IL2CPP_TYPE_U2, Il2CppTypeEnum_IL2CPP_TYPE_U4, Il2CppTypeEnum_IL2CPP_TYPE_U8,
-    Il2CppTypeEnum_IL2CPP_TYPE_VOID,
+    Il2CppTypeEnum_IL2CPP_TYPE_PTR, Il2CppTypeEnum_IL2CPP_TYPE_R4, Il2CppTypeEnum_IL2CPP_TYPE_R8,
+    Il2CppTypeEnum_IL2CPP_TYPE_STRING, Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY,
+    Il2CppTypeEnum_IL2CPP_TYPE_U1, Il2CppTypeEnum_IL2CPP_TYPE_U2, Il2CppTypeEnum_IL2CPP_TYPE_U4,
+    Il2CppTypeEnum_IL2CPP_TYPE_U8, Il2CppTypeEnum_IL2CPP_TYPE_VOID,
 };
 use crate::{
     Gc, Generics, Il2CppArray, Il2CppClass, Il2CppException, Il2CppObject, RefType, WrapRaw, raw,
@@ -37,18 +38,7 @@ impl Il2CppType {
             return name.into();
         }
 
-        let name = unsafe { raw::type_get_name(self.raw()) };
-        assert!(!name.is_null());
-        let text = unsafe { CStr::from_ptr(name) }.to_string_lossy();
-        #[cfg(not(feature = "mono"))]
-        return text;
-        // Mono makes a new string each time
-        #[cfg(feature = "mono")]
-        {
-            let text = text.into_owned();
-            unsafe { mono_api::mono_free(name.cast_mut().cast()) };
-            text.into()
-        }
+        raw::type_name(self.raw())
     }
 
     /// Whether the type is a ref type
@@ -75,12 +65,7 @@ impl Il2CppType {
     ///
     /// Not available for Unity 2018, where the type only has an index into the
     /// metadata of all generic parameters
-    #[cfg(any(
-        feature = "il2cpp_v39",
-        feature = "il2cpp_v31",
-        feature = "il2cpp_v29",
-        feature = "mono"
-    ))]
+    #[cfg(not(any(feature = "il2cpp_v24", feature = "unity2018")))]
     pub fn generic_parameter_index(&self) -> Option<u16> {
         raw::generic_parameter_position(self.raw())
     }
@@ -91,37 +76,29 @@ unsafe impl WrapRaw for Il2CppType {
 }
 
 impl PartialEq for Il2CppType {
+    #[allow(non_upper_case_globals)]
     fn eq(&self, other: &Self) -> bool {
         let ty = self.raw().type_();
         if ty != other.raw().type_() || self.is_ref() != other.is_ref() {
             return false;
         }
 
-        let (this, other) = (self.raw(), other.raw());
+        #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
+        let same_data = unsafe { self.raw().data.klassIndex == other.raw().data.klassIndex };
+        #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
+        let same_data = unsafe { self.raw().data.dummy == other.raw().data.dummy };
         #[cfg(feature = "mono")]
-        return unsafe { raw::type_equals(this, other) };
+        let same_data = unsafe { raw::type_equals(self.raw(), other.raw()) };
 
-        #[cfg(not(feature = "mono"))]
-        {
-            #[cfg(any(feature = "il2cpp_v24", feature = "unity2018"))]
-            let same_data = unsafe { this.data.klassIndex == other.data.klassIndex };
-            #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "il2cpp_v29"))]
-            let same_data = unsafe { this.data.dummy == other.data.dummy };
-
-            // Composite types can be described by more than one set of data
-            let composite = matches!(
-                this.type_(),
-                raw::Il2CppTypeEnum_IL2CPP_TYPE_PTR
-                    | raw::Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
-                    | raw::Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY
-                    | raw::Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST
-            );
-            same_data
-                || (composite
-                    && std::ptr::eq(unsafe { raw::class_from_il2cpp_type(this) }, unsafe {
-                        raw::class_from_il2cpp_type(other)
-                    }))
-        }
+        // Composite types can be described by more than one set of data
+        let composite = matches!(
+            ty,
+            Il2CppTypeEnum_IL2CPP_TYPE_PTR
+                | Il2CppTypeEnum_IL2CPP_TYPE_ARRAY
+                | Il2CppTypeEnum_IL2CPP_TYPE_SZARRAY
+                | Il2CppTypeEnum_IL2CPP_TYPE_GENERICINST
+        );
+        same_data || (composite && self.class() == other.class())
     }
 }
 impl Eq for Il2CppType {}
@@ -142,9 +119,18 @@ impl fmt::Display for Il2CppType {
 
 macro_rules! builtins {
     ($($const:ident => ($variant:ident, $id:ident, $name:literal),)*) => {
+
+        // essentially Windows clang will use i32
+        // https://github.com/rust-lang/rust-bindgen/issues/1966
+
+
         #[doc = "Builtin C# types"]
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-        #[repr(u32)]
+        #[cfg_attr(any(feature = "il2cpp_v39", feature = "il2cpp_v31"), repr(u32))]
+        #[cfg_attr(feature = "il2cpp_v29", repr(u32))]
+        #[cfg_attr(feature = "il2cpp_v24", repr(u32))]
+        #[cfg_attr(feature = "unity2018", repr(i32))]
+        #[cfg_attr(feature = "mono", repr(u32))]
         pub enum Builtin {
             $(
                 #[doc = concat!("`", $name, "`")]
@@ -156,7 +142,17 @@ macro_rules! builtins {
             #[doc = "Whether the type represents the given [`Builtin`]"]
             #[inline]
             pub fn is_builtin(&self, builtin: Builtin) -> bool {
-                self.as_builtin() == Some(builtin)
+                #[cfg(any(feature = "il2cpp_v39", feature = "il2cpp_v31", feature = "mono"))]
+                { self.raw().type_() == (builtin as u32).try_into().unwrap() }
+
+                #[cfg(feature = "il2cpp_v29")]
+                { self.raw().type_() == (builtin as u32).try_into().unwrap() }
+
+                #[cfg(feature = "il2cpp_v24")]
+                { self.raw().type_() == builtin as u32 }
+
+                #[cfg(feature = "unity2018")]
+                { self.raw().type_() == builtin as i32 }
             }
 
             paste! {

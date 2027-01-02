@@ -93,8 +93,9 @@ cargo clippy --workspace --exclude libil2cpp-api --examples --tests --no-default
 The wrappers in `libil2cpp` read the fields of `raw` types directly, without a function
 in between. Mono's are generated from `mono-api/wrapper.h`, which renames some fields to
 il2cpp's names. Mono only sets many of them once it needs them, such as the
-methods of a class. For those, add a function to `mono-api/src/il2cpp/` and choose with a
-`#[cfg(feature = "mono")]` where it's used. Compare a field you start to read with Mono's
+methods of a class. For those, add a function with the same name and signature to both
+`libil2cpp-api/src/` and `mono-api/src/il2cpp/`, so that the wrapper needs no `cfg`. Use
+`#[cfg(feature = "mono")]` in `libil2cpp` only if that isn't possible. Compare a field you start to read with Mono's
 function for it in `struct_layouts` in `libil2cpp/tests/mono.rs`.
 Read [`docs/mono.md`](./docs/mono.md) first, and add what you find out there.
 
